@@ -25,11 +25,14 @@ internal sealed unsafe class DrawList(GpuDevice device) : IDisposable
     public SDL_GPUBuffer* Buffer => buffer;
     public long Triangles { get; set; }
 
-    public void Begin()
+    /// <summary>Poses come first in the buffer.</summary>
+    public void Begin(Scene scene)
     {
         batches.Clear();
         viewStarts.Clear();
-        (used, Triangles) = (0, 0);
+        (used, Triangles) = (scene.Bones.Count, 0);
+        if (used > places.Length) Array.Resize(ref places, used * 2);
+        scene.Bones.CopyTo(places);
     }
 
     /// <summary>Finds what one view sees. Returns the number to pass to <see cref="Batches"/>.</summary>

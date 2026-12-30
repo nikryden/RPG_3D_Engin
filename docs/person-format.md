@@ -1,0 +1,55 @@
+# People
+
+Everybody in the game is three files in `content/people`:
+
+| File | What it is | Made by |
+|---|---|---|
+| `NAME.look` | How somebody looks, as text | Hand or an AI |
+| `NAME.body` | The mesh with bones, made from the look | `tools/people` in Blender |
+| `NAME.person` | What somebody does and says, as text. The player has none | Hand or an AI |
+
+To put somebody in a world, write `person NAME` in the `.world` file, and a `place` for each place in the daily plan.
+
+## .person
+
+    person Alma
+    work baker
+
+    at 5 knead table
+    at 18 sit fire-south
+    at 21:30 sleep bed-alma
+
+    say hello 5-10: Good morning! The first loaves are nearly done.
+    say hello: Hello, traveller.
+    say work: I bake for the hamlet. One [oven], five mouths.
+    say oven: My grandmother built it.
+
+- `at HOUR ACT PLACE`: from that hour on. Acts: stand, sit, sleep, knead, hoe, chop, warm, talk, mend. People find their own way around walls.
+- `say TOPIC: TEXT`: the answer to a topic. `say TOPIC 5-10:` counts only between those hours. The first line that fits is used, so special hours come first.
+- A word in `[brackets]` becomes something the player can ask about. It must have an answer in the same file.
+- `hello` is said first, `asleep` when woken, `goodbye` at the end. `name` and `work` can always be asked.
+
+The tests check that every place exists, and that everybody gets through a whole day.
+
+## .look
+
+Text such as `man`, `age 66`, `height 1.77`, `hair short04 #9a958c`, `beard full` and `wears tunic #77776a sleeve=0.6`.
+Copy an existing one. After a change, make the body again:
+
+    blender -b --python-exit-code 1 --python tools/people/make.py -- torvin
+
+This needs Blender 5.3 with the MPFB 2.0.18 add-on and its "MakeHuman system assets" pack. One person takes about a minute and a half. Look at the result:
+
+    axiom.exe render content/people/torvin.body --part body --move walk --time 0.3
+
+`--part` is body, face, hands or legs. `--move` is stand, walk, brisk, run, swim, tread, or an act.
+
+## .body
+
+`BODY`, version 2, then compressed data: a header in JSON (bones, parts, and where their data is) and the numbers. See `Body.cs` and `tools/people/pack.py`.
+Movements are not stored. They are formulas in `src/Axiom.Core/People`, so they fit everybody.
+
+## Credits
+
+The body shapes, skins, eyes, hair and shoes come from the [MakeHuman community](https://static.makehumancommunity.org/) through MPFB,
+which gives them away as CC0. Thank you! The clothes, beards and movements are our own. MPFB itself is only a tool here, and is not part of the game.

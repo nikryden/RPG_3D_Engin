@@ -61,6 +61,8 @@ public sealed unsafe class GameWindow : IDisposable
     /// <summary>Mouse movement since the last update, while captured.</summary>
     public Vector2 Look { get; private set; }
     public float Wheel { get; private set; }
+    /// <summary>The number key pressed now, from 1 to 9, or 0.</summary>
+    public int Digit { get; private set; }
     /// <summary>The left button was pressed while captured.</summary>
     public bool Clicked { get; private set; }
 
@@ -94,6 +96,7 @@ public sealed unsafe class GameWindow : IDisposable
     {
         (Look, Wheel, Clicked, LeftPressed, LeftReleased) = (default, 0, false, false, false);
         pressed.Clear();
+        Digit = 0;
         SDL_Event e;
         while (SDL_PollEvent(&e))
             switch (e.Type)
@@ -101,6 +104,7 @@ public sealed unsafe class GameWindow : IDisposable
                 case SDL_EventType.SDL_EVENT_QUIT: return false;
                 case SDL_EventType.SDL_EVENT_KEY_DOWN when !e.key.repeat:
                     down.Add(e.key.scancode);
+                    if (e.key.scancode is >= SDL_Scancode.SDL_SCANCODE_1 and <= SDL_Scancode.SDL_SCANCODE_9) Digit = e.key.scancode - SDL_Scancode.SDL_SCANCODE_1 + 1;
                     if (down.Contains(SDL_Scancode.SDL_SCANCODE_LCTRL) && ControlKeys.TryGetValue(e.key.scancode, out var special)) pressed.Add(special);
                     else foreach (var (code, key) in Keys)
                         if (code == e.key.scancode) pressed.Add(key);

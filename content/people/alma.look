@@ -1,0 +1,16 @@
+# The baker.
+woman
+age 41
+height 1.66
+muscle 0.45
+weight 0.64
+bust 0.55
+face head-round 0.35
+face mouth-angles-up 0.4
+skin middleage_caucasian_female
+eyes brown
+hair ponytail01 #5a3d2c
+brows eyebrow004
+wears shoes #4a3626
+wears dress #75544c sleeve=0.55
+wears apron #c4b99f

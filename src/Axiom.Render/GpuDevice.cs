@@ -1,3 +1,4 @@
+using Axiom.Core.Imaging;
 using SDL;
 using static SDL.SDL3;
 
@@ -59,18 +60,32 @@ public sealed unsafe class GpuDevice : IDisposable
         return buffer;
     }
 
-    /// <summary>Copies RGBA pixels into a new texture.</summary>
-    internal SDL_GPUTexture* CreatePicture(ReadOnlySpan<byte> rgba, int width, int height)
+    private readonly Dictionary<Image, nint> pictures = new(ReferenceEqualityComparer.Instance);
+    private static readonly Image White = new(1, 1, [255, 255, 255, 255]);
+
+    /// <summary>The texture of a picture, made once and with smaller copies for a distance. Nothing gives plain white.</summary>
+    internal SDL_GPUTexture* PictureOf(Image? image)
     {
+        image ??= White;
+        if (pictures.TryGetValue(image, out nint known)) return (SDL_GPUTexture*)known;
+        var texture = CreatePicture(image.Rgba, image.Width, image.Height, colors: true);
+        pictures[image] = (nint)texture;
+        return texture;
+    }
+
+    /// <summary>Copies RGBA pixels into a new texture. Pictures of colors are made linear when read, and get smaller copies.</summary>
+    internal SDL_GPUTexture* CreatePicture(ReadOnlySpan<byte> rgba, int width, int height, bool colors = false)
+    {
+        uint levels = colors ? (uint)System.Numerics.BitOperations.Log2((uint)Math.Max(width, height)) + 1 : 1;
         var info = new SDL_GPUTextureCreateInfo
         {
             type = SDL_GPUTextureType.SDL_GPU_TEXTURETYPE_2D,
-            format = SDL_GPUTextureFormat.SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM,
-            usage = SDL_GPUTextureUsageFlags.SDL_GPU_TEXTUREUSAGE_SAMPLER,
+            format = colors ? SDL_GPUTextureFormat.SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM_SRGB : SDL_GPUTextureFormat.SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM,
+            usage = SDL_GPUTextureUsageFlags.SDL_GPU_TEXTUREUSAGE_SAMPLER | (levels > 1 ? SDL_GPUTextureUsageFlags.SDL_GPU_TEXTUREUSAGE_COLOR_TARGET : 0),
             width = (uint)width,
             height = (uint)height,
             layer_count_or_depth = 1,
-            num_levels = 1,
+            num_levels = levels,
         };
         var texture = SDL_CreateGPUTexture(Handle, &info);
         Check(texture != null);
@@ -86,6 +101,7 @@ public sealed unsafe class GpuDevice : IDisposable
         var to = new SDL_GPUTextureRegion { texture = texture, w = (uint)width, h = (uint)height, d = 1 };
         SDL_UploadToGPUTexture(pass, &from, &to, false);
         SDL_EndGPUCopyPass(pass);
+        if (levels > 1) SDL_GenerateMipmapsForGPUTexture(commands, texture);
         Check(SDL_SubmitGPUCommandBuffer(commands));
         SDL_ReleaseGPUTransferBuffer(Handle, transfer);
         return texture;
@@ -94,6 +110,7 @@ public sealed unsafe class GpuDevice : IDisposable
     public void Dispose()
     {
         SDL_WaitForGPUIdle(Handle);
+        foreach (nint texture in pictures.Values) SDL_ReleaseGPUTexture(Handle, (SDL_GPUTexture*)texture);
         SDL_DestroyGPUDevice(Handle);
         SDL_Quit();
     }

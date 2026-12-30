@@ -1,9 +1,13 @@
 using System.Numerics;
+using Axiom.Core.Imaging;
 using Axiom.Core.Sdf;
 
 namespace Axiom.Core.Meshing;
 
-public sealed record BakedPart(Material Material, Mesh Mesh);
+/// <summary>How a picture lies on a mesh, with one place for every vertex.</summary>
+public sealed record Covering(Vector2[] Places, Image? Picture);
+
+public sealed record BakedPart(Material Material, Mesh Mesh, Covering? Covering = null);
 
 /// <summary>A model turned into triangles once, shared by graphics and physics.</summary>
 public sealed class BakedModel
@@ -16,6 +20,8 @@ public sealed class BakedModel
     public bool IsPlant { get; }
     /// <summary>False for shrubs, whose stems give way when somebody walks through them, and for models without solid parts.</summary>
     public bool Blocks { get; } = true;
+    /// <summary>True for people, who are drawn in a pose.</summary>
+    public bool Bends { get; }
     /// <summary>Distances in meters where coarser levels start, or null to decide by size.</summary>
     public float[]? Reach { get; }
     /// <summary>Levels of detail, finest first.</summary>
@@ -71,6 +77,13 @@ public sealed class BakedModel
         (Name, Reach, Blocks, Solid) = (name, reach, false, new([], []));
         Levels = [.. levels.Select(mesh => (IReadOnlyList<BakedPart>)[new(material, mesh)])];
         Bounds = Around(levels[0].Vertices);
+    }
+
+    /// <summary>A person: triangles that bend at the joints. See <see cref="People.Body"/>.</summary>
+    public BakedModel(string name, IReadOnlyList<IReadOnlyList<BakedPart>> levels, float[] reach)
+    {
+        (Name, Levels, Reach, Bends, Blocks, Solid) = (name, levels, reach, true, false, new([], []));
+        Bounds = Around(levels[0].SelectMany(p => p.Mesh.Vertices));
     }
 
     private static Bounds Around(IEnumerable<Vertex> vertices)

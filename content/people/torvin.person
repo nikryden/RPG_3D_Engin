@@ -1,0 +1,24 @@
+person Torvin
+work woodcutter
+
+at 6 chop block
+at 9 sit edda-bench-north
+at 10:30 chop block
+at 12:30 sit fire-east
+at 13:30 stand woodpile
+at 14:30 chop block
+at 17 warm fire-stand
+at 18:30 sit fire-east
+at 21 sleep bed-torvin
+
+say hello 5-17: Stand a little to the side, will you. Splinters.
+say hello: Warm yourself. That is what I cut it for.
+say name: Torvin. My sister [Edda] says I am older than the oaks. I planted some of them, so she is right.
+say work: Wood. For the oven, for the fire, and for the roofs when [winter] has been at them. Want some [advice]?
+say winter: You will know it when the lake goes quiet. Before the first snow, every pile must reach my shoulder.
+say edda: She knows each herb by its name, and most of them by their mood. When you have a cough, go to her. When you have an opinion, do not.
+say stones: Up on the hills? They were there before the trees. My father said that people brought them. I have tried to move one. People did not bring them.
+say trees: Never take a tree that stands alone. It has been waiting for company. There are old [stones] where the last ones grew.
+say asleep: Torvin snores like a saw.
+say goodbye: Hm. Go well.
+say advice: Look at the [trees] before you look at the path. They know where the water is.

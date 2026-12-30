@@ -1,0 +1,104 @@
+// People: skin, eyes, hair, cloth and leather. Pictures give the color of skin, eyes and hair; the rest is math.
+Texture2D Picture : register(t2, space2);
+SamplerState PictureSampler : register(s2, space2);
+
+struct PersonVaryings
+{
+    float4 clip : SV_Position;
+    float3 position : TEXCOORD0;
+    float3 normal : TEXCOORD1;
+    float3 local : TEXCOORD2; // where it is while standing, so patterns move along
+    float4 data : TEXCOORD3;  // height above water nearby
+    float4 more : TEXCOORD4;  // how red, how dark, how much of the sky reaches it
+    float2 place : TEXCOORD5; // on the picture
+};
+
+Material Dress(PersonVaryings i, float3 n, float distance, float4 drawn)
+{
+    Material m;
+    m.color = BaseColor.rgb;
+    m.roughness = Look.y;
+    m.metal = 0;
+    m.glow = 0;
+    m.soft = 0;
+    m.through = 0;
+    m.open = i.more.z;
+    int kind = (int)Look.x;
+    float3 at = i.local;
+    float pixel = distance * 0.0012, close = exp(-distance / 1.8), height = 0, thirst = 0.45;
+    if (kind == 7) // cloth: threads up close, faded where it rubs, dusty near the ground
+    {
+        float2 thread = float2(at.x + at.z * 0.7, at.y + at.z * 0.3) * 2100;
+        float over = (sin(thread.x) * sin(thread.y) > 0 ? 1 : 0), threads = 0.5 + 0.5 * abs(over ? sin(thread.x) : sin(thread.y));
+        float seen = close * smoothstep(1.0, 0.3, pixel * 670);
+        m.color *= lerp(1, 0.62 + 0.5 * threads, seen) * lerp(0.82, 1.14, Fbm(at * 11)) * lerp(1, 0.90 + 0.2 * ValueNoise(at * float3(160, 45, 160)), exp(-distance / 6));
+        m.color = lerp(m.color, float3(0.15, 0.115, 0.08), 0.20 * smoothstep(0.45, 0.02, at.y) * Fbm(at * 9));
+        m.soft = 0.25;
+        height = (Fbm(at * 55) * 0.0011 + threads * 0.00012 * seen) * exp(-distance / 5);
+    }
+    else if (kind == 12) // skin
+    {
+        m.color = drawn.rgb * BaseColor.rgb;
+        m.color = lerp(m.color, m.color * float3(1.0, 0.55, 0.52), i.more.x);
+        float hairs = lerp(0.8, 0.45 + 1.1 * ValueNoise(at * float3(2300, 1100, 2300)), close);
+        m.color = lerp(m.color, m.color * float3(0.30, 0.27, 0.27), saturate(i.more.y * hairs));
+        float pores = ValueNoise(at * 1300) * smoothstep(0.0012, 0.0004, pixel);
+        m.roughness = 0.50 + 0.14 * Fbm(at * 60);
+        m.soft = 0.40;
+        m.through = m.color * float3(0.22, 0.05, 0.03) * m.open; // light in thin parts such as ears
+        height = dot(drawn.rgb, 0.0007) * close + pores * 0.00005;
+        thirst = 0.12;
+    }
+    else if (kind == 13) // hair: the picture has the strands, the material the color
+    {
+        m.color *= dot(drawn.rgb, float3(0.3, 0.55, 0.15)) + 0.01;
+        m.soft = 0.35;
+        m.through = m.color * 0.45 * m.open;
+        thirst = 0.4;
+    }
+    else if (kind == 14) // eyes
+    {
+        m.color = drawn.rgb * 0.85;
+        m.roughness = 0.08;
+        m.open *= 0.75; // mostly the ground is mirrored
+        thirst = 0;
+    }
+    else if (kind == 15) // leather
+    {
+        float grain = Fbm(at * 210), wear = Fbm(at * 24);
+        m.color *= lerp(0.60, 1.35, wear) * lerp(0.84, 1.16, grain);
+        m.color = lerp(m.color, float3(0.15, 0.115, 0.08), 0.5 * smoothstep(0.10, 0.0, at.y) * wear);
+        m.roughness = lerp(0.40, 0.72, wear);
+        height = grain * 0.0010 * exp(-distance / 3);
+    }
+    float wet = max(Weather.x * 0.8, smoothstep(0.10, 0, i.data.x));
+    m.color *= 1 - thirst * wet;
+    m.roughness *= lerp(1, 0.55, wet);
+    // Snow settles on shoulders and heads.
+    float snow = Weather.y * smoothstep(0.55, 0.95, n.y + (Fbm(at * 30) - 0.5) * 0.5) * (kind == 12 || kind == 14 ? 0 : 0.75);
+    m.color = lerp(m.color, float3(0.78, 0.82, 0.88), snow);
+    m.normal = Bump(n, i.position, height, 0.6);
+    return m;
+}
+
+Drawn PersonFragment(PersonVaryings input, bool front : SV_IsFrontFace)
+{
+    float4 drawn = Picture.Sample(PictureSampler, input.place);
+    if ((int)Look.x == 13)
+    {
+        // Thin strands stay visible at a distance.
+        drawn.a = saturate((drawn.a - 0.45) / max(fwidth(drawn.a), 0.55) + 0.5);
+        clip(drawn.a - 0.02);
+    }
+    else if ((int)Look.x == 14) // the clear front of the eye is left out, so the iris behind it shows
+    {
+        clip(drawn.a - 0.5);
+        drawn.a = 1;
+    }
+    else drawn.a = 1;
+    float3 n = normalize(input.normal) * (front ? 1 : -1), toCamera = CameraPosition.xyz - input.position;
+    float distance = length(toCamera);
+    Drawn result = Lit(Dress(input, n, distance, drawn), input.position, n, toCamera / distance, distance);
+    result.color.a = drawn.a;
+    return result;
+}

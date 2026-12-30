@@ -1,0 +1,17 @@
+# Knows every herb.
+woman
+age 72
+height 1.60
+muscle 0.40
+weight 0.52
+face nose-curve-convex 0.4
+face head-triangular 0.3
+face mouth-angles-down 0.2
+skin old_caucasian_female
+eyes lightblue
+hair ponytail01 #b5b0a6
+brows eyebrow010
+wears shoes #3c2c20
+wears dress #5a6064 sleeve=0.93
+wears belt #5a4128
+wears cape #57503f length=0.70

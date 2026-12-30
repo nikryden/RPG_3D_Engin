@@ -1,0 +1,61 @@
+model cottage
+# One room of 5.2 x 4.2 m with timber in the walls. The door side looks along +Z. The roof is a model of its own.
+material plaster kind=plain color=#b5a88c rough=0.95 scale=3
+material timber  kind=wood color=#4a3422 rough=0.8 scale=9
+material footing kind=stone color=#7d7a72 rough=0.9 scale=3
+material planks  kind=wood color=#80603f rough=0.75 scale=7
+
+part walls plaster cell=0.075
+  subtract
+    intersect
+      box 5.70 6.00 4.70 at 0 2.70 0
+      box 10 10 10 at 0 -1.95 0 rot 45 0 0
+    box 5.20 8.00 4.20 at 0 3.90 0
+    box 1.10 2.30 1.00 at 0 0.92 2.3
+    box 6.50 0.70 0.70 at 0 1.45 0.2
+    box 0.70 0.70 1.00 at -1.6 1.45 2.3
+
+part frame timber cell=0.045
+  union
+    # corner posts
+    ring 2
+      box 0.20 2.80 0.20 at 2.79 1.30 2.29
+      box 0.20 2.80 0.20 at 2.79 1.30 -2.29
+    # beams under the roof and at half height
+    ring 2
+      box 5.76 0.16 0.14 at 0 2.62 2.31
+      box 0.14 0.16 4.70 at 2.81 2.62 0
+      box 0.12 1.70 0.16 at 2.82 3.45 0
+      box 0.12 0.12 1.65 at 2.82 0.95 -1.35
+      box 0.12 2.30 0.12 at 2.82 1.70 -1.10 rot 32 0 0
+    box 5.70 0.12 0.12 at 0 0.95 -2.32
+    ring 2
+      box 0.12 1.60 0.12 at 1.2 1.75 -2.32
+    # around the door
+    box 0.16 2.20 0.34 at 0.62 1.00 2.28
+    box 0.16 2.20 0.34 at -0.62 1.00 2.28
+    box 1.50 0.18 0.36 at 0 2.14 2.28
+    # around the windows
+    ring 2
+      box 0.36 0.09 0.86 at 2.74 1.06 -0.2
+      box 0.36 0.09 0.86 at 2.74 1.84 -0.2
+      box 0.30 0.70 0.07 at 2.74 1.45 -0.2
+    box 0.86 0.09 0.36 at -1.6 1.06 2.24
+    box 0.86 0.09 0.36 at -1.6 1.84 2.24
+    box 0.07 0.70 0.30 at -1.6 1.45 2.24
+
+part footing footing cell=0.085
+  subtract
+    chips 0.05 0.22
+      box 5.95 1.30 4.95 at 0 -0.35 0
+    box 5.24 3.00 4.24 at 0 1.05 0
+    box 1.10 3.00 2.00 at 0 1.53 2.3
+
+part floor planks cell=0.08
+  subtract
+    box 5.30 0.30 4.30 at 0 -0.11 0
+    box 5.4 0.05 0.015 at 0 0.04 -1.6
+    box 5.4 0.05 0.015 at 0 0.04 -0.8
+    box 5.4 0.05 0.015 at 0 0.04 0
+    box 5.4 0.05 0.015 at 0 0.04 0.8
+    box 5.4 0.05 0.015 at 0 0.04 1.6

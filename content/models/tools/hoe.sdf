@@ -1,0 +1,10 @@
+model hoe
+# From the butt at the origin up along +Y. It is stretched to the length in the hands.
+material wood kind=wood color=#8a6a42 rough=0.7 scale=9
+material iron kind=metal color=#55585c rough=0.5
+part shaft wood cell=0.01
+  capsule 0.017 1.45 at 0 0.725 0
+part blade iron cell=0.007
+  union
+    box 0.15 0.012 0.20 at 0 1.44 0.10 rot 14 0 0
+    cylinder 0.024 0.07 at 0 1.42 0

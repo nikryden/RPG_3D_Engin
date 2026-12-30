@@ -1,0 +1,23 @@
+person Edda
+work herbalist
+
+at 7 sit edda-bench-south
+at 9:30 talk well-south
+at 10:30 stand shore-south
+at 12:30 sit fire-south-east
+at 13:30 sit edda-bench-south
+at 16 stand herbs
+at 17:30 sit fire-south-east
+at 21:30 sleep bed-edda
+
+say hello 5-12: Ah, new feet on old grass. Good morning.
+say hello 12-19: You walk loudly. That is good. The ones who walk softly want something.
+say hello: Listen. Hear that? No? Good. It means that the night is as it should be.
+say name: Edda. I have outlived two wells and one bridge.
+say work: I dry [herbs], and I remember things. Somebody has to.
+say herbs: Yarrow for wounds, mint for the stomach, and lakeweed for [dreams]. Never the other way around.
+say dreams: Lately everybody has the same one. A light on the [hill], and a door that is not there in the morning. My brother says it is the cheese.
+say light: I have not gone up to look. At my age one sends younger people. You have good boots.
+say hill: Beyond the falls. In my dream there is a [light], and nobody carries it.
+say asleep: Edda sleeps with one hand on the blanket, as if she held something.
+say goodbye: Go on, then. And tie your cape. Weather is coming. It always is.

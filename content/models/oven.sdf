@@ -1,0 +1,20 @@
+model oven
+# A clay oven for bread. The opening looks along +Z.
+material clay kind=plain color=#9c7a58 rough=0.95 scale=4
+material stone kind=stone color=#7d7a72 rough=0.9 scale=3
+material embers kind=plain color=#ff7a2a glow=3
+light 0 0.95 0.55 color=#ff9040 power=2.5
+part base stone cell=0.04
+  chips 0.04 0.2
+    box 1.60 0.95 1.60 at 0 0.35 0
+part dome clay cell=0.035
+  rough 0.012 5
+    subtract
+      smooth 0.12
+        pebble 1.46 1.50 1.46 at 0 0.80 0
+        cylinder 0.13 0.60 at 0 1.60 -0.35
+      pebble 1.12 1.10 1.12 at 0 0.80 0
+      box 0.50 0.42 1.20 at 0 0.98 0.7 round 0.05
+      cylinder 0.07 1.60 at 0 1.60 -0.35
+part embers embers cell=0.03
+  pebble 0.80 0.12 0.80 at 0 0.83 0

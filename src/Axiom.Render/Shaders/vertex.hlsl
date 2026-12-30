@@ -63,6 +63,40 @@ Varyings PlantVertex(float3 position : TEXCOORD0, float3 normal : TEXCOORD1, flo
     return o;
 }
 
+struct PersonVaryings
+{
+    float4 clip : SV_Position;
+    float3 position : TEXCOORD0;
+    float3 normal : TEXCOORD1;
+    float3 local : TEXCOORD2;
+    float4 data : TEXCOORD3;  // height above water nearby
+    float4 more : TEXCOORD4;  // how red, how dark, how much of the sky reaches it
+    float2 place : TEXCOORD5; // on the picture
+};
+
+/// People bend: every point follows up to three joints. The pose lies in the same buffer, from world[1].w on.
+PersonVaryings PersonVertex(float3 position : TEXCOORD0, float3 normal : TEXCOORD1, float4 data : TEXCOORD2, float4 more : TEXCOORD3, float2 place : TEXCOORD4, uint instance : SV_InstanceID)
+{
+    float4x4 world = Placements[FirstInstance + instance].world;
+    uint first = (uint)(world[1].w + 0.5);
+    uint3 joints = (uint3)(data.xyz * 255 + 0.5);
+    float4x4 pose = Placements[first + joints.x].world * (1 - data.w - more.x) + Placements[first + joints.y].world * data.w + Placements[first + joints.z].world * more.x;
+    PersonVaryings o;
+    o.position = mul(float4(mul(float4(position, 1), pose).xyz, 1), world).xyz;
+    o.normal = mul(mul(normal, (float3x3)pose), (float3x3)world);
+    o.local = position;
+    o.data = float4(world[0].w == 0 ? 10 : o.position.y - world[0].w, 0, 0, 0);
+    o.more = float4(more.yzw, 0);
+    o.place = place;
+    o.clip = mul(float4(o.position, 1), ViewProjection);
+    return o;
+}
+
+float4 PersonShadowVertex(float3 position : TEXCOORD0, float3 normal : TEXCOORD1, float4 data : TEXCOORD2, float4 more : TEXCOORD3, float2 place : TEXCOORD4, uint instance : SV_InstanceID) : SV_Position
+{
+    return PersonVertex(position, normal, data, more, place, instance).clip;
+}
+
 float4 ShadowVertex(float3 position : TEXCOORD0, float3 normal : TEXCOORD1, uint instance : SV_InstanceID) : SV_Position
 {
     return mul(float4(mul(float4(position, 1), Placements[FirstInstance + instance].world).xyz, 1), ViewProjection);

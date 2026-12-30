@@ -98,7 +98,7 @@ public sealed unsafe class Renderer : IDisposable
         var view = camera.ViewProjection((float)Width / Height);
         bool lamp = frame.LampPosition.W > 0;
 
-        list.Begin();
+        list.Begin(scene);
         int main = list.AddView(scene, view, eye, openNear: false, smallest: 0);
         // Views are numbered in order: the camera, 3 for the sun, then 6 for the lamp.
         for (int i = 0; i < 3; i++) list.AddView(scene, frame.SunMaps[i], eye, openNear: true, smallest: frame.ShadowTexel[i] * 2, coarser: i / 2);
@@ -209,21 +209,24 @@ public sealed unsafe class Renderer : IDisposable
     private void DrawBatches(SDL_GPUCommandBuffer* commands, SDL_GPURenderPass* pass, ViewUniforms view, int number, bool shadows)
     {
         var places = list.Buffer;
+        var vertices = stackalloc SDL_GPUBufferBinding[2];
         SDL_GPUGraphicsPipeline* bound = null;
         foreach (var (model, level, first, count) in list.Batches(number))
         {
             view.FirstInstance = first;
             SDL_PushGPUVertexUniformData(commands, 0, (nint)(&view), (uint)sizeof(ViewUniforms));
-            var vertices = new SDL_GPUBufferBinding { buffer = model.Vertices };
+            vertices[0].buffer = model.Vertices;
+            vertices[1].buffer = model.Places;
             var indices = new SDL_GPUBufferBinding { buffer = model.Indices };
-            SDL_BindGPUVertexBuffers(pass, 0, &vertices, 1);
+            SDL_BindGPUVertexBuffers(pass, 0, vertices, model.Bends ? 2u : 1);
             SDL_BindGPUIndexBuffer(pass, &indices, SDL_GPUIndexElementSize.SDL_GPU_INDEXELEMENTSIZE_32BIT);
             foreach (var piece in model.Levels[level])
             {
                 var m = piece.Material;
                 if (shadows && m.Kind == MaterialKind.Glass) continue; // light shines through
                 bool plant = m.Kind is MaterialKind.Bark or MaterialKind.Foliage;
-                var wanted = shadows ? plant ? pipelines.PlantShadow : pipelines.Shadow : plant ? pipelines.Plant : pipelines.Surface;
+                var wanted = model.Bends ? shadows ? pipelines.PersonShadow : pipelines.Person
+                    : shadows ? plant ? pipelines.PlantShadow : pipelines.Shadow : plant ? pipelines.Plant : pipelines.Surface;
                 if (wanted != bound)
                 {
                     SDL_BindGPUGraphicsPipeline(pass, bound = wanted);
@@ -231,6 +234,11 @@ public sealed unsafe class Renderer : IDisposable
                 }
                 if (!shadows)
                 {
+                    if (model.Bends)
+                    {
+                        var picture = new SDL_GPUTextureSamplerBinding { texture = (SDL_GPUTexture*)piece.Picture, sampler = pipelines.PictureSampler };
+                        SDL_BindGPUFragmentSamplers(pass, 2, &picture, 1);
+                    }
                     var surface = SurfaceUniforms.Of(m);
                     SDL_PushGPUFragmentUniformData(commands, 1, (nint)(&surface), (uint)sizeof(SurfaceUniforms));
                 }

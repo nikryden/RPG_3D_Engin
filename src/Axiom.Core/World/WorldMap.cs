@@ -8,6 +8,9 @@ namespace Axiom.Core.World;
 /// </summary>
 public sealed record Thing(string Model, float X, float Z, float Above = 0, float Turn = 0, float Scale = 1, bool Loose = false);
 
+/// <summary>A spot where people do something, such as a bench or a bed. Turn is the way they face, in degrees.</summary>
+public sealed record Place(float X, float Z, float Turn = 0, float Above = 0);
+
 /// <summary>A world as it is when the game starts: the height formula plus everything done by hand.</summary>
 public sealed class WorldMap
 {
@@ -21,9 +24,16 @@ public sealed class WorldMap
     /// <summary>Cells where the tree or rock that would grow there has been removed.</summary>
     public HashSet<(int X, int Z)> Cleared { get; } = [];
 
+    /// <summary>Spots with a name, for the daily plans of the people.</summary>
+    public SortedDictionary<string, Place> Places { get; } = [];
+    /// <summary>Who lives here. Each is the name of a file in content/people.</summary>
+    public SortedSet<string> People { get; } = [];
+
     public int NextId => Things.Count == 0 ? 1 : Things.Keys.Last() + 1;
 
     public Vector3 PositionOf(Thing t) => new(t.X, Terrain.Height(t.X, t.Z) + t.Above, t.Z);
+
+    public Vector3 PositionOf(Place p) => new(p.X, Terrain.Height(p.X, p.Z) + p.Above, p.Z);
 
     public Matrix4x4 PlaceOf(Thing t) => Matrix4x4.CreateScale(t.Scale)
         * Matrix4x4.CreateRotationY(t.Turn * MathF.PI / 180) * Matrix4x4.CreateTranslation(PositionOf(t));

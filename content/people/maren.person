@@ -1,0 +1,22 @@
+person Maren
+work fisher
+
+at 5:30 stand shore-north
+at 8:30 mend nets
+at 12:30 sit fire-west-north
+at 13:30 mend nets
+at 16 stand shore-north
+at 18:30 sit fire-west-north
+at 22:30 sleep bed-maren
+
+say hello 5-12: Quiet. They can hear us. No, not really. Good morning.
+say hello 12-18: Hello! If you see a hole in this net, it is supposed to be there. If you see a large one, it is not.
+say hello: Good evening. My hands smell of fish, so I will not offer you one.
+say name: Maren. I came with the [river] and forgot to go on.
+say work: I fish, and mend [nets], and tell people that the big one got away.
+say nets: Each knot is a day of the year, my father said. By spring I have usually lost count, and most of the fish.
+say river: It comes down from the mountains and falls right into the lake. I went over those [falls] in a boat. Once.
+say falls: The boat was in two pieces, and so was my pride. But in the pool under the water I saw something [shine]. I have been looking for it since then.
+say shine: Not a fish. Fish do not wait. If you can swim, look for it when the sun is high. Tell me first, tell nobody second.
+say asleep: Maren is asleep. A net hangs over the end of the bed, just in case.
+say goodbye: May your knots hold.

@@ -164,6 +164,17 @@ Material Evaluate(float3 p, float3 local, float3 n, float3 v, float distance, fl
         m.color *= lerp(0.75, 1.15, Fbm(q * 0.25)) * (0.8 + 0.4 * weave);
         m.soft = 0.2;
     }
+    else if (kind == 16) // straw: long stalks down the roof, in uneven bundles
+    {
+        float2 lies = float2(local.x + local.z * 0.15, local.y * 1.4);
+        float stalks = ValueNoise(float3(lies.x * 85, lies.y * 3.2, local.z * 0.6)), bundles = Fbm(float3(lies.x * 5, lies.y * 1.2, 2));
+        float rows = frac(lies.y * 1.05 + bundles * 0.35), away = exp(-distance / 14);
+        m.color *= lerp(1, 0.55 + 0.85 * stalks, max(away, 0.25)) * lerp(0.72, 1.25, bundles) * lerp(1, 0.62, smoothstep(0.16, 0.0, rows));
+        m.color = lerp(m.color, float3(0.10, 0.12, 0.05), 0.35 * smoothstep(0.55, 0.8, Fbm(p * 0.9)));
+        height = (stalks * 0.012 + smoothstep(0, 0.25, rows) * 0.03) * away;
+        m.soft = 0.2;
+        thirst = 0.5;
+    }
     else if (kind == 8) // bark: deep cracks along the trunk, or dark dashes across it when it is pale
     {
         float pale = smoothstep(0.35, 0.5, dot(BaseColor.rgb, 1.0 / 3));
@@ -262,14 +273,9 @@ Material Evaluate(float3 p, float3 local, float3 n, float3 v, float distance, fl
 
 struct Drawn { float4 color : SV_Target0; float nearness : SV_Target1; }; // nearness: 1 / distance, for water
 
-Drawn SurfaceFragment(Varyings input)
+/// Lights a material at a place, and adds fog. n is the surface without its fine bumps.
+Drawn Lit(Material m, float3 p, float3 n, float3 v, float distance)
 {
-    float3 p = input.position, n = normalize(input.normal);
-    float3 toCamera = CameraPosition.xyz - p;
-    float distance = length(toCamera);
-    float3 v = toCamera / distance;
-    Material m = Evaluate(p, input.local, n, v, distance, input.data, input.more);
-
     float3 color = m.glow;
     // Leaves deep in a crown get less sun than the shadow map can show.
     color += Shade(m, v, LightDirection.xyz, LightColor.rgb * SunLight(p, n) * lerp(1, m.open, 0.6));
@@ -280,6 +286,13 @@ Drawn SurfaceFragment(Varyings input)
     {
         float fade = saturate(1 - lamp2 / 144);
         color += Shade(m, v, toLamp * rsqrt(lamp2), LampColor.rgb * LampLight(p, n) * fade * fade / (lamp2 + 0.12));
+    }
+
+    for (int i = 0; i < (int)Air.w; i++)
+    {
+        float3 to = Others[i * 2].xyz - p;
+        float far2 = dot(to, to), fade = saturate(1 - far2 / 144);
+        if (fade > 0) color += Shade(m, v, to * rsqrt(far2), Others[i * 2 + 1].rgb * fade * fade / (far2 + 0.12));
     }
 
     float3 f0 = lerp(0.04, m.color, m.metal);
@@ -299,4 +312,12 @@ Drawn SurfaceFragment(Varyings input)
     drawn.color = Finish(color);
     drawn.nearness = 1 / distance;
     return drawn;
+}
+
+Drawn SurfaceFragment(Varyings input)
+{
+    float3 p = input.position, n = normalize(input.normal), toCamera = CameraPosition.xyz - p;
+    float distance = length(toCamera);
+    float3 v = toCamera / distance;
+    return Lit(Evaluate(p, input.local, n, v, distance, input.data, input.more), p, n, v, distance);
 }

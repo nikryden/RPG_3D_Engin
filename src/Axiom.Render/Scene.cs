@@ -1,4 +1,5 @@
 using System.Numerics;
+using Axiom.Core.People;
 using Axiom.Core.World;
 
 namespace Axiom.Render;
@@ -7,6 +8,8 @@ namespace Axiom.Render;
 public sealed class Scene
 {
     internal List<(GpuModel Model, Matrix4x4 World)> Items { get; } = [];
+    /// <summary>The poses of all people, one after another.</summary>
+    internal List<Matrix4x4> Bones { get; } = [];
 
     /// <summary>The ground where grass grows, or null for no grass.</summary>
     public GroundGrid? Grass { get; set; }
@@ -37,9 +40,20 @@ public sealed class Scene
         world.M14 = water ?? 0;
         Items.Add((model, world));
     }
+
+    /// <summary>Adds a person in a pose.</summary>
+    public void Add(GpuModel model, Matrix4x4 world, Pose pose, float? water = null)
+    {
+        // The fourth column also says where the pose starts.
+        world.M24 = Bones.Count;
+        pose.AddTo(Bones);
+        Add(model, world, water);
+    }
+
     public void Clear()
     {
         Items.Clear();
+        Bones.Clear();
         Pressed.Clear();
         Water.Clear();
         Falls.Clear();

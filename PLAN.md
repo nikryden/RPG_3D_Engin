@@ -102,7 +102,8 @@ Each one ends in something you can run. We do not start the next until the curre
 | **M2c Water** (done) | Swim in a lake and watch a crate drift down a river | Lakes, rivers, waterfalls, reflections, refraction, currents, floating, water sounds |
 | **M2d Rock** (done) | Stand below a cliff with a high waterfall | Layered and broken rock, moss, cliffs, scree, river stones, free-falling water |
 | **M2e Close up** (done) | Look closely at a shore, a fall and a swimmer | Every stone on the ground, gravel, clods of mud, thick falls, rapids, wakes |
-| **M3 Live** | Spend a full day in a hamlet of about 5 people | Scripts, schedules, doors, containers, inventory, dialogue, bread chain, save game |
+| **M3a People** (done) | Follow a villager through the day and talk to everybody | Real bodies from Blender, walking and working from formulas, daily plans, finding the way, talking, houses |
+| **M3b Live** | Spend a full day in a hamlet of about 5 people | Scripts, doors, containers, inventory, bread chain, save game |
 | **M4 Create** | Ask an AI for "a crooked windmill" and place it | MCP server, model and script workshop, material library, glTF import |
 | **M5 Sound** | Hear the place: voices, wind, layered music | Mixer, 3D sound, music system, voice lines, TTS plug-in |
 | **M6 Adventure** | Play a one-hour original story | Combat, companions, quests, crime and reputation, magic |

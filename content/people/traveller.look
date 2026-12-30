@@ -1,0 +1,19 @@
+# The one you play.
+man
+age 29
+height 1.80
+muscle 0.64
+weight 0.48
+face chin-prominent-incr 0.3
+face nose-hump-incr 0.25
+face head-oval 0.4
+skin young_caucasian_male
+eyes green
+hair short02 #4a3222
+brows eyebrow012
+beard stubble
+wears trousers #4a4238
+wears boots #553823
+wears tunic #94866a
+wears belt #3f2817
+wears cape #47565c length=0.98

@@ -1,0 +1,9 @@
+model bench
+# The seat is 0.45 m high.
+material oak kind=wood color=#6d5033 rough=0.75 scale=9 density=520
+part seat oak cell=0.02
+  union
+    box 1.60 0.07 0.36 at 0 0.415 0 round 0.01
+    ring 2
+      box 0.09 0.44 0.30 at 0.62 0.20 0
+    box 1.2 0.08 0.05 at 0 0.22 0

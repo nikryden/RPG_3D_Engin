@@ -1,0 +1,22 @@
+person Joss
+work farmer
+
+at 6:30 hoe field-west
+at 9:30 hoe field-east
+at 12:30 sit fire-west
+at 13:30 hoe field-west
+at 16:30 stand shore-south
+at 18 sit fire-west
+at 22:30 sleep bed-joss
+
+say hello 5-12: Morning! Careful, the rows are hard to see.
+say hello 12-18: Oh, hello. A good moment to lean on something.
+say hello: Evening. My back says it was a long day.
+say name: Joss. You have met my mother, or at least smelled her bread.
+say work: Turnips and barley. The [soil] here is good, once you have taken all the stones out. There are always more stones.
+say soil: Black as night down by the river. [Torvin] says a flood left it here before anybody lived in the valley.
+say torvin: He has cut wood here for fifty years. He counts the rings, and tells you what the weather was like that year.
+say boats: Who told you? Well. I have drawn one. Flat, with a mast that folds down for the [falls]. Maren laughed, but then she asked to keep the drawing.
+say falls: West of here, where the river comes down. You can stand behind the water, almost. I go there to think about [boats].
+say asleep: Joss is asleep, with earth still under his nails.
+say goodbye: Good road!

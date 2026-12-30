@@ -1,0 +1,21 @@
+model cottage-roof
+# Thatch. It is not drawn while the player is inside.
+material straw kind=straw color=#a68a58 rough=0.98
+material timber kind=wood color=#4a3422 rough=0.8 scale=9
+
+part thatch straw cell=0.09
+  subtract
+    rough 0.045 2.6
+      intersect
+        box 6.50 5.00 6.00 at 0 4.55 0 round 0.05
+        box 10 10 10 at 0 -1.62 0 rot 45 0 0
+    box 10 10 10 at 0 -2.00 0 rot 45 0 0
+
+part ridge straw cell=0.07
+  rough 0.03 3
+    capsule 0.17 6.4 at 0 5.42 0 rot 0 0 90
+
+part rafters timber cell=0.04
+  ring 2
+    box 0.12 0.14 3.60 at 3.02 3.78 1.25 rot 45 0 0
+    box 0.12 0.14 3.60 at 3.02 3.78 -1.25 rot -45 0 0

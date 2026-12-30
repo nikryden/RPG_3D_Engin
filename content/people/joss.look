@@ -1,0 +1,18 @@
+# Works in the field.
+man
+age 22
+height 1.83
+muscle 0.60
+weight 0.40
+face head-rectangular 0.4
+face nose-point-up 0.4
+face l-ear-wing-incr 0.5
+face r-ear-wing-incr 0.5
+skin young_caucasian_male2
+eyes blue
+hair short01 #8c6d48
+brows eyebrow008
+wears trousers #5a4a35
+wears shoes #493322
+wears tunic #b09f80 sleeve=0.45
+wears belt #4a3018

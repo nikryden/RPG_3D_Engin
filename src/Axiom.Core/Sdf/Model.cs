@@ -2,7 +2,7 @@ using System.Numerics;
 
 namespace Axiom.Core.Sdf;
 
-public enum MaterialKind { Plain, Metal, Wood, Stone, Glass, Ground, Leaf, Cloth, Bark, Foliage, Rock, Grass }
+public enum MaterialKind { Plain, Metal, Wood, Stone, Glass, Ground, Leaf, Cloth, Bark, Foliage, Rock, Grass, Skin, Hair, Eye, Leather, Straw }
 
 /// <summary>A surface described by numbers; the shader turns them into a pattern.</summary>
 public sealed record Material(

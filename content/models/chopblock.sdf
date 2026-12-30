@@ -1,0 +1,14 @@
+model chopblock
+# A block with a log on it, and split wood around.
+material bark kind=bark color=#5b4a38 rough=0.95 scale=6
+material wood kind=wood color=#b08a58 rough=0.8 scale=9
+part block bark cell=0.02
+  cylinder 0.24 0.46 at 0 0.20 0 round 0.01
+part log wood cell=0.012
+  cylinder 0.075 0.30 at 0 0.58 0
+part split wood cell=0.018
+  union
+    capsule 0.06 0.36 at 0.42 0.05 0.20 rot 90 40 0
+    capsule 0.06 0.36 at 0.50 0.05 -0.12 rot 90 100 0
+    capsule 0.06 0.36 at 0.45 0.15 0.03 rot 90 70 0
+    capsule 0.06 0.36 at -0.40 0.05 0.24 rot 90 -30 0

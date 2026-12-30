@@ -1,0 +1,23 @@
+person Alma
+work baker
+
+at 5 knead table
+at 9:30 talk well-north
+at 10:30 knead table
+at 12:30 sit fire-south
+at 13:30 stand oven
+at 14:30 knead table
+at 18 sit fire-south
+at 21:30 sleep bed-alma
+
+say hello 5-10: Good morning! Mind the flour. The first loaves are nearly done.
+say hello 10-17: Hello, traveller. You look like someone who skipped breakfast.
+say hello 17-22: Sit down with us. The fire is for everybody.
+say name: Alma. And the tall one who falls over his own hoe is my son, [Joss].
+say work: I bake for the hamlet. One [oven], five mouths, six when the smell travels far enough.
+say oven: My grandmother built it. It smokes from the wrong side when the wind comes over the [lake], but it has never burnt a loaf that I did not burn myself.
+say joss: He works the field south of the fire. He would rather build boats. Do not tell him that I know.
+say lake: [Maren] fishes there. She says that something large lives below the falls. I say it is her own reflection.
+say maren: She came down the river three years ago with a broken boat, and stayed. We are glad that she did.
+say asleep: Alma is asleep. She has to be up before the sun.
+say goodbye: Come back when you are hungry.

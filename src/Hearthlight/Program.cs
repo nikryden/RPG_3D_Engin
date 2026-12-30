@@ -9,29 +9,30 @@ using Axiom.Sim;
 // Hearthlight: walk around in a world made of math, and shape it yourself.
 // Controls: click to look around, WASD to walk, Shift to run, Space to jump, E to pick up or put down,
 // left click to throw, wheel to zoom, hold T to pass time, Esc to let go of the mouse and then to quit.
+// Close to somebody, E starts a talk and the number keys ask about something.
 // F1 opens the world editor, and F1 again plays from there.
 //
-//   --world <name>      a file in content/worlds, without .world. A new name starts an empty world
+//   --world <name>      a file in content/worlds, without .world. Without this: valley. A new name starts an empty world
 //   --weather <kind>    sunny, cloudy, rain, storm, snow
 //   --time <hour>       start at this hour, 0 to 24
 //   --at <x> --z <z>    start at this place
 //   --shot <file.png>   save a picture without opening a window. Also: --yaw --pitch --zoom --width --height
-//   --play <what>       with --shot: first "walk", "carry", "throw", "edit", "ground", "water" or "swim", for --seconds
+//   --play <what>       with --shot: first "walk", "carry", "throw", "edit", "ground", "water", "swim" or "talk", for --seconds
 //   --bench <seconds>   run without a frame limit while walking, print the speed after the first second, and exit
 string? Text(string name) => Array.IndexOf(args, name) is >= 0 and var i && i + 1 < args.Length ? args[i + 1] : null;
 float Value(string name, float fallback) =>
     float.TryParse(Text(name), NumberStyles.Float, CultureInfo.InvariantCulture, out float v) ? v : fallback;
 
-string worldFile = Content.Find($"worlds/{Text("--world") ?? "home"}.world");
+string worldFile = Content.Find($"worlds/{Text("--world") ?? "valley"}.world");
 var map = File.Exists(worldFile) ? WorldFile.Load(worldFile) : new WorldMap { Name = Text("--world")! };
 if (Text("--weather") is { } sky) map.Weather = Enum.Parse<WeatherKind>(sky, ignoreCase: true);
+map.Hour = Value("--time", map.Hour);
 map.Start = new(Value("--at", map.Start.X), Value("--z", map.Start.Y));
 
 using var device = new GpuDevice();
 using var renderer = new Renderer(device);
 using var game = new Game(device, map);
 var (world, camera) = (game.World, game.Camera);
-world.Hour = Value("--time", world.Hour);
 camera.Yaw = Value("--yaw", camera.Yaw * 180 / MathF.PI) * MathF.PI / 180;
 camera.Pitch = Value("--pitch", camera.Pitch * 180 / MathF.PI) * MathF.PI / 180;
 camera.Distance = game.Zoom = Value("--zoom", game.Zoom);
@@ -55,6 +56,7 @@ void Play(float bench)
     float pending = 0;
     int frames = 0;
     bool jump = false, use = false, toss = false;
+    string? ask = null;
     while (window.Update())
     {
         double now = clock.Elapsed.TotalSeconds;
@@ -75,7 +77,7 @@ void Play(float bench)
         if (now - lastTitle >= 0.5)
         {
             float hour = window.Editing ? map.Hour : world.Hour;
-            window.Title = $"Hearthlight - {frames / (now - lastTitle):0} fps - {(int)hour:00}:{(int)(hour % 1 * 60):00}";
+            window.Title = $"Hearthlight - {map.Name} - {frames / (now - lastTitle):0} fps - {(int)hour:00}:{(int)(hour % 1 * 60):00}";
             (lastTitle, frames) = (now, 0);
         }
         if (bench > 0 && now >= bench)
@@ -103,6 +105,7 @@ void Play(float bench)
             jump |= window.WasPressed(Key.Jump);
             use |= window.WasPressed(Key.Use);
             toss |= window.Clicked;
+            if (world.Village.Talk is { } talk && TalkPanel.TopicFor(talk, window.Digit) is { } topic) ask = topic;
             float Axis(Key plus, Key minus) => (window.IsDown(plus) ? 1 : 0) - (window.IsDown(minus) ? 1 : 0);
             var move = game.FromCamera(Axis(Key.Right, Key.Left), bench > 0 ? 1 : Axis(Key.Forward, Key.Back));
             bool heavy = world.Carrying?.Mass > 12;
@@ -113,12 +116,14 @@ void Play(float bench)
             pending = MathF.Min(pending + seconds, 0.1f);
             for (; pending >= Physics.Step; pending -= Physics.Step)
             {
-                world.Advance(new(move, jump, use, toss, game.Aim));
+                world.Advance(new(move, jump, use, toss, game.Aim, ask));
                 board.Play(world.Sounds);
                 jump = use = toss = false;
+                ask = null;
             }
             game.ComposePlay(pending / Physics.Step, seconds);
-            if (Hints.For(world, window.Captured) is { } hint) EditorPanel.Hint(hint, gui.Scale);
+            if (world.Village.Talk is { } now) TalkPanel.Show(now, gui.Scale);
+            else if (Hints.For(world, window.Captured) is { } hint) EditorPanel.Hint(hint, gui.Scale);
         }
     }
     editor.Close();
@@ -135,8 +140,8 @@ void Play(float bench)
         }
         // Start the world again as it was built, with the player where the camera looks.
         editor.Finish();
-        world.Restart(new Vector2(camera.Target.X, camera.Target.Z));
         world.Hour = map.Hour;
+        world.Restart(new Vector2(camera.Target.X, camera.Target.Z));
         (pending, camera.Pitch, camera.Distance) = (0, 0.2f, game.Zoom);
     }
 }

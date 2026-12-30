@@ -7,20 +7,25 @@ The game is original: no names, characters, maps, text, art or music from other 
 - Build: `dotnet build -c Release`   Test: `dotnet test -c Release`
 - Tool: `src/Axiom.Tool/bin/Release/net11.0/axiom.exe check|render <file.sdf> [--out f.png --size 512 --views 4 --yaw --pitch]`
 - Game: `src/Hearthlight/bin/Release/net11.0/Hearthlight.exe`; options are listed at the top of its Program.cs
-- See a change without a window: `Hearthlight.exe --shot out/a.png --time 18 --yaw 75 --play walk|carry|throw|edit|ground|water|swim --weather rain --seconds 3`
+- See a change without a window: `Hearthlight.exe --shot out/a.png --time 18 --yaw 75 --play walk|carry|throw|edit|ground|water|swim|talk --weather rain --seconds 3`
 
 ## Map
 - `src/Axiom.Core` shapes and plant recipes (`Sdf/`), mesher and plant growing (`Meshing/`), PNG, camera, terrain, water, daylight, weather, world files and undo (`World/`). No GPU code here.
+- `src/Axiom.Core/People` bones, bodies and all movements as formulas (`Gait`, `Acts`, `Swimming`, mixed by `Mover`). `PersonCard` reads .person files.
 - `src/Axiom.Render` everything SDL3 and HLSL. SDL types must not leak out of it.
-- `src/Axiom.Sim` Jolt physics, walking, swimming, floating, carrying, `GameWorld`. No graphics or sound; Jolt types stay inside.
+- `src/Axiom.Sim` Jolt physics, walking, swimming, floating, carrying, villagers (`Village`, `Villager`, `Paths`), `GameWorld`. No graphics or sound; Jolt types stay inside.
 - `src/Axiom.Audio` sounds from formulas (`Synth`), `Mixer`, `Speaker`.
 - `src/Axiom.Tool` command line. `src/Hearthlight` the game and its editor (`Editor` tools, `EditorPanel` ImGui).
 - `content/models/*.sdf` models; format in docs/sdf-format.md. `content/worlds/*.world`; format in docs/world-format.md.
+- `content/people/*` looks, bodies and cards (50 MB); docs/person-format.md. Bodies are made by `tools/people` in Blender with MPFB, never by hand.
 
 ## Conventions
 - Meters, Y up, right-handed. Triangles counter-clockwise from outside. Colors linear inside, sRGB in files.
 - Structs and HLSL blocks must match: `FrameUniforms` common.hlsl, `ViewUniforms` vertex.hlsl, `SurfaceUniforms` surface.hlsl, `TileUniforms` grass.hlsl, `WaterUniforms` waves.hlsl, `MistUniforms` mist.hlsl. `Swell` is written twice: Water.cs and waves.hlsl. So is the number of ripples: `Wake.Most` and `Ripples`.
 - Walls and boulders (`Rocks`) and loose stones (`StoneField`, one mesh per 16 m) come from the shape of land and water, waterfalls from river levels (`Waterfalls`, drawn by `FallingWater`). Neither is stored in world files.
+- Movements plan where hips, hands and feet are (`Stance`) and only then bend the limbs (`Pose.Reach`). Mix stances, not poses, or feet slide.
+- `Vertex.Data` on people means 3 bones with weights, blood, beard and openness; pictures have their own vertex stream. See person.hlsl.
+- A static model named `*-roof` is hidden while the player is under it.
 - `MaterialKind` numbers are used in surface.hlsl. `Vertex.Data` means paint and nearby water on ground, flow, depth, wildness, fall and rapids on water (see `Waters.Build`), and shade and sway on plants.
 - Every change to a `WorldMap` goes through `WorldEditor`, or undo breaks. A `GroundTile` in use is never modified.
 - The simulation runs in fixed 1/60 s steps and must stay repeatable. Game rules go in Axiom.Sim, with a test.

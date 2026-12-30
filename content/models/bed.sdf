@@ -1,0 +1,13 @@
+model bed
+# Somebody lies with the head towards -Z. The mattress is 0.45 m high.
+material wood kind=wood color=#5f452c rough=0.8 scale=9
+material linen kind=cloth color=#b0a489 rough=0.95 scale=20
+part frame wood cell=0.025
+  union
+    box 0.98 0.22 2.05 at 0 0.24 0
+    box 0.98 0.90 0.07 at 0 0.45 -1.03
+    box 0.98 0.55 0.07 at 0 0.28 1.03
+part linen linen cell=0.02
+  smooth 0.03
+    box 0.88 0.14 1.94 at 0 0.38 0 round 0.02
+    pebble 0.62 0.16 0.36 at 0 0.44 -0.80

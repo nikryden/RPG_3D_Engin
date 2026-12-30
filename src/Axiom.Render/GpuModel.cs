@@ -10,11 +10,13 @@ namespace Axiom.Render;
 /// <summary>A baked model stored in graphics memory.</summary>
 public sealed unsafe class GpuModel : IDisposable
 {
-    internal readonly record struct Piece(Material Material, uint FirstIndex, uint IndexCount, int VertexOffset);
+    internal readonly record struct Piece(Material Material, uint FirstIndex, uint IndexCount, int VertexOffset, nint Picture = 0);
 
     private readonly GpuDevice device;
     internal SDL_GPUBuffer* Vertices { get; }
     internal SDL_GPUBuffer* Indices { get; }
+    /// <summary>Where each vertex is on its picture. Only people have these.</summary>
+    internal SDL_GPUBuffer* Places { get; }
     /// <summary>For each level of detail, the pieces to draw.</summary>
     internal IReadOnlyList<Piece[]> Levels { get; }
     /// <summary>Scratch space for the renderer: which copies to draw at each level.</summary>
@@ -25,6 +27,7 @@ public sealed unsafe class GpuModel : IDisposable
     private readonly float[] reach;
     public Bounds Bounds { get; }
     public PointLight? Light { get; }
+    internal bool Bends { get; }
     /// <summary>At the finest level.</summary>
     public int TriangleCount { get; }
 
@@ -33,13 +36,16 @@ public sealed unsafe class GpuModel : IDisposable
         this.device = device;
         var vertices = new List<Vertex>();
         var indices = new List<uint>();
+        var places = new List<Vector2>();
         var levels = new List<Piece[]>();
         foreach (var parts in model.Levels)
         {
             var pieces = new List<Piece>();
-            foreach (var (material, mesh) in parts)
+            foreach (var (material, mesh, covering) in parts)
             {
-                pieces.Add(new(material, (uint)indices.Count, (uint)mesh.Indices.Length, vertices.Count));
+                pieces.Add(new(material, (uint)indices.Count, (uint)mesh.Indices.Length, vertices.Count,
+                    covering is null ? 0 : (nint)device.PictureOf(covering.Picture)));
+                if (covering is not null) places.AddRange(covering.Places);
                 vertices.AddRange(mesh.Vertices);
                 indices.AddRange(mesh.Indices);
             }
@@ -47,7 +53,7 @@ public sealed unsafe class GpuModel : IDisposable
         }
         Levels = levels;
         Visible = [.. levels.Select(_ => new List<Matrix4x4>())];
-        Light = model.Light;
+        (Light, Bends) = (model.Light, model.Bends);
         Bounds = model.Bounds;
         (Center, Radius) = (Bounds.Center, Bounds.Size.Length() / 2);
         reach = model.Reach ?? (model.IsPlant
@@ -55,6 +61,7 @@ public sealed unsafe class GpuModel : IDisposable
             : [MathF.Max(12, Radius * 9), MathF.Max(35, Radius * 34)]);
         TriangleCount = model.Levels[0].Sum(p => p.Mesh.TriangleCount);
         Vertices = device.Upload<Vertex>([.. vertices], SDL_GPUBufferUsageFlags.SDL_GPU_BUFFERUSAGE_VERTEX);
+        if (places.Count > 0) Places = device.Upload<Vector2>([.. places], SDL_GPUBufferUsageFlags.SDL_GPU_BUFFERUSAGE_VERTEX);
         Indices = device.Upload<uint>([.. indices], SDL_GPUBufferUsageFlags.SDL_GPU_BUFFERUSAGE_INDEX);
     }
 
@@ -69,5 +76,6 @@ public sealed unsafe class GpuModel : IDisposable
     {
         SDL_ReleaseGPUBuffer(device.Handle, Vertices);
         SDL_ReleaseGPUBuffer(device.Handle, Indices);
+        if (Places != null) SDL_ReleaseGPUBuffer(device.Handle, Places);
     }
 }

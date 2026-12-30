@@ -9,8 +9,8 @@ namespace Axiom.Sim;
 /// <summary>Which things can touch each other.</summary>
 internal static class Layers
 {
-    public static readonly ObjectLayer Ground = 0, Loose = 1, Carried = 2, Walker = 3;
-    public const int Count = 4;
+    public static readonly ObjectLayer Ground = 0, Loose = 1, Carried = 2, Walker = 3, Person = 4;
+    public const int Count = 5;
 }
 
 /// <summary>Wraps the Jolt physics library. The rest of the engine never sees Jolt types.</summary>
@@ -44,12 +44,15 @@ public sealed class Physics : IDisposable
         pairs.EnableCollision(Layers.Loose, Layers.Walker);
         pairs.EnableCollision(Layers.Carried, Layers.Ground);
         pairs.EnableCollision(Layers.Walker, Layers.Ground);
+        pairs.EnableCollision(Layers.Walker, Layers.Person);
+        pairs.EnableCollision(Layers.Loose, Layers.Person);
         BroadPhaseLayer still = 0, moving = 1;
         var broad = new BroadPhaseLayerInterfaceTable(Layers.Count, 2);
         broad.MapObjectToBroadPhaseLayer(Layers.Ground, still);
         broad.MapObjectToBroadPhaseLayer(Layers.Loose, moving);
         broad.MapObjectToBroadPhaseLayer(Layers.Carried, moving);
         broad.MapObjectToBroadPhaseLayer(Layers.Walker, moving);
+        broad.MapObjectToBroadPhaseLayer(Layers.Person, moving);
 
         jobs = new JobSystemThreadPool();
         System = new PhysicsSystem(new PhysicsSystemSettings
@@ -102,6 +105,15 @@ public sealed class Physics : IDisposable
         var body = new LooseBody(this, System.BodyInterface.CreateAndAddBody(settings, Activation.Activate), name ?? model.Name, model, position, rotation, scale);
         loose.Add(body);
         return body;
+    }
+
+    /// <summary>Adds somebody who goes where they want to, and pushes loose things aside.</summary>
+    internal BodyID AddPerson(Vector3 position)
+    {
+        using var settings = new BodyCreationSettings(new CapsuleShape(Walker.Height / 2 - 0.25f, 0.25f), position + new Vector3(0, Walker.Height / 2, 0), Quaternion.Identity, MotionType.Kinematic, Layers.Person);
+        var id = System.BodyInterface.CreateAndAddBody(settings, Activation.Activate);
+        ground.Add(id);
+        return id;
     }
 
     /// <summary>Removes everything except the walkers.</summary>

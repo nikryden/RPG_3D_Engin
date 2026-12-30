@@ -1,14 +1,18 @@
 using System.Diagnostics;
+using System.Globalization;
 using System.Numerics;
 using Axiom.Core;
 using Axiom.Core.Imaging;
 using Axiom.Core.Meshing;
+using Axiom.Core.People;
 using Axiom.Core.Sdf;
+using Axiom.Core.World;
 using Axiom.Render;
 
 const string usage = """
     axiom check <model.sdf>
-    axiom render <model.sdf> [--out file.png] [--size 512] [--views 1|4] [--yaw deg] [--pitch deg]
+    axiom render <model.sdf|name.body> [--out file.png] [--size 512] [--views 1|4] [--yaw deg] [--pitch deg]
+                 people also: [--part body|face|hands|legs] [--move stand|walk|run|swim|...] [--time stride or seconds]
     """;
 
 try
@@ -22,7 +26,7 @@ try
         default: Console.WriteLine(usage); return 2;
     }
 }
-catch (Exception e) when (e is ModelException or ArgumentException or InvalidOperationException or IOException)
+catch (Exception e) when (e is ModelException or ArgumentException or InvalidOperationException or IOException or InvalidDataException)
 {
     Console.Error.WriteLine($"error: {e.Message}");
     return 1;
@@ -56,20 +60,49 @@ static void Render(string path, Dictionary<string, string> options)
 
     using var device = new GpuDevice();
     using var renderer = new Renderer(device);
-    using var model = new GpuModel(device, BakedModel.Load(path, levels: false));
+    var body = path.EndsWith(".body") ? Body.Load(path, name => PngReader.Load(Path.Combine(Path.GetDirectoryName(path)!, name))) : null;
+    using var model = new GpuModel(device, body?.Model ?? BakedModel.Load(path, levels: false));
     var scene = new Scene();
-    scene.Add(model, Matrix4x4.Identity);
+    if (body is null) scene.Add(model, Matrix4x4.Identity);
+    else
+    {
+        (scene.Light, scene.Sky) = (Daylight.At(15), true);
+        scene.Add(model, Matrix4x4.Identity, Moving(body.Skeleton, options.GetValueOrDefault("move", "stand")));
+    }
+    Pose Moving(Skeleton s, string how)
+    {
+        float time = float.Parse(options.GetValueOrDefault("time", "0"), CultureInfo.InvariantCulture);
+        var pose = new Pose(s);
+        (how switch { "stand" => Stance.Standing(s), "walk" => Gait.At(s, time, 1.4f), "brisk" => Gait.At(s, time, 2.6f), "run" => Gait.At(s, time, 6), "swim" => Swimming.At(s, time, 1.2f), "tread" => Swimming.At(s, time, 0), _ when Enum.TryParse<Act>(how, true, out var act) => Acts.At(s, act, time), _ => throw new ArgumentException($"nobody can '{how}'") }).Solve(pose);
+        return pose;
+    }
+    Bounds Part(string name)
+    {
+        if (body is null) return model.Bounds;
+        Vector3 eyes = body.Skeleton[Joint.Lids], tall = new(0, model.Bounds.Max.Y, 0);
+        return name switch
+        {
+            "face" => new(eyes - new Vector3(0.13f, 0.16f, 0.16f), eyes + new Vector3(0.13f, 0.14f, 0.06f)),
+            "hands" => new(new(-0.45f, tall.Y * 0.36f, -0.25f), new(0.45f, tall.Y * 0.60f, 0.3f)),
+            "legs" => new(new(-0.35f, 0, -0.3f), new(0.35f, tall.Y * 0.4f, 0.3f)),
+            "body" => new(new(-0.42f, 0, -0.3f), tall + new Vector3(0.42f, 0.03f, 0.3f)),
+            _ => throw new ArgumentException("--part must be body, face, hands or legs"),
+        };
+    }
+    string part = options.GetValueOrDefault("part", "body");
     var camera = new OrbitCamera();
     if (options.ContainsKey("yaw")) camera.Yaw = Number(options, "yaw", 0, -360, 360) * MathF.PI / 180;
     if (options.ContainsKey("pitch")) camera.Pitch = Number(options, "pitch", 0, -85, 85) * MathF.PI / 180;
 
     var images = new List<Image>();
-    // Four views: the chosen angle, front, side and above.
-    (float Yaw, float Pitch)[] angles = [(camera.Yaw, camera.Pitch), (0, 0.05f), (MathF.PI / 2, 0.05f), (0.3f, 1.3f)];
-    foreach (var (yaw, pitch) in angles.Take(views))
+    // Four views: the chosen angle, front, side and above. For people: the body from two sides and the face from two sides.
+    (float Yaw, float Pitch, string Part)[] angles = body is not null && views == 4
+        ? [(0.5f, 0.1f, "body"), (3.6f, 0.15f, "body"), (0.1f, 0.03f, "face"), (0.95f, 0.05f, "face")]
+        : [(camera.Yaw, camera.Pitch, part), (0, 0.05f, part), (MathF.PI / 2, 0.05f, part), (0.3f, 1.3f, part)];
+    foreach (var (yaw, pitch, what) in angles.Take(views))
     {
         (camera.Yaw, camera.Pitch) = (yaw, pitch);
-        camera.Frame(model.Bounds, aspect: 1);
+        camera.Frame(Part(what), aspect: 1);
         images.Add(renderer.Capture(scene, camera, size, size));
     }
     (views == 1 ? images[0] : Image.Grid(images, 2)).SavePng(output);
@@ -78,7 +111,7 @@ static void Render(string path, Dictionary<string, string> options)
 
 static Dictionary<string, string> ReadOptions(string[] words)
 {
-    string[] known = ["out", "size", "views", "yaw", "pitch"];
+    string[] known = ["out", "size", "views", "yaw", "pitch", "part", "move", "time"];
     var options = new Dictionary<string, string>();
     for (int i = 0; i < words.Length; i += 2)
     {

@@ -8,3 +8,4 @@ cache/
 *.world.unsaved
 *.world.new
 TestResults/
+__pycache__/

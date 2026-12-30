@@ -1,0 +1,184 @@
+"""
+Makes the people of the game with Blender and its MPFB extension:
+
+    blender -b --python tools/people/make.py -- alma torvin
+
+Reads content/people/NAME.look and writes NAME.body next to it, with the pictures it needs in content/people/pictures.
+The game itself needs neither Blender nor MPFB. See docs/person-format.md.
+"""
+import os, shutil, sys, time
+
+here = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, here)
+import bpy
+from mathutils import Vector
+import numpy as np
+import beard, body, tailor
+from pack import Packer, smoothstep
+
+FOLDER = os.path.join(here, "..", "..", "content", "people")
+
+
+def read(path):
+    look = dict(woman=False, age=30, height=1.75, muscle=0.55, weight=0.5, bust=0.5, race=dict(asian=0.0, caucasian=1.0, african=0.0), face={}, skin="young_caucasian_male",
+                eyes="brown", hair=None, haircolor="#4a2f1c", brows="eyebrow012", beard="none", wears=[])
+    for number, line in enumerate(open(path, encoding="utf-8"), 1):
+        w = line.split()
+        if not w or w[0].startswith("#"): continue
+        try:
+            if w[0] in ("woman", "man"): look["woman"] = w[0] == "woman"
+            elif w[0] in ("age", "height", "muscle", "weight", "bust"): look[w[0]] = float(w[1])
+            elif w[0] == "race": look["race"] = dict(asian=float(w[1]), caucasian=float(w[2]), african=float(w[3]))
+            elif w[0] == "face": look["face"][w[1]] = float(w[2])
+            elif w[0] == "hair": look["hair"], look["haircolor"] = (None if w[1] == "none" else w[1]), w[2]
+            elif w[0] in ("skin", "eyes", "brows", "beard"): look[w[0]] = w[1]
+            elif w[0] == "wears": look["wears"].append((w[1], w[2], {k: float(v) for k, v in (x.split("=") for x in w[3:])}))
+            else: raise ValueError(f"unknown word '{w[0]}'")
+        except (ValueError, IndexError) as e:
+            raise SystemExit(f"{path} line {number}: {e}")
+    look["shoes"] = "shoes03" if any(g[0] in ("boots", "shoes") for g in look["wears"]) else None
+    return look
+
+
+def linear(text):
+    return [round((int(text[i:i + 2], 16) / 255) ** 2.2, 4) for i in (1, 3, 5)]
+
+
+def keep(source, size=None, even=False):
+    """Saves a picture of the asset pack for the game. Returns its name and how bright it is on average."""
+    os.makedirs(os.path.join(FOLDER, "pictures"), exist_ok=True)
+    image = bpy.data.images.load(source)
+    if size and image.size[0] > size: image.scale(size, size)
+    dots = np.array(image.pixels[:]).reshape(-1, 4)
+    if even:
+        # Hair of any color: gray, not too dark, and with the same contrast in every picture.
+        gray = dots[:, :3].mean(axis=1)
+        seen = gray[dots[:, 3] > 0.5]
+        dots[:, :3] = np.clip(0.5 + (gray - seen.mean()) * min(0.12 / max(seen.std(), 1e-3), 4), 0.1, 1)[:, None]
+        image.pixels = dots.ravel()
+    solid = dots[dots[:, 3] > 0.5][:, :3] ** 2.2
+    name = os.path.basename(source)
+    image.filepath_raw, image.file_format = os.path.join(FOLDER, "pictures", name), "PNG"
+    image.save()
+    return "pictures/" + name, float((solid @ [0.3, 0.55, 0.15]).mean()) if len(solid) else 1
+
+
+def picture(kind, name, size=None, even=False):
+    folder = os.path.dirname(body.asset(kind, name, ".png"))
+    found = [f for f in os.listdir(folder) if f.endswith(".png") and not any(x in f for x in ("normal", "ao", "bump", "spec"))]
+    return keep(os.path.join(folder, sorted(found, key=lambda f: "diffuse" not in f)[0]), size, even)
+
+
+def dyed(color, bright):
+    """The color that makes a picture of hair look like the color asked for."""
+    return [round(c / (bright + 0.01), 4) for c in color]
+
+
+def make(name):
+    started = time.time()
+    for o in list(bpy.data.objects): bpy.data.objects.remove(o)
+    look = read(os.path.join(FOLDER, name + ".look"))
+    human, rig, parts = body.make(look)
+    fit = tailor.Fit(human, rig)
+    tall = max(v.co.z for v in fit.body.data.vertices)
+    out = Packer(fit, look["height"] / tall)
+    worn, sleeve, collar = [], None, fit.neck.z
+    kinds = {g[0] for g in look["wears"]}
+    booted = "boots" in kinds
+    high = fit.knee.z - 0.07
+    covered, upper = 9, None
+    band = vest = apron = None
+    for kind, color, o in look["wears"]:
+        c, shape, how = linear(color), None, "body"
+        if kind == "trousers":
+            shape = tailor.trousers(fit, high - 0.13 if booted else fit.ankle.z + 0.045, o.get("ease", 0.016))
+            fit.layers.append(shape)
+        elif kind in ("tunic", "dress"):
+            dress = kind == "dress"
+            sleeve = o.get("sleeve", 0.90)
+            hem = o.get("hem", fit.ankle.z + 0.03 if dress else fit.knee.z + 0.13)
+            shape = upper = tailor.shirt(fit, kind, hem, sleeve, o.get("ease", 0.013 if dress else 0.016), o.get("flare", 0.17 if dress else 0.10), 0.22, o.get("neck", 0.0), bool(kinds & {"belt", "apron"}) or dress)
+            fit.layers.append(shape)
+            how = "skirt"
+            covered = hem + 0.13
+        elif kind == "belt":
+            how = "waist"
+            band = shape = tailor.ring_band(vest or upper, fit, "belt", fit.waist - 0.019, fit.waist + 0.019, 0.005)
+        elif kind == "vest":
+            shape = vest = tailor.vest(fit, upper, o.get("hem", fit.hip.z + 0.02))
+            how = "skirt"
+        elif kind == "apron":
+            shape = apron = tailor.apron(fit, upper, o.get("hem", 0.36))
+            band = tailor.ring_band(upper, fit, "band", fit.waist - 0.012, fit.waist + 0.020, 0.007)
+            worn.append(("band", "cloth", band, c, 0.92, "waist"))
+            how = "skirt"
+        elif kind == "cape":
+            shape = tailor.cape(fit, o.get("length", 0.95))
+            how = "cape"
+        elif kind == "boots":
+            shaft = tailor.boots(fit, parts["shoes"], high)
+            worn.append(("shaft", "leather", shaft, c, 0.6, "body"))
+            shape = parts["shoes"]
+        elif kind == "shoes": shape = parts["shoes"]
+        else: raise SystemExit(f"{name}: cannot make '{kind}'")
+        worn.append((kind, "leather" if kind in ("boots", "shoes", "belt") else "cloth", shape, c, 0.6 if kind in ("boots", "shoes", "belt") else 0.92, how))
+        print(f"  {kind} {time.time() - started:.0f} s", flush=True)
+
+    for below in (upper, vest, apron):
+        if band and below: tailor.tuck(below, band)
+    for part, _, shape, *_ in worn:
+        if part in ("tunic", "dress", "vest", "apron", "cape", "trousers"): tailor.rim(shape, 0.0035)
+    for over in (vest, apron, band):
+        for below in (upper, vest, apron):
+            if over and below and over is not below and not (over is vest and below is apron) and not (over is apron and below is vest): tailor.hide_below(below, over)
+
+    # Legs that nobody sees cannot come through the cloth.
+    for part, _, shape, *_ in worn:
+        if part == "trousers": tailor.cut(shape, Vector((0, 0, covered)), Vector((0, 0, 1)))
+
+    # Only the skin that shows is kept, and a little below the clothes.
+    skin = tailor.only(human, ["body"], "skin")
+    arm = fit.elbow.lerp(fit.wrist, (sleeve if sleeve is not None else 0) - 0.22)
+    way = (fit.wrist - fit.elbow).normalized()
+
+    def shows(p):
+        q = Vector((abs(p.x), p.y, p.z))
+        if p.z > fit.neck.z - 0.12 and q.x < fit.shoulder.x - 0.02: return True
+        if q.x > fit.shoulder.x + 0.03 and p.z > fit.knee.z + 0.1 and (q - arm).dot(way) > 0: return True
+        return not look["shoes"] and p.z < fit.ankle.z + 0.12
+    if sleeve is not None:
+        def hide(bm):
+            import bmesh
+            bmesh.ops.delete(bm, geom=[v for v in bm.verts if not shows(v.co)], context="VERTS")
+        tailor.edit(skin, hide)
+    tailor.smooth(skin)
+
+    out.shade([fit.body, *[w[2] for w in worn], *([parts["hair"]] if "hair" in parts else [])])
+    chin, hair, dark = beard.Chin(fit, human), linear(look["haircolor"]), {"none": 0, "stubble": 0.42}.get(look["beard"], 0.75)
+    out.add("skin", "skin", skin, [1, 1, 1], 0.5, picture("skins", look["skin"])[0], paint=lambda p: (0, dark * chin.grows(p)) if dark else (0, 0))
+    out.add("eyes", "eye", tailor.smooth(parts["eyes"]), [1, 1, 1], 0.1, keep(eyes(look["eyes"]), 512)[0], levels=(1, 0.4, 0.15))
+    out.add("teeth", "plain", tailor.smooth(parts["teeth"]), [0.62, 0.55, 0.45], 0.4, levels=(0.4, 0.1))
+    drawn, bright = picture("eyebrows", look["brows"])
+    out.add("brows", "hair", parts["brows"], dyed([c * 0.7 for c in hair], bright), 0.7, drawn)
+    out.add("lashes", "hair", parts["lashes"], [0.02, 0.015, 0.01], 0.7, picture("eyelashes", "eyelashes01")[0], levels=(1,))
+    if "hair" in parts:
+        drawn, bright = picture("hair", look["hair"], 1024, even=True)
+        out.add("hair", "hair", tailor.smooth(parts["hair"]), dyed(hair, bright), 0.6, drawn, levels=(1, 0.5, 0.25))
+    if look["beard"] not in ("none", "stubble"):
+        beard.strands(os.path.join(FOLDER, "pictures", "strands.png"))
+        out.add("beard", "hair", tailor.smooth(beard.grow(fit, chin, 1500, {"full": 0.055, "short": 0.018}[look["beard"]])), dyed(hair, 0.21), 0.7, "pictures/strands.png", weights="near", levels=(1,))
+    for part, kind, shape, c, rough, how in worn:
+        out.add(part, kind, tailor.smooth(shape), c, rough, weights=how if how in ("skirt", "cape", "waist") else None,
+                levels=(0.55, 0.18, 0.05) if len(shape.data.polygons) > 9000 else (1, 0.4, 0.12))
+    size = out.save(os.path.join(FOLDER, name + ".body"), name)
+    print(f"ok {name}.body, {size / 1e6:.1f} MB, {[(p['name'], p['levels'][0]['indices'] // 3) for p in out.parts]}, {time.time() - started:.0f} s", flush=True)
+
+
+def eyes(color):
+    from bl_ext.user_default.mpfb.services.locationservice import LocationService
+    source = os.path.join(LocationService.get_user_data(), "eyes", "materials", color + "_eye.png")
+    if not os.path.exists(source): raise SystemExit(f"no eyes called '{color}'")
+    return source
+
+
+for who in sys.argv[sys.argv.index("--") + 1:]: make(who)

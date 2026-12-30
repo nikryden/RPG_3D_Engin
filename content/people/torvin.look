@@ -1,0 +1,19 @@
+# The old woodcutter.
+man
+age 66
+height 1.77
+muscle 0.60
+weight 0.60
+face nose-scale-horiz-incr 0.5
+face nose-volume-incr 0.4
+face head-square 0.5
+skin old_caucasian_male
+eyes grey
+hair short04 #9a958c
+brows eyebrow009
+beard full
+wears trousers #3a3630
+wears boots #3d2a1c
+wears tunic #77776a sleeve=0.6
+wears vest #51473e
+wears belt #33200f

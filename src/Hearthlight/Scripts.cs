@@ -31,7 +31,8 @@ internal static class Scripts
             else
             {
                 game.ComposePlay(1, 1 / 60f, wait: true);
-                if (play is not null && Hints.For(world, playing: true) is { } hint) EditorPanel.Hint(hint, 1);
+                if (world.Village.Talk is { } talk) TalkPanel.Show(talk, 1);
+                else if (play is not null && Hints.For(world, playing: true) is { } hint) EditorPanel.Hint(hint, 1);
             }
             gui.End();
         }
@@ -52,6 +53,7 @@ internal static class Scripts
                 "walk" => new(game.FromCamera(0, 1) * 3),
                 "carry" or "throw" when world.Carrying is null && i < 100 => new(i < 45 ? toCrate * 2 : default, Use: i == 60, Aim: toCrate),
                 "carry" => new(game.FromCamera(0, 1) * 2),
+                "talk" => new(default, Use: i == steps - 60, Aim: game.Aim, Ask: i == steps - 30 ? "work" : null),
                 "throw" => new(default, Throw: i == steps - 28, Aim: game.Aim),
                 _ => default,
             });

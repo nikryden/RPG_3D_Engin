@@ -23,6 +23,9 @@ internal sealed unsafe class Pipelines : IDisposable
     public SDL_GPUGraphicsPipeline* Plant { get; }
     public SDL_GPUGraphicsPipeline* Shadow { get; }
     public SDL_GPUGraphicsPipeline* PlantShadow { get; }
+    /// <summary>People, who bend at their joints.</summary>
+    public SDL_GPUGraphicsPipeline* Person { get; }
+    public SDL_GPUGraphicsPipeline* PersonShadow { get; }
     public SDL_GPUGraphicsPipeline* Grass { get; }
     public SDL_GPUGraphicsPipeline* Water { get; }
     public SDL_GPUGraphicsPipeline* Drops { get; }
@@ -31,6 +34,7 @@ internal sealed unsafe class Pipelines : IDisposable
     public SDL_GPUSampler* ShadowSampler { get; }
     public SDL_GPUSampler* SmoothSampler { get; }
     public SDL_GPUSampler* ExactSampler { get; }
+    public SDL_GPUSampler* PictureSampler { get; }
 
     public Pipelines(GpuDevice device)
     {
@@ -39,6 +43,8 @@ internal sealed unsafe class Pipelines : IDisposable
         Plant = Create("PlantVertex", "SurfaceFragment", SurfaceFiles, uniforms: 2, textures: 2, Use.Surface, bothSides: true);
         Shadow = Create("ShadowVertex", "ShadowFragment", ["shadow.hlsl"], uniforms: 0, textures: 0, Use.Shadow);
         PlantShadow = Create("PlantShadowVertex", "ShadowFragment", ["shadow.hlsl"], uniforms: 0, textures: 0, Use.Shadow, bothSides: true);
+        Person = Create("PersonVertex", "PersonFragment", [.. SurfaceFiles, "person.hlsl"], uniforms: 2, textures: 3, Use.Surface, bothSides: true, people: true);
+        PersonShadow = Create("PersonShadowVertex", "ShadowFragment", ["shadow.hlsl"], uniforms: 0, textures: 0, Use.Shadow, bothSides: true, people: true);
         Grass = Create("GrassVertex", "SurfaceFragment", SurfaceFiles, uniforms: 2, textures: 2, Use.Grass, bothSides: true);
         Water = Create("WaterVertex", "WaterFragment", ["noise.hlsl", "common.hlsl", "light.hlsl", "ground.hlsl", "waves.hlsl", "water.hlsl"], uniforms: 2, textures: 4, Use.Water);
         Drops = Create("DropVertex", "DropFragment", ["noise.hlsl", "common.hlsl", "drops.hlsl"], uniforms: 1, textures: 0, Use.Drops, bothSides: true);
@@ -48,11 +54,12 @@ internal sealed unsafe class Pipelines : IDisposable
         ShadowSampler = CreateSampler(SDL_GPUFilter.SDL_GPU_FILTER_LINEAR, compare: true);
         SmoothSampler = CreateSampler(SDL_GPUFilter.SDL_GPU_FILTER_LINEAR);
         ExactSampler = CreateSampler(SDL_GPUFilter.SDL_GPU_FILTER_NEAREST);
+        PictureSampler = CreateSampler(SDL_GPUFilter.SDL_GPU_FILTER_LINEAR, picture: true);
     }
 
-    private SDL_GPUSampler* CreateSampler(SDL_GPUFilter filter, bool compare = false)
+    private SDL_GPUSampler* CreateSampler(SDL_GPUFilter filter, bool compare = false, bool picture = false)
     {
-        var clamp = SDL_GPUSamplerAddressMode.SDL_GPU_SAMPLERADDRESSMODE_CLAMP_TO_EDGE;
+        var clamp = picture ? SDL_GPUSamplerAddressMode.SDL_GPU_SAMPLERADDRESSMODE_REPEAT : SDL_GPUSamplerAddressMode.SDL_GPU_SAMPLERADDRESSMODE_CLAMP_TO_EDGE;
         var info = new SDL_GPUSamplerCreateInfo
         {
             min_filter = filter,
@@ -62,6 +69,10 @@ internal sealed unsafe class Pipelines : IDisposable
             address_mode_w = clamp,
             compare_op = SDL_GPUCompareOp.SDL_GPU_COMPAREOP_LESS_OR_EQUAL,
             enable_compare = compare,
+            mipmap_mode = picture ? SDL_GPUSamplerMipmapMode.SDL_GPU_SAMPLERMIPMAPMODE_LINEAR : SDL_GPUSamplerMipmapMode.SDL_GPU_SAMPLERMIPMAPMODE_NEAREST,
+            max_lod = picture ? 16 : 0,
+            enable_anisotropy = picture,
+            max_anisotropy = 8,
         };
         var sampler = SDL_CreateGPUSampler(device.Handle, &info);
         GpuDevice.Check(sampler != null);
@@ -70,19 +81,23 @@ internal sealed unsafe class Pipelines : IDisposable
 
     private enum Use { Surface, Shadow, Grass, Water, Drops, Mist, Sky }
 
-    private SDL_GPUGraphicsPipeline* Create(string vertexEntry, string fragmentEntry, string[] files, uint uniforms, uint textures, Use use, bool bothSides = false)
+    private SDL_GPUGraphicsPipeline* Create(string vertexEntry, string fragmentEntry, string[] files, uint uniforms, uint textures, Use use, bool bothSides = false, bool people = false)
     {
         bool shadow = use == Use.Shadow, stored = use is Use.Surface or Use.Shadow or Use.Water, clear = use is Use.Sky or Use.Drops or Use.Mist;
         string[] vertexFiles = use is Use.Grass or Use.Drops ? ["noise.hlsl", "vertex.hlsl", "grass.hlsl"]
             : use == Use.Water ? ["noise.hlsl", "vertex.hlsl", "waves.hlsl", "water.hlsl"] : use == Use.Mist ? ["noise.hlsl", "vertex.hlsl", "mist.hlsl"] : ["noise.hlsl", "vertex.hlsl"];
         var vertex = ShaderCompiler.Create(device, DxcShaderStage.Vertex, vertexEntry, vertexFiles, use is Use.Grass or Use.Water or Use.Mist ? 2u : 1, 0, clear || use == Use.Water ? 0u : 1);
         var fragment = ShaderCompiler.Create(device, DxcShaderStage.Pixel, fragmentEntry, files, uniforms, textures, 0);
-        var layout = new SDL_GPUVertexBufferDescription
+        // People have a second buffer, with places on a picture.
+        var layout = stackalloc SDL_GPUVertexBufferDescription[2];
+        layout[1] = new() { slot = 1, pitch = (uint)sizeof(Vector2), input_rate = SDL_GPUVertexInputRate.SDL_GPU_VERTEXINPUTRATE_VERTEX };
+        layout[0] = new()
         {
             pitch = (uint)sizeof(Vertex),
             input_rate = SDL_GPUVertexInputRate.SDL_GPU_VERTEXINPUTRATE_VERTEX,
         };
-        var attributes = stackalloc SDL_GPUVertexAttribute[4];
+        var attributes = stackalloc SDL_GPUVertexAttribute[5];
+        attributes[4] = new() { location = 4, buffer_slot = 1, format = SDL_GPUVertexElementFormat.SDL_GPU_VERTEXELEMENTFORMAT_FLOAT2 };
         for (uint i = 0; i < 2; i++)
             attributes[i] = new()
             {
@@ -118,10 +133,10 @@ internal sealed unsafe class Pipelines : IDisposable
             fragment_shader = fragment,
             vertex_input_state = !stored ? default : new()
             {
-                vertex_buffer_descriptions = &layout,
-                num_vertex_buffers = 1,
+                vertex_buffer_descriptions = layout,
+                num_vertex_buffers = people ? 2u : 1,
                 vertex_attributes = attributes,
-                num_vertex_attributes = 4,
+                num_vertex_attributes = people ? 5u : 4,
             },
             primitive_type = SDL_GPUPrimitiveType.SDL_GPU_PRIMITIVETYPE_TRIANGLELIST,
             rasterizer_state = new()
@@ -134,7 +149,7 @@ internal sealed unsafe class Pipelines : IDisposable
                 // Things between the sun and its map are flattened onto it instead of cut off.
                 enable_depth_clip = !shadow,
             },
-            multisample_state = new() { sample_count = shadow ? SDL_GPUSampleCount.SDL_GPU_SAMPLECOUNT_1 : Samples },
+            multisample_state = new() { sample_count = shadow ? SDL_GPUSampleCount.SDL_GPU_SAMPLECOUNT_1 : Samples, enable_alpha_to_coverage = people && !shadow },
             depth_stencil_state = new()
             {
                 compare_op = clear ? SDL_GPUCompareOp.SDL_GPU_COMPAREOP_LESS_OR_EQUAL : SDL_GPUCompareOp.SDL_GPU_COMPAREOP_LESS,
@@ -162,6 +177,8 @@ internal sealed unsafe class Pipelines : IDisposable
         SDL_ReleaseGPUGraphicsPipeline(device.Handle, Plant);
         SDL_ReleaseGPUGraphicsPipeline(device.Handle, Shadow);
         SDL_ReleaseGPUGraphicsPipeline(device.Handle, PlantShadow);
+        SDL_ReleaseGPUGraphicsPipeline(device.Handle, Person);
+        SDL_ReleaseGPUGraphicsPipeline(device.Handle, PersonShadow);
         SDL_ReleaseGPUGraphicsPipeline(device.Handle, Grass);
         SDL_ReleaseGPUGraphicsPipeline(device.Handle, Water);
         SDL_ReleaseGPUGraphicsPipeline(device.Handle, Drops);
@@ -170,5 +187,6 @@ internal sealed unsafe class Pipelines : IDisposable
         SDL_ReleaseGPUSampler(device.Handle, ShadowSampler);
         SDL_ReleaseGPUSampler(device.Handle, SmoothSampler);
         SDL_ReleaseGPUSampler(device.Handle, ExactSampler);
+        SDL_ReleaseGPUSampler(device.Handle, PictureSampler);
     }
 }

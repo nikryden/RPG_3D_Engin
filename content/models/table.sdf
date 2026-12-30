@@ -1,0 +1,21 @@
+model table
+# The top is 0.90 m high, with dough and flour on it.
+material pine kind=wood color=#8d6d47 rough=0.75 scale=9
+material dough kind=plain color=#d8c7a2 rough=0.8
+part table pine cell=0.025
+  union
+    box 1.50 0.07 0.75 at 0 0.865 0 round 0.008
+    ring 2
+      box 0.08 0.86 0.08 at 0.66 0.43 0.28
+      box 0.08 0.86 0.08 at 0.66 0.43 -0.28
+    box 1.34 0.09 0.05 at 0 0.78 0.28
+    box 1.34 0.09 0.05 at 0 0.78 -0.28
+part dough dough cell=0.012
+  smooth 0.03
+    pebble 0.30 0.10 0.21 at 0 0.935 -0.06
+    pebble 0.17 0.08 0.15 at 0.06 0.945 -0.04
+part loaves dough cell=0.014
+  union
+    pebble 0.17 0.12 0.15 at 0.46 0.95 0.10
+    pebble 0.17 0.12 0.16 at 0.58 0.95 -0.10
+    pebble 0.18 0.12 0.15 at -0.50 0.95 0.08

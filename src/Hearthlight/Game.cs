@@ -7,7 +7,7 @@ using Axiom.Sim;
 /// <summary>The world together with everything needed to show it.</summary>
 internal sealed class Game : IDisposable
 {
-    private readonly Traveller traveller;
+    private readonly Folk folk;
     private float zoom = 4.6f;
 
     public ModelLibrary Models { get; }
@@ -17,7 +17,7 @@ internal sealed class Game : IDisposable
     /// <summary>The weather now. It moves gradually towards the weather of the map.</summary>
     public Weather Weather { get; set; }
     public Scene Scene { get; } = new() { Sky = true, Fog = Landscape.Fog };
-    public OrbitCamera Camera { get; } = new() { MinimumRange = 1100, FieldOfView = 52 * MathF.PI / 180, Yaw = 1.25f, Pitch = 0.16f, Distance = 4.6f };
+    public OrbitCamera Camera { get; } = new() { MinimumRange = 1100, FieldOfView = 52 * MathF.PI / 180, Yaw = -0.98f, Pitch = 0.16f, Distance = 4.6f };
     /// <summary>The distance the player chose. The camera comes closer when a hill is in the way.</summary>
     public float Zoom { get => zoom; set => zoom = Math.Clamp(value, 1.6f, 14); }
 
@@ -26,8 +26,8 @@ internal sealed class Game : IDisposable
         Map = map;
         Weather = Weather.Of(map.Weather);
         Models = new(device);
-        traveller = new(Models);
-        World = new(map, Models.Baked);
+        folk = new(device, map, Models);
+        World = new(map, Models.Baked, Folk.CardsFor(map));
         Landscape = new(device, map, Models);
         Landscape.Update(World.Player.Position, wait: true);
     }
@@ -54,11 +54,11 @@ internal sealed class Game : IDisposable
 
         Begin(player, World.Hour, seconds, wait);
         foreach (var thing in Map.Things.Values)
-            if (!thing.Loose) Draw(thing);
+            if (!thing.Loose && !Covers(thing, player)) Draw(thing);
         foreach (var body in World.Physics.Loose) Scene.Add(Models[body.Name], body.Pose(between));
         PressGrass(playing: true);
         foreach (var r in World.Wake.Ripples) Scene.Ripples.Add((new(r.Position, r.Strength), r.Age + between * Physics.Step));
-        traveller.AddTo(Scene, World.Player, World.Carrying is not null, between, seconds);
+        folk.AddTo(Scene, World, between, seconds);
     }
 
     /// <summary>Collects everything to draw while editing: the world as it is when the game starts.</summary>
@@ -69,7 +69,17 @@ internal sealed class Game : IDisposable
         Begin(Camera.Target, Map.Hour, seconds, wait);
         foreach (var thing in Map.Things.Values) Draw(thing);
         PressGrass(playing: false);
-        traveller.AddTo(Scene, World.Player, false, 1, seconds);
+        folk.AddTo(Scene, World, 1, seconds);
+    }
+
+    /// <summary>A roof over the player is not drawn, so the room can be seen.</summary>
+    private bool Covers(Thing thing, Vector3 player)
+    {
+        if (!thing.Model.EndsWith("-roof")) return false;
+        var inside = Vector3.Transform(player, Quaternion.CreateFromAxisAngle(Vector3.UnitY, -thing.Turn * MathF.PI / 180))
+            - Vector3.Transform(Map.PositionOf(thing), Quaternion.CreateFromAxisAngle(Vector3.UnitY, -thing.Turn * MathF.PI / 180));
+        var room = Models[thing.Model].Bounds.Size * 0.42f;
+        return MathF.Abs(inside.X) < room.X && MathF.Abs(inside.Z) < room.Z;
     }
 
     private void Draw(Thing thing)
@@ -111,6 +121,8 @@ internal sealed class Game : IDisposable
             if (!playing || !thing.Loose) PressModel(thing.Model, Map.PositionOf(thing), thing.Scale);
         if (playing) foreach (var body in World.Physics.Loose) PressModel(body.Name, body.Pose(1).Translation, body.Scale);
         Scene.Pressed.Sort((a, b) => Vector3.DistanceSquared(a.AsVector3(), eye).CompareTo(Vector3.DistanceSquared(b.AsVector3(), eye)));
+        foreach (var person in World.Village.People)
+            if (Vector3.DistanceSquared(person.Position, eye) < 25 * 25) Scene.Pressed.Insert(0, new(person.Position, 0.2f));
         Scene.Pressed.Insert(0, new(World.Player.Position, 0.2f));
     }
 
@@ -130,6 +142,7 @@ internal sealed class Game : IDisposable
 
     public void Dispose()
     {
+        folk.Dispose();
         Landscape.Dispose();
         World.Dispose();
         Models.Dispose();
