@@ -2,12 +2,12 @@ using System.Numerics;
 using Axiom.Core.World;
 using Axiom.Render;
 
-internal enum Tool { Select, Place, Raise, Lower, Smooth, Flatten, Paint, Unpaint }
+internal enum Tool { Select, Place, Raise, Lower, Smooth, Flatten, Paint, Unpaint, Lake, River, Dry }
 
-/// <summary>The tools of the in-game editor: what the mouse and keys do. The panels are in EditorPanel.</summary>
-internal sealed class Editor(Game game, string path)
+/// <summary>The tools of the in-game editor: what the mouse and keys do. The panels are in EditorPanel, lakes and rivers in EditorWater.</summary>
+internal sealed partial class Editor(Game game, string path)
 {
-    private enum Drag { None, Brush, Move, Turn, Lift }
+    private enum Drag { None, Brush, Move, Turn, Lift, Lake, River }
 
     private readonly WorldEditor changes = new(game.Map);
     private Drag drag;
@@ -60,6 +60,7 @@ internal sealed class Editor(Game game, string path)
         Release();
         if (IsBrush && Hover is { } ground)
         {
+            if (Tool is Tool.Lake or Tool.River) { StartWater(new(ground.X, ground.Z)); return; }
             (drag, flattenTo, strokeTime) = (Drag.Brush, ground.Y, 0);
             changes.Begin();
             return;
@@ -96,6 +97,11 @@ internal sealed class Editor(Game game, string path)
 
     private void Continue(Vector3 eye, Vector3 ray, float seconds)
     {
+        if (drag is Drag.Lake or Drag.River)
+        {
+            if (Hover is { } place) ContinueWater(new(place.X, place.Z));
+            return;
+        }
         if (drag == Drag.Brush)
         {
             // Work in fixed steps, so a brush is equally strong at any frame rate.
@@ -104,7 +110,7 @@ internal sealed class Editor(Game game, string path)
                     changes.Stroke(Tool switch
                     {
                         Tool.Raise => Brush.Raise, Tool.Lower => Brush.Lower, Tool.Smooth => Brush.Smooth,
-                        Tool.Flatten => Brush.Flatten, Tool.Paint => Brush.Paint, _ => Brush.Unpaint,
+                        Tool.Flatten => Brush.Flatten, Tool.Paint => Brush.Paint, Tool.Dry => Brush.Dry, _ => Brush.Unpaint,
                     }, new(at.X, at.Z), Radius, Strength, 1 / 60f, flattenTo, Paint);
             return;
         }
@@ -136,6 +142,7 @@ internal sealed class Editor(Game game, string path)
     private void Release()
     {
         if (drag == Drag.None) return;
+        if (drag == Drag.River) FinishRiver();
         drag = Drag.None;
         changes.End();
     }

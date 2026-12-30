@@ -14,15 +14,23 @@ public sealed class GroundTile
     /// <summary>Strengths of 0 to 255, one byte for each <see cref="Paint"/>. There is room for eight.</summary>
     public ulong[] Paint { get; } = new ulong[Side * Side];
 
+    /// <summary>Height of the water surface in the world. 0 is dry.</summary>
+    public float[] Water { get; } = new float[Side * Side];
+    /// <summary>How the water flows, see <see cref="WaterSpot.Pack"/>.</summary>
+    public ushort[] Flow { get; } = new ushort[Side * Side];
+
     public GroundTile() { }
 
     public GroundTile(GroundTile? copy)
     {
         copy?.Height.CopyTo(Height, 0);
         copy?.Paint.CopyTo(Paint, 0);
+        copy?.Water.CopyTo(Water, 0);
+        copy?.Flow.CopyTo(Flow, 0);
     }
 
-    public bool IsEmpty => !Height.AsSpan().ContainsAnyExcept(0) && !Paint.AsSpan().ContainsAnyExcept(0ul);
+    public bool HasWater => Water.AsSpan().ContainsAnyExcept(0);
+    public bool IsEmpty => !HasWater && !Height.AsSpan().ContainsAnyExcept(0) && !Paint.AsSpan().ContainsAnyExcept(0ul);
 }
 
 /// <summary>
@@ -64,6 +72,22 @@ public sealed class GroundEdits
         if (!any) return 0;
         var (key, index) = Locate(x, z);
         return tiles.TryGetValue(key, out var tile) ? tile.Paint[index] : 0;
+    }
+
+    public (float Level, ushort Flow) WaterAt(int x, int z)
+    {
+        if (!any) return default;
+        var (key, index) = Locate(x, z);
+        return tiles.TryGetValue(key, out var tile) ? (tile.Water[index], tile.Flow[index]) : default;
+    }
+
+    /// <summary>Whether a chunk has any water, its shared border included.</summary>
+    public bool HasWater(int chunkX, int chunkZ)
+    {
+        if (!any) return false;
+        for (int i = 0; i < 4; i++)
+            if (tiles.TryGetValue((chunkX + (i & 1), chunkZ + (i >> 1)), out var tile) && tile.HasWater) return true;
+        return false;
     }
 
     public float Height(float x, float z)

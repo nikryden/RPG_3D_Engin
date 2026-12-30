@@ -35,6 +35,8 @@ public static class WorldFile
             Line($"ground {key.X} {key.Z}");
             Rows(text, "h", tile.Height, h => (int)MathF.Round(h * 1000), v => v.ToString(CultureInfo.InvariantCulture));
             Rows(text, "p", tile.Paint, p => p, v => v.ToString("x"));
+            Rows(text, "w", tile.Water, w => w == 0 ? 0 : (int)MathF.Round(w * 1000) is not 0 and var mm ? mm : 1, v => v.ToString(CultureInfo.InvariantCulture));
+            Rows(text, "f", tile.Flow, f => f, v => v.ToString("x"));
         }
         return text.ToString();
     }
@@ -77,9 +79,11 @@ public static class WorldFile
                     case "thing": map.Things[map.NextId] = ReadThing(w); break;
                     case "cleared": map.Cleared.Add((Whole(w[1]), Whole(w[2]))); break;
                     case "ground": map.Terrain.Edits[(Whole(w[1]), Whole(w[2]))] = tile = new(); break;
-                    case "h" or "p" when tile is null: throw new FormatException("it must come after a ground line");
+                    case "h" or "p" or "w" or "f" when tile is null: throw new FormatException("it must come after a ground line");
                     case "h": ReadRow(w, tile.Height, v => Whole(v) / 1000f); break;
                     case "p": ReadRow(w, tile.Paint, v => ulong.Parse(v, NumberStyles.AllowHexSpecifier)); break;
+                    case "w": ReadRow(w, tile.Water, v => Whole(v) / 1000f); break;
+                    case "f": ReadRow(w, tile.Flow, v => ushort.Parse(v, NumberStyles.AllowHexSpecifier)); break;
                     default: throw new FormatException($"unknown word '{w[0]}'");
                 }
             }

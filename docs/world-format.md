@@ -23,6 +23,10 @@ The editor (F1 in the game) writes it. You can also edit it by hand or let an AI
 | `ground X Z` | Starts the changes to one 64 m chunk |
 | `h ROW COLUMN values...` | Millimeters added to the height formula, one value per meter |
 | `p ROW COLUMN values...` | Paint in hex, two digits each for mud, meadow, sand, rock, earth: `ff` is earth, `ff0000` is sand, `ff00000000` is mud |
+| `w ROW COLUMN values...` | Height of a water surface in the world in millimeters. 0 is dry. It continues a few meters into the banks, below the ground |
+| `f ROW COLUMN values...` | Flow of that water in hex, two digits for Z, then two for X, each a signed byte with 32 per m/s |
+
+Lakes and rivers are easiest to draw in the editor, which also shapes their beds and banks (`WaterShaper`).
 
 Run another world with `Hearthlight.exe --world NAME`. A new name starts an empty one.
 

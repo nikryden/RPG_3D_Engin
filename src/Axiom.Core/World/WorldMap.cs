@@ -28,11 +28,12 @@ public sealed class WorldMap
     public Matrix4x4 PlaceOf(Thing t) => Matrix4x4.CreateScale(t.Scale)
         * Matrix4x4.CreateRotationY(t.Turn * MathF.PI / 180) * Matrix4x4.CreateTranslation(PositionOf(t));
 
-    /// <summary>The trees and rocks that grow in a chunk by themselves.</summary>
+    /// <summary>The trees and rocks that grow in a chunk by themselves. Trees keep out of the water; rocks do not mind.</summary>
     public List<SceneryItem> SceneryIn(int chunkX, int chunkZ)
     {
         var items = Scenery.ForChunk(Terrain, chunkX, chunkZ);
-        items.RemoveAll(i => Cleared.Contains(i.Cell));
+        items.RemoveAll(i => Cleared.Contains(i.Cell)
+            || i.Kind < SceneryKind.Rock && Terrain.WaterAt(i.Position.X, i.Position.Z) is { } water && water.Level > i.Position.Y - 0.25f);
         return items;
     }
 

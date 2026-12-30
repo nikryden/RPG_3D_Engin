@@ -24,6 +24,8 @@ public sealed class BakedModel
     public PointLight? Light { get; }
     /// <summary>In kilograms: the volume of every solid part times its density.</summary>
     public float Mass { get; }
+    /// <summary>Average weight of its solid parts in kg per cubic meter. Below 1000 it floats.</summary>
+    public float Density { get; } = 1000;
 
     public BakedModel(Model model, bool levels = true)
     {
@@ -34,6 +36,7 @@ public sealed class BakedModel
             // A plant is only a plant: its leaves are not solid and its weight is the wood.
             var grown = PlantBuilder.Build(plant, levels);
             (IsPlant, Levels, Solid, Mass) = (true, grown.Levels, grown.Trunk, grown.Volume * plant.Bark.Density);
+            Density = plant.Bark.Density;
             Blocks = plant.Radius >= 0.04f;
             Bounds = Around(Levels[0].SelectMany(p => p.Mesh.Vertices));
             return;
@@ -46,7 +49,9 @@ public sealed class BakedModel
         var solid = model.Parts.Where(p => p.Solid).ToList();
         var coarse = Bake(solid, 2.5f);
         Solid = Mesh.Join((coarse.Count > 0 ? coarse : Bake(solid, 1)).Select(p => p.Mesh));
-        Mass = Bake(solid, 1).Sum(p => p.Mesh.Volume() * p.Material.Density);
+        var fine = Bake(solid, 1);
+        Mass = fine.Sum(p => p.Mesh.Volume() * p.Material.Density);
+        if (Mass > 0) Density = Mass / fine.Sum(p => p.Mesh.Volume());
     }
 
     public BakedModel(string name, Material material, Mesh mesh)

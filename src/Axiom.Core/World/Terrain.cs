@@ -26,6 +26,31 @@ public sealed class Terrain(int seed = 1)
         return float.Lerp(middle + (height - middle) * 0.08f, height, away);
     }
 
+    /// <summary>
+    /// The water at a place, or null. Near a shore it can lie below the ground, because the surface continues
+    /// a little into the land.
+    /// </summary>
+    public WaterSpot? WaterAt(float x, float z)
+    {
+        int x0 = (int)MathF.Floor(x), z0 = (int)MathF.Floor(z);
+        float fx = x - x0, fz = z - z0, level = 0, total = 0;
+        var flow = Vector2.Zero;
+        for (int i = 0; i < 4; i++)
+        {
+            var (own, ownFlow) = Edits.WaterAt(x0 + (i & 1), z0 + (i >> 1));
+            float weight = ((i & 1) == 0 ? 1 - fx : fx) * ((i >> 1) == 0 ? 1 - fz : fz);
+            if (own == 0 || weight == 0) continue;
+            level += own * weight;
+            flow += WaterSpot.Unpack(ownFlow) * weight;
+            total += weight;
+        }
+        return total > 0 ? new(level / total, flow / total) : null;
+    }
+
+    /// <summary>For shaders: 0 far from water, 128 at the waterline, 255 one meter below it.</summary>
+    internal uint Shore(int x, int z, float height) =>
+        Edits.WaterAt(x, z).Level is not 0 and var level ? (uint)Math.Clamp((level + 1 - height) * 127.5f, 0, 255) : 0;
+
     public Vector3 Normal(float x, float z) => Normal(Height, x, z);
     public Vector3 NaturalNormal(float x, float z) => Normal(NaturalHeight, x, z);
 
@@ -78,7 +103,8 @@ public sealed class Terrain(int seed = 1)
             for (int i = 0; i <= n; i++)
             {
                 float x = x0 + i * step, z = z0 + j * step;
-                vertices.Add(new(new(x, Height(x, z), z), Normal(x, z), Edits.PaintAt((int)x, (int)z)));
+                float height = Height(x, z);
+                vertices.Add(new(new(x, height, z), Normal(x, z), Edits.PaintAt((int)x, (int)z) | (ulong)Shore((int)x, (int)z, height) << 40));
             }
         uint At(int i, int j) => (uint)(j * side + i);
         for (int j = 0; j < n; j++)
@@ -125,7 +151,7 @@ public sealed class Terrain(int seed = 1)
         return sum;
     }
 
-    internal static float Smooth(float from, float to, float v)
+    public static float Smooth(float from, float to, float v)
     {
         float t = Math.Clamp((v - from) / (to - from), 0, 1);
         return t * t * (3 - 2 * t);

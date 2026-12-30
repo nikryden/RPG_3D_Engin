@@ -8,7 +8,7 @@ namespace Axiom.Sim;
 /// <summary>What the player wants during one step.</summary>
 public readonly record struct Wishes(Vector3 Move, bool Jump = false, bool Use = false, bool Throw = false, Vector3 Aim = default);
 
-public enum SoundKind { Step, Land, Knock, Throw, PickUp }
+public enum SoundKind { Step, Land, Knock, Throw, PickUp, Wade, Splash }
 
 /// <summary>Something that can be heard. Strength runs from 0 to 1.</summary>
 public readonly record struct SoundEvent(SoundKind Kind, Vector3 Position, float Strength, float Mass = 0);
@@ -35,6 +35,10 @@ public sealed class GameWorld : IDisposable
     /// <summary>Hours, 0 to 24.</summary>
     public float Hour { get; set; }
     public float HoursPerSecond { get; set; } = 1 / 60f;
+    /// <summary>Seconds since the start. Waves follow it.</summary>
+    public float Time { get; private set; }
+    /// <summary>Strength of the wind, which makes the waves.</summary>
+    public float Wind { get; set; } = 0.3f;
     /// <summary>Sounds made in the last step.</summary>
     public IReadOnlyList<SoundEvent> Sounds => sounds;
 
@@ -86,15 +90,19 @@ public sealed class GameWorld : IDisposable
     public void Advance(Wishes wishes)
     {
         sounds.Clear();
+        Time += Physics.Step;
         Hour = (Hour + HoursPerSecond * Physics.Step) % 24;
         NeedGround(Player.Position, wait: false);
         foreach (var body in Physics.Loose)
             if (body.Awake) NeedGround(body.Position, wait: true, around: 0);
 
-        Player.Advance(wishes.Move, wishes.Jump);
+        Player.Advance(wishes.Move, wishes.Jump, Floating.Surface(Terrain, Player.Position.X, Player.Position.Z, Time, Wind));
         InReach = Carrying is null ? FindInReach(wishes.Aim) : null;
         if (wishes.Use) { if (Carrying is null) PickUp(); else Release(); }
         if (Carrying is not null) Carry(wishes);
+        foreach (var body in Physics.Loose)
+            if (body != Carrying && Floating.Push(body, Terrain, Player.Position, Time, Wind) is > 0.8f and var hit)
+                sounds.Add(new(SoundKind.Splash, body.Center, Math.Clamp(hit / 7, 0.15f, 1), body.Mass));
         Physics.Advance();
         if (thrown is not null && --thrownSteps == 0) { thrown.Carried = false; thrown = null; }
         Listen();
@@ -171,8 +179,9 @@ public sealed class GameWorld : IDisposable
 
     private void Listen()
     {
-        if (Player.Footfall) sounds.Add(new(SoundKind.Step, Player.Position, Math.Clamp(Player.Velocity.Length() / 6, 0.3f, 1)));
-        if (Player.Landing > 1.5f) sounds.Add(new(SoundKind.Land, Player.Position, Math.Clamp(Player.Landing / 8, 0.3f, 1)));
+        if (Player.Splash > 1) sounds.Add(new(SoundKind.Splash, Player.Position, Math.Clamp(Player.Splash / 7, 0.2f, 1), 75));
+        if (Player.Footfall) sounds.Add(new(Player.Depth > 0.06f ? SoundKind.Wade : SoundKind.Step, Player.Position, Math.Clamp(Player.Velocity.Length() / 6, 0.3f, 1)));
+        if (Player.Landing > 1.5f && Player.Depth < 0.3f) sounds.Add(new(SoundKind.Land, Player.Position, Math.Clamp(Player.Landing / 8, 0.3f, 1)));
         foreach (var body in Physics.Loose)
             if (body != Carrying && body.Impact > 0.5f)
                 sounds.Add(new(SoundKind.Knock, body.Center, Math.Clamp(body.Impact / 6, 0.05f, 1), body.Mass));

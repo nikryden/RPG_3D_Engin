@@ -21,8 +21,10 @@ public sealed unsafe class Renderer : IDisposable
     private readonly Pipelines pipelines;
     private readonly DrawList list;
     private readonly GrassLayer grass;
+    private readonly WaterLayer water;
     private readonly SDL_GPUTexture* sunMaps, lampMaps;
-    private SDL_GPUTexture* multisampled, depth;
+    private SDL_GPUTexture* multisampled, nearness, depth;
+    private SDL_GPUTexture* behind, behindNearness; // the world without water, which the water shows and mirrors
     internal SDL_GPUTexture* Picture { get; private set; }
     public int Width { get; private set; }
     public int Height { get; private set; }
@@ -41,6 +43,7 @@ public sealed unsafe class Renderer : IDisposable
         pipelines = new(device);
         list = new(device);
         grass = new(device);
+        water = new(pipelines);
         sunMaps = CreateTexture(Pipelines.DepthFormat, DepthTarget | Readable, Single, Views.SunMapSize, Views.SunMapSize, 3);
         lampMaps = CreateTexture(Pipelines.DepthFormat, DepthTarget | Readable, Single, Views.LampMapSize, Views.LampMapSize, 6);
     }
@@ -51,7 +54,10 @@ public sealed unsafe class Renderer : IDisposable
         ReleaseTargets();
         (Width, Height) = (width, height);
         multisampled = CreateTexture(Pipelines.ColorFormat, ColorTarget, Pipelines.Samples, width, height);
+        nearness = CreateTexture(Pipelines.NearnessFormat, ColorTarget, Pipelines.Samples, width, height);
         depth = CreateTexture(Pipelines.DepthFormat, DepthTarget, Pipelines.Samples, width, height);
+        behind = CreateTexture(Pipelines.ColorFormat, ColorTarget | Readable, Single, width, height);
+        behindNearness = CreateTexture(Pipelines.NearnessFormat, ColorTarget | Readable, Single, width, height);
         Picture = CreateTexture(Pipelines.ColorFormat, ColorTarget | Readable, Single, width, height);
     }
 
@@ -129,13 +135,26 @@ public sealed unsafe class Renderer : IDisposable
 
     private void DrawPicture(SDL_GPUCommandBuffer* commands, Scene scene, FrameUniforms frame, ViewUniforms view, int number)
     {
-        var color = new SDL_GPUColorTargetInfo
+        // First everything solid. Water and rain come in a second pass, because water needs a finished picture to bend.
+        bool wet = water.Prepare(scene, view.ViewProjection);
+        float falling = MathF.Max(scene.Weather.Rain, scene.Weather.Snowfall);
+        var colors = stackalloc SDL_GPUColorTargetInfo[2];
+        colors[0] = new()
         {
             texture = multisampled,
-            resolve_texture = Picture,
+            resolve_texture = wet ? behind : Picture,
             clear_color = new() { r = Background.X, g = Background.Y, b = Background.Z, a = 1 },
             load_op = SDL_GPULoadOp.SDL_GPU_LOADOP_CLEAR,
-            store_op = SDL_GPUStoreOp.SDL_GPU_STOREOP_RESOLVE,
+            store_op = wet || falling > 0 ? SDL_GPUStoreOp.SDL_GPU_STOREOP_RESOLVE_AND_STORE : SDL_GPUStoreOp.SDL_GPU_STOREOP_RESOLVE,
+            cycle = true,
+            cycle_resolve_texture = true,
+        };
+        colors[1] = new()
+        {
+            texture = nearness,
+            resolve_texture = wet ? behindNearness : null,
+            load_op = SDL_GPULoadOp.SDL_GPU_LOADOP_CLEAR,
+            store_op = wet ? SDL_GPUStoreOp.SDL_GPU_STOREOP_RESOLVE : SDL_GPUStoreOp.SDL_GPU_STOREOP_DONT_CARE,
             cycle = true,
             cycle_resolve_texture = true,
         };
@@ -144,12 +163,12 @@ public sealed unsafe class Renderer : IDisposable
             texture = depth,
             clear_depth = 1,
             load_op = SDL_GPULoadOp.SDL_GPU_LOADOP_CLEAR,
-            store_op = SDL_GPUStoreOp.SDL_GPU_STOREOP_DONT_CARE,
+            store_op = SDL_GPUStoreOp.SDL_GPU_STOREOP_STORE,
             stencil_load_op = SDL_GPULoadOp.SDL_GPU_LOADOP_DONT_CARE,
             stencil_store_op = SDL_GPUStoreOp.SDL_GPU_STOREOP_DONT_CARE,
             cycle = true,
         };
-        var pass = SDL_BeginGPURenderPass(commands, &color, 1, &depthTarget);
+        var pass = SDL_BeginGPURenderPass(commands, colors, 2, &depthTarget);
         SDL_PushGPUFragmentUniformData(commands, 0, (nint)(&frame), (uint)sizeof(FrameUniforms));
         var maps = stackalloc SDL_GPUTextureSamplerBinding[2];
         maps[0] = new() { texture = sunMaps, sampler = pipelines.ShadowSampler };
@@ -165,7 +184,15 @@ public sealed unsafe class Renderer : IDisposable
             SDL_PushGPUVertexUniformData(commands, 0, (nint)(&view), (uint)sizeof(ViewUniforms));
             SDL_DrawGPUPrimitives(pass, 3, 1, 0, 0);
         }
-        float falling = MathF.Max(scene.Weather.Rain, scene.Weather.Snowfall);
+        SDL_EndGPURenderPass(pass);
+        if (!wet && falling <= 0) return;
+
+        colors[0].resolve_texture = Picture;
+        (colors[0].load_op, colors[0].store_op, colors[0].cycle) = (SDL_GPULoadOp.SDL_GPU_LOADOP_LOAD, SDL_GPUStoreOp.SDL_GPU_STOREOP_RESOLVE, false);
+        (depthTarget.load_op, depthTarget.store_op, depthTarget.cycle) = (SDL_GPULoadOp.SDL_GPU_LOADOP_LOAD, SDL_GPUStoreOp.SDL_GPU_STOREOP_DONT_CARE, false);
+        pass = SDL_BeginGPURenderPass(commands, colors, 1, &depthTarget);
+        SDL_BindGPUFragmentSamplers(pass, 0, maps, 2);
+        if (wet) list.Triangles += water.Draw(commands, pass, scene, view, Width, Height, behind, behindNearness);
         if (falling > 0)
         {
             SDL_BindGPUGraphicsPipeline(pass, pipelines.Drops);
@@ -231,7 +258,10 @@ public sealed unsafe class Renderer : IDisposable
     {
         if (Picture == null) return;
         SDL_ReleaseGPUTexture(device.Handle, multisampled);
+        SDL_ReleaseGPUTexture(device.Handle, nearness);
         SDL_ReleaseGPUTexture(device.Handle, depth);
+        SDL_ReleaseGPUTexture(device.Handle, behind);
+        SDL_ReleaseGPUTexture(device.Handle, behindNearness);
         SDL_ReleaseGPUTexture(device.Handle, Picture);
         Picture = null;
     }

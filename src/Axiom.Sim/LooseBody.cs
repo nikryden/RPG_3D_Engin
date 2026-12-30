@@ -1,5 +1,6 @@
 using System.Numerics;
 using Axiom.Core.Meshing;
+using Axiom.Core.World;
 using JoltPhysicsSharp;
 
 namespace Axiom.Sim;
@@ -22,6 +23,8 @@ public sealed class LooseBody
     public Quaternion Rotation { get; private set; }
     /// <summary>How hard it hit something in the last step, as a change of speed in m/s.</summary>
     public float Impact { get; private set; }
+    /// <summary>At least partly under water.</summary>
+    public bool InWater { get; internal set; }
     public float Radius => Model.Bounds.Size.Length() / 2 * Scale;
 
     internal LooseBody(Physics physics, BodyID id, string name, BakedModel model, Vector3 position, Quaternion rotation, float scale)
@@ -56,6 +59,31 @@ public sealed class LooseBody
             Bodies.SetGravityFactor(Id, value ? 0 : 1);
             Bodies.ActivateBody(Id);
         }
+    }
+
+    /// <summary>Lets water act on it for one step. Returns false when it is completely above the surface.</summary>
+    internal bool Push(WaterSpot water, Vector3 up)
+    {
+        // Eight parts of its box are lifted and slowed on their own, so it tips, rights itself and rides on waves.
+        // (Jolt has a function for this, but it does nothing through the C# binding.)
+        Vector3 center = Center, speed = Velocity, spin = Spin, quarter = Model.Bounds.Size * Scale / 4;
+        var axis = Vector3.Transform(Vector3.UnitY, Quaternion.Conjugate(Rotation));
+        float half = Vector3.Dot(Vector3.Abs(axis), quarter); // half the height of one part
+        float part = Mass / 8;
+        bool touched = false;
+        Bodies.ActivateBody(Id);
+        for (int i = 0; i < 8; i++)
+        {
+            var arm = Vector3.Transform(quarter * new Vector3((i & 1) * 2 - 1, (i >> 1 & 1) * 2 - 1, (i >> 2) * 2 - 1), Rotation);
+            float surface = water.Level - (arm.X * up.X + arm.Z * up.Z) / up.Y;
+            float under = Math.Clamp((surface - center.Y - arm.Y) / (2 * half) + 0.5f, 0, 1);
+            if (under == 0) continue;
+            touched = true;
+            var moving = speed + Vector3.Cross(spin, arm) - new Vector3(water.Flow.X, 0, water.Flow.Y);
+            float slow = MathF.Min((1.1f + 1.4f * moving.Length()) * Physics.Step, 0.5f);
+            Bodies.AddImpulse(Id, part * under * (up * (1000 / Model.Density * Physics.Gravity * Physics.Step) - moving * slow), center + arm);
+        }
+        return touched;
     }
 
     /// <summary>The place to draw it at, between the last two steps (0 to 1).</summary>

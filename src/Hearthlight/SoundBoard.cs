@@ -7,8 +7,11 @@ using Axiom.Sim;
 internal sealed class SoundBoard
 {
     private readonly Random random = new(7);
-    private readonly float[][] steps = Variations(Synth.Footstep, 6), knocks = Variations(Synth.Knock, 5), whooshes = Variations(Synth.Whoosh, 3);
-    private readonly Action<float> wind, crickets;
+    private readonly float[][] steps = Variations(Synth.Footstep, 6), knocks = Variations(Synth.Knock, 5), whooshes = Variations(Synth.Whoosh, 3),
+        splashes = Variations(Synth.Splash, 4), wading = Variations(Synth.Wade, 5);
+    private readonly Action<float> wind, crickets, stream, lapping;
+    private Vector3 waterHeardAt = new(float.MaxValue);
+    private (float Stream, float Lake) water;
 
     public Mixer Mixer { get; } = new();
 
@@ -16,6 +19,8 @@ internal sealed class SoundBoard
     {
         wind = Mixer.PlayLoop(Synth.Wind(1));
         crickets = Mixer.PlayLoop(Synth.Crickets(2));
+        stream = Mixer.PlayLoop(Synth.Stream(3));
+        lapping = Mixer.PlayLoop(Synth.Lapping(4));
     }
 
     public void Play(IReadOnlyList<SoundEvent> sounds)
@@ -31,16 +36,21 @@ internal sealed class SoundBoard
                 case SoundKind.Land: Mixer.Play(Pick(steps), s.Position, s.Strength * 1.2f, vary * 0.75f); break;
                 case SoundKind.Knock: Mixer.Play(Pick(knocks), s.Position, s.Strength * 1.3f, vary * weight); break;
                 case SoundKind.Throw: Mixer.Play(Pick(whooshes), s.Position, s.Strength, vary * weight); break;
+                case SoundKind.Wade: Mixer.Play(Pick(wading), s.Position, 0.15f + s.Strength * 0.35f, vary); break;
+                case SoundKind.Splash: Mixer.Play(Pick(splashes), s.Position, 0.2f + s.Strength, vary * MathF.Sqrt(weight)); break;
                 case SoundKind.PickUp: Mixer.Play(Pick(knocks), s.Position, 0.25f, vary * weight * 1.2f); break;
             }
         }
     }
 
-    public void Update(Vector3 ear, Vector3 right, float height, Daylight light)
+    public void Update(Vector3 ear, Vector3 right, float height, Daylight light, Terrain terrain, float windy)
     {
         Mixer.Listen(ear, right);
         wind(Math.Clamp(0.16f + height * 0.008f, 0.1f, 0.6f));
         crickets(0.12f * light.Stars);
+        if (Vector3.DistanceSquared(ear, waterHeardAt) > 1) (water, waterHeardAt) = (Waters.Loudness(terrain, ear), ear);
+        stream(water.Stream * 0.55f);
+        lapping(water.Lake * (0.12f + 0.25f * windy));
     }
 
     private float[] Pick(float[][] clips) => clips[random.Next(clips.Length)];

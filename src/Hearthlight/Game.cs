@@ -50,12 +50,14 @@ internal sealed class Game : IDisposable
         Camera.Target = player + new Vector3(0, 1.45f, 0);
         Camera.Distance += (Zoom - Camera.Distance) * (1 - MathF.Exp(-seconds * 6));
         KeepCameraAboveGround();
+        Scene.WaterTime = World.Time + between * Physics.Step;
 
         Begin(player, World.Hour, seconds, wait);
         foreach (var thing in Map.Things.Values)
             if (!thing.Loose) Draw(thing);
         foreach (var body in World.Physics.Loose) Scene.Add(Models[body.Name], body.Pose(between));
         PressGrass(playing: true);
+        StirWater();
         traveller.AddTo(Scene, World.Player, World.Carrying is not null, between, seconds);
     }
 
@@ -63,6 +65,7 @@ internal sealed class Game : IDisposable
     public void ComposeEdit(float seconds, bool wait = false)
     {
         KeepCameraAboveGround();
+        Scene.WaterTime += seconds;
         Begin(Camera.Target, Map.Hour, seconds, wait);
         foreach (var thing in Map.Things.Values) Draw(thing);
         PressGrass(playing: false);
@@ -81,6 +84,7 @@ internal sealed class Game : IDisposable
         Scene.Clear();
         Weather = Weather.Towards(Weather.Of(Map.Weather), seconds);
         Scene.Weather = Weather;
+        World.Wind = Weather.Wind;
         Scene.Light = Weather.Dim(Daylight.At(hour));
         Scene.Fog = Landscape.Fog * (1 - 0.55f * MathF.Max(Weather.Rain, Weather.Snowfall));
         Scene.Time += seconds;
@@ -110,9 +114,29 @@ internal sealed class Game : IDisposable
         Scene.Pressed.Insert(0, new(World.Player.Position, 0.2f));
     }
 
+    /// <summary>Rings around everything that moves in the water.</summary>
+    private void StirWater()
+    {
+        var player = World.Player;
+        if (player.Depth > 0.03f)
+            Scene.Stirred.Add(new(player.Position + new Vector3(0, player.Depth, 0), Math.Clamp(0.15f + player.Velocity.Length() * 0.3f, 0, 1)));
+        foreach (var body in World.Physics.Loose)
+        {
+            if (!body.InWater || Scene.Stirred.Count == 8) continue;
+            var center = body.Center;
+            float level = Map.Terrain.WaterAt(center.X, center.Z)?.Level ?? center.Y, speed = body.Velocity.Length();
+            if (level - center.Y < body.Radius && speed > 0.05f) Scene.Stirred.Add(new(center.X, level, center.Z, Math.Clamp(speed * 0.35f, 0, 0.8f)));
+        }
+    }
+
+    /// <summary>Above the water as well.</summary>
     private void KeepCameraAboveGround()
     {
-        for (int i = 0; i < 24 && Camera.Position.Y < Map.Terrain.Height(Camera.Position.X, Camera.Position.Z) + 0.3f; i++)
+        float Lowest(Vector3 p) => MathF.Max(Map.Terrain.Height(p.X, p.Z), Map.Terrain.WaterAt(p.X, p.Z)?.Level ?? float.MinValue) + 0.3f;
+        if (Map.Terrain.WaterAt(Camera.Position.X, Camera.Position.Z) is { } water && water.Level + 0.3f is var lowest && Camera.Position.Y < lowest)
+            // Over open water the camera glides along the surface instead of moving in.
+            Camera.Pitch = MathF.Asin(Math.Clamp((lowest - Camera.Target.Y) / Camera.Distance, -1, 1));
+        for (int i = 0; i < 24 && Camera.Position.Y < Lowest(Camera.Position) - 0.001f; i++)
             Camera.Distance *= 0.9f;
     }
 

@@ -8,13 +8,13 @@ using Axiom.Render;
 internal sealed class Landscape(GpuDevice device, WorldMap map, ModelLibrary models) : IDisposable
 {
     private const int Radius = 10, SceneryRadius = 6, UploadsPerFrame = 4;
-    private static readonly Material Ground = new("ground", MaterialKind.Ground, Vector3.One);
+    private static readonly Material Ground = new("ground", MaterialKind.Ground, Vector3.One), Water = new("water", MaterialKind.Glass, Vector3.One);
 
     private sealed class Chunk
     {
-        public GpuModel? Model;
+        public GpuModel? Model, Water;
         public int Step, LoadingStep;
-        public Task<BakedModel>? Loading;
+        public Task<(BakedModel Ground, BakedModel? Water)>? Loading;
         public List<SceneryItem>? Scenery;
         public bool Outdated;
     }
@@ -62,11 +62,14 @@ internal sealed class Landscape(GpuDevice device, WorldMap map, ModelLibrary mod
                 int away = Math.Max(Math.Abs(x - cx), Math.Abs(z - cz));
                 if (!chunks.TryGetValue((x, z), out var chunk)) chunks[(x, z)] = chunk = new();
                 int step = away <= 1 ? 1 : away <= 3 ? 2 : away <= 6 ? 4 : 8;
+                // Coarse ground would close a river bed.
+                if (step > 2 && map.Terrain.Edits.HasWater(x, z)) step = 2;
                 if (away <= SceneryRadius) chunk.Scenery ??= map.SceneryIn(x, z);
                 if (chunk.Step == step && !chunk.Outdated || chunk.Loading is not null) continue;
                 var (chunkX, chunkZ) = (x, z);
                 (chunk.LoadingStep, chunk.Outdated) = (step, false);
-                chunk.Loading = Task.Run(() => new BakedModel("ground", Ground, map.Terrain.BuildChunk(chunkX, chunkZ, step)));
+                chunk.Loading = Task.Run(() => (new BakedModel("ground", Ground, map.Terrain.BuildChunk(chunkX, chunkZ, step)),
+                    Waters.Build(map.Terrain, chunkX, chunkZ) is { } water ? new BakedModel("water", Water, water) : null));
             }
 
         int uploads = wait ? int.MaxValue : UploadsPerFrame;
@@ -75,13 +78,17 @@ internal sealed class Landscape(GpuDevice device, WorldMap map, ModelLibrary mod
             if (Math.Max(Math.Abs(key.X - cx), Math.Abs(key.Z - cz)) > Radius + 1 && chunk.Loading is null)
             {
                 chunk.Model?.Dispose();
+                chunk.Water?.Dispose();
                 chunks.Remove(key);
                 continue;
             }
             if (chunk.Loading is null || uploads == 0 || !(wait || chunk.Loading.IsCompleted)) continue;
             // The old version stays visible until the new one is ready.
-            var ready = new GpuModel(device, chunk.Loading.GetAwaiter().GetResult());
+            var (ground, water) = chunk.Loading.GetAwaiter().GetResult();
+            var ready = new GpuModel(device, ground);
             chunk.Model?.Dispose();
+            chunk.Water?.Dispose();
+            chunk.Water = water is null ? null : new(device, water);
             (chunk.Model, chunk.Step, chunk.Loading) = (ready, chunk.LoadingStep, null);
             uploads--;
         }
@@ -94,6 +101,7 @@ internal sealed class Landscape(GpuDevice device, WorldMap map, ModelLibrary mod
         {
             if (chunk.Model is null) continue;
             scene.Add(chunk.Model, Matrix4x4.Identity);
+            if (chunk.Water is not null) scene.Water.Add(chunk.Water);
             if (chunk.Scenery is null) continue;
             foreach (var item in chunk.Scenery)
                 if (Vector3.DistanceSquared(item.Transform.Translation, center) < reach * reach)
@@ -108,6 +116,7 @@ internal sealed class Landscape(GpuDevice device, WorldMap map, ModelLibrary mod
         {
             chunk.Loading?.Wait();
             chunk.Model?.Dispose();
+            chunk.Water?.Dispose();
         }
     }
 }

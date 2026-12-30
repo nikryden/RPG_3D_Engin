@@ -6,11 +6,13 @@ using static SDL.SDL3;
 
 namespace Axiom.Render;
 
-/// <summary>All the ways things are drawn: solid surfaces, plants, their shadows, grass, falling drops and the sky.</summary>
+/// <summary>All the ways things are drawn: solid surfaces, plants, their shadows, grass, water, falling drops and the sky.</summary>
 internal sealed unsafe class Pipelines : IDisposable
 {
     public const SDL_GPUTextureFormat ColorFormat = SDL_GPUTextureFormat.SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM;
     public const SDL_GPUTextureFormat DepthFormat = SDL_GPUTextureFormat.SDL_GPU_TEXTUREFORMAT_D32_FLOAT;
+    /// <summary>Holds 1 / distance next to the picture, for the water that is drawn later.</summary>
+    public const SDL_GPUTextureFormat NearnessFormat = SDL_GPUTextureFormat.SDL_GPU_TEXTUREFORMAT_R16_FLOAT;
     public const SDL_GPUSampleCount Samples = SDL_GPUSampleCount.SDL_GPU_SAMPLECOUNT_4;
 
     private static readonly string[] SurfaceFiles = ["noise.hlsl", "common.hlsl", "light.hlsl", "ground.hlsl", "surface.hlsl"];
@@ -22,9 +24,12 @@ internal sealed unsafe class Pipelines : IDisposable
     public SDL_GPUGraphicsPipeline* Shadow { get; }
     public SDL_GPUGraphicsPipeline* PlantShadow { get; }
     public SDL_GPUGraphicsPipeline* Grass { get; }
+    public SDL_GPUGraphicsPipeline* Water { get; }
     public SDL_GPUGraphicsPipeline* Drops { get; }
     public SDL_GPUGraphicsPipeline* Sky { get; }
     public SDL_GPUSampler* ShadowSampler { get; }
+    public SDL_GPUSampler* SmoothSampler { get; }
+    public SDL_GPUSampler* ExactSampler { get; }
 
     public Pipelines(GpuDevice device)
     {
@@ -34,31 +39,41 @@ internal sealed unsafe class Pipelines : IDisposable
         Shadow = Create("ShadowVertex", "ShadowFragment", ["shadow.hlsl"], uniforms: 0, textures: 0, Use.Shadow);
         PlantShadow = Create("PlantShadowVertex", "ShadowFragment", ["shadow.hlsl"], uniforms: 0, textures: 0, Use.Shadow, bothSides: true);
         Grass = Create("GrassVertex", "SurfaceFragment", SurfaceFiles, uniforms: 2, textures: 2, Use.Grass, bothSides: true);
+        Water = Create("WaterVertex", "WaterFragment", ["noise.hlsl", "common.hlsl", "light.hlsl", "ground.hlsl", "water.hlsl"], uniforms: 2, textures: 4, Use.Water);
         Drops = Create("DropVertex", "DropFragment", ["noise.hlsl", "common.hlsl", "drops.hlsl"], uniforms: 1, textures: 0, Use.Drops, bothSides: true);
         Sky = Create("SkyVertex", "SkyFragment", ["noise.hlsl", "common.hlsl", "sky.hlsl"], uniforms: 1, textures: 0, Use.Sky, bothSides: true);
 
+        ShadowSampler = CreateSampler(SDL_GPUFilter.SDL_GPU_FILTER_LINEAR, compare: true);
+        SmoothSampler = CreateSampler(SDL_GPUFilter.SDL_GPU_FILTER_LINEAR);
+        ExactSampler = CreateSampler(SDL_GPUFilter.SDL_GPU_FILTER_NEAREST);
+    }
+
+    private SDL_GPUSampler* CreateSampler(SDL_GPUFilter filter, bool compare = false)
+    {
         var clamp = SDL_GPUSamplerAddressMode.SDL_GPU_SAMPLERADDRESSMODE_CLAMP_TO_EDGE;
         var info = new SDL_GPUSamplerCreateInfo
         {
-            min_filter = SDL_GPUFilter.SDL_GPU_FILTER_LINEAR,
-            mag_filter = SDL_GPUFilter.SDL_GPU_FILTER_LINEAR,
+            min_filter = filter,
+            mag_filter = filter,
             address_mode_u = clamp,
             address_mode_v = clamp,
             address_mode_w = clamp,
             compare_op = SDL_GPUCompareOp.SDL_GPU_COMPAREOP_LESS_OR_EQUAL,
-            enable_compare = true,
+            enable_compare = compare,
         };
-        ShadowSampler = SDL_CreateGPUSampler(device.Handle, &info);
-        GpuDevice.Check(ShadowSampler != null);
+        var sampler = SDL_CreateGPUSampler(device.Handle, &info);
+        GpuDevice.Check(sampler != null);
+        return sampler;
     }
 
-    private enum Use { Surface, Shadow, Grass, Drops, Sky }
+    private enum Use { Surface, Shadow, Grass, Water, Drops, Sky }
 
     private SDL_GPUGraphicsPipeline* Create(string vertexEntry, string fragmentEntry, string[] files, uint uniforms, uint textures, Use use, bool bothSides = false)
     {
-        bool shadow = use == Use.Shadow, stored = use is Use.Surface or Use.Shadow, clear = use is Use.Sky or Use.Drops;
-        string[] vertexFiles = use is Use.Grass or Use.Drops ? ["noise.hlsl", "vertex.hlsl", "grass.hlsl"] : ["noise.hlsl", "vertex.hlsl"];
-        var vertex = ShaderCompiler.Create(device, DxcShaderStage.Vertex, vertexEntry, vertexFiles, use == Use.Grass ? 2u : 1, 0, clear ? 0u : 1);
+        bool shadow = use == Use.Shadow, stored = use is Use.Surface or Use.Shadow or Use.Water, clear = use is Use.Sky or Use.Drops;
+        string[] vertexFiles = use is Use.Grass or Use.Drops ? ["noise.hlsl", "vertex.hlsl", "grass.hlsl"]
+            : use == Use.Water ? ["noise.hlsl", "vertex.hlsl", "water.hlsl"] : ["noise.hlsl", "vertex.hlsl"];
+        var vertex = ShaderCompiler.Create(device, DxcShaderStage.Vertex, vertexEntry, vertexFiles, use is Use.Grass or Use.Water ? 2u : 1, 0, clear || use == Use.Water ? 0u : 1);
         var fragment = ShaderCompiler.Create(device, DxcShaderStage.Pixel, fragmentEntry, files, uniforms, textures, 0);
         var layout = new SDL_GPUVertexBufferDescription
         {
@@ -80,9 +95,12 @@ internal sealed unsafe class Pipelines : IDisposable
                 format = SDL_GPUVertexElementFormat.SDL_GPU_VERTEXELEMENTFORMAT_UBYTE4_NORM,
                 offset = 2 * (uint)sizeof(Vector3) + i * 4,
             };
-        var target = new SDL_GPUColorTargetDescription { format = ColorFormat };
+        // Everything solid also writes how near it is. The sky leaves that at 0: endlessly far.
+        var targets = stackalloc SDL_GPUColorTargetDescription[2];
+        targets[0] = new() { format = ColorFormat };
+        targets[1] = new() { format = NearnessFormat, blend_state = new() { enable_color_write_mask = use == Use.Sky } };
         if (use == Use.Drops)
-            target.blend_state = new()
+            targets[0].blend_state = new()
             {
                 enable_blend = true,
                 src_color_blendfactor = SDL_GPUBlendFactor.SDL_GPU_BLENDFACTOR_SRC_ALPHA,
@@ -123,8 +141,8 @@ internal sealed unsafe class Pipelines : IDisposable
             },
             target_info = new()
             {
-                color_target_descriptions = &target,
-                num_color_targets = shadow ? 0u : 1,
+                color_target_descriptions = targets,
+                num_color_targets = use switch { Use.Shadow => 0u, Use.Water or Use.Drops => 1, _ => 2 },
                 depth_stencil_format = DepthFormat,
                 has_depth_stencil_target = true,
             },
@@ -143,8 +161,11 @@ internal sealed unsafe class Pipelines : IDisposable
         SDL_ReleaseGPUGraphicsPipeline(device.Handle, Shadow);
         SDL_ReleaseGPUGraphicsPipeline(device.Handle, PlantShadow);
         SDL_ReleaseGPUGraphicsPipeline(device.Handle, Grass);
+        SDL_ReleaseGPUGraphicsPipeline(device.Handle, Water);
         SDL_ReleaseGPUGraphicsPipeline(device.Handle, Drops);
         SDL_ReleaseGPUGraphicsPipeline(device.Handle, Sky);
         SDL_ReleaseGPUSampler(device.Handle, ShadowSampler);
+        SDL_ReleaseGPUSampler(device.Handle, SmoothSampler);
+        SDL_ReleaseGPUSampler(device.Handle, ExactSampler);
     }
 }

@@ -16,7 +16,7 @@ using Axiom.Sim;
 //   --time <hour>       start at this hour, 0 to 24
 //   --at <x> --z <z>    start at this place
 //   --shot <file.png>   save a picture without opening a window. Also: --yaw --pitch --zoom --width --height
-//   --play <what>       with --shot: first "walk", "carry", "throw" or "edit", for --seconds
+//   --play <what>       with --shot: first "walk", "carry", "throw", "edit", "ground", "water" or "swim", for --seconds
 //   --bench <seconds>   run without a frame limit while walking, print the speed after the first second, and exit
 string? Text(string name) => Array.IndexOf(args, name) is >= 0 and var i && i + 1 < args.Length ? args[i + 1] : null;
 float Value(string name, float fallback) =>
@@ -67,7 +67,7 @@ void Play(float bench)
         if (window.Editing) Edit();
         else Walk();
         gui.End();
-        board.Update(camera.Position, game.FromCamera(1, 0), camera.Target.Y, game.Scene.Light);
+        board.Update(camera.Position, game.FromCamera(1, 0), camera.Target.Y, game.Scene.Light, map.Terrain, game.Weather.Wind);
         if (!window.Present(renderer, game.Scene, camera)) { Thread.Sleep(50); continue; }
 
         frames++;

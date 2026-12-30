@@ -194,7 +194,13 @@ Material Evaluate(float3 p, float3 local, float3 n, float3 v, float distance, fl
     }
 
     // Rain darkens and polishes, puddles are mirrors, and snow lies on everything that faces up.
-    float wet = Weather.x * (kind == 4 ? 0 : 1);
+    float wet = Weather.x * (kind == 4 ? 0 : 1), above = 1; // above: meters over the water of a lake or river
+    if (kind == 5 && more.y > 0)
+    {
+        above = 1 - more.y * 2.008;
+        wet = max(wet, smoothstep(0.17, 0.04, above + (Noise2(p.xz * 1.7) - 0.5) * 0.14));
+        water *= smoothstep(0, 0.2, above);
+    }
     if (wet > 0)
     {
         m.color *= 1 - thirst * wet;
@@ -212,17 +218,20 @@ Material Evaluate(float3 p, float3 local, float3 n, float3 v, float distance, fl
     if (Weather.y > 0 && kind != 4 && kind != 11)
     {
         float uneven = Fbm(p * 1.4) * 0.5 + Fbm(p * 7) * 0.2;
-        float lying = smoothstep(0.62, 0.40, uneven + 0.72 - Weather.y * 0.62 - (n.y - 0.45) * 0.75) * saturate(n.y * 3) * (kind == 9 ? m.open : 1);
+        float lying = smoothstep(0.62, 0.40, uneven + 0.72 - Weather.y * 0.62 - (n.y - 0.45) * 0.75) * saturate(n.y * 3) * (kind == 9 ? m.open : 1) * smoothstep(-0.02, 0.06, above);
         m.color = lerp(m.color, float3(0.78, 0.82, 0.88), lying);
         m.roughness = lerp(m.roughness, 0.75, lying);
         m.through *= 1 - lying;
         height = lerp(height, uneven * 0.03, lying);
     }
+    if (above < 0) m.roughness = 1; // under water nothing glistens
     m.normal = Bump(n, p, height * detail, lerp(lerp(0.9, 0.4, Weather.x), 0.12, water));
     return m;
 }
 
-float4 SurfaceFragment(Varyings input) : SV_Target0
+struct Drawn { float4 color : SV_Target0; float nearness : SV_Target1; }; // nearness: 1 / distance, for water
+
+Drawn SurfaceFragment(Varyings input)
 {
     float3 p = input.position, n = normalize(input.normal);
     float3 toCamera = CameraPosition.xyz - p;
@@ -255,5 +264,8 @@ float4 SurfaceFragment(Varyings input) : SV_Target0
         float fog = 1 - exp(-pow(distance / Air.x, 1.6));
         color = lerp(color, SkyColor(float3(-v.x, max(-v.y, 0), -v.z)), fog);
     }
-    return Finish(color);
+    Drawn drawn;
+    drawn.color = Finish(color);
+    drawn.nearness = 1 / distance;
+    return drawn;
 }

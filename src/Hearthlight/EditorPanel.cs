@@ -17,6 +17,9 @@ internal static class EditorPanel
         (Tool.Flatten, "Flatten", "Makes the ground as high as the point where you start."),
         (Tool.Paint, "Paint", "Paints the ground with the chosen surface."),
         (Tool.Unpaint, "Unpaint", "Brings the natural ground back."),
+        (Tool.Lake, "Lake", "Hold the left button and move to dig a lake and fill it.\nStart in a lake to make it larger."),
+        (Tool.River, "River", "Hold the left button and draw a line.\nThe water runs to the lower end. Start or end in a lake to connect them."),
+        (Tool.Dry, "Dry", "Takes water away. The ground keeps its shape."),
     ];
 
     public static void Show(Editor editor, float aspect, float scale)
@@ -66,8 +69,18 @@ internal static class EditorPanel
 
     private static void BrushOptions(Editor editor)
     {
-        float radius = editor.Radius, strength = editor.Strength;
-        if (ImGui.SliderFloat("Size", ref radius, 1, 40, "%.1f m", ImGuiSliderFlags.Logarithmic | ImGuiSliderFlags.NoInput)) editor.Radius = radius;
+        float radius = editor.Radius, strength = editor.Strength, width = editor.RiverWidth, depth = editor.Depth;
+        if (editor.Tool == Tool.River)
+        {
+            if (ImGui.SliderFloat("Width", ref width, 2, 24, "%.1f m", ImGuiSliderFlags.Logarithmic | ImGuiSliderFlags.NoInput)) editor.RiverWidth = width;
+        }
+        else if (ImGui.SliderFloat("Size", ref radius, 1, 40, "%.1f m", ImGuiSliderFlags.Logarithmic | ImGuiSliderFlags.NoInput)) editor.Radius = radius;
+        if (editor.Tool is Tool.Lake or Tool.River)
+        {
+            if (ImGui.SliderFloat("Depth", ref depth, 0.3f, 8, "%.1f m", ImGuiSliderFlags.Logarithmic | ImGuiSliderFlags.NoInput)) editor.Depth = depth;
+            return;
+        }
+        if (editor.Tool == Tool.Dry) return;
         if (ImGui.SliderFloat("Strength", ref strength, 0.1f, 4, "%.1f", ImGuiSliderFlags.Logarithmic | ImGuiSliderFlags.NoInput)) editor.Strength = strength;
         if (editor.Tool != Tool.Paint) return;
         foreach (var paint in Enum.GetValues<Paint>())
@@ -153,12 +166,20 @@ internal static class EditorPanel
             for (int i = 0; i < parts; i++) Line(point(MathF.Tau * i / parts), point(MathF.Tau * (i + 1) / parts), color);
         }
 
+        // On the ground, or on the water where there is some.
+        Vector3 OnTop(float x, float z)
+        {
+            var terrain = editor.Game.Map.Terrain;
+            return new(x, MathF.Max(terrain.Height(x, z), terrain.WaterAt(x, z)?.Level ?? float.MinValue) + 0.06f, z);
+        }
+
         if (editor.IsBrush && editor.Hover is { } center)
-            Circle(a =>
-            {
-                float x = center.X + MathF.Cos(a) * editor.Radius, z = center.Z + MathF.Sin(a) * editor.Radius;
-                return new(x, editor.Game.Map.Terrain.Height(x, z) + 0.06f, z);
-            }, White);
+        {
+            float brush = editor.Tool == Tool.River ? editor.RiverWidth / 2 : editor.Radius;
+            Circle(a => OnTop(center.X + MathF.Cos(a) * brush, center.Z + MathF.Sin(a) * brush), White);
+        }
+        for (int i = 1; i < editor.RiverLine.Count; i++)
+            Line(OnTop(editor.RiverLine[i - 1].X, editor.RiverLine[i - 1].Y), OnTop(editor.RiverLine[i].X, editor.RiverLine[i].Y), 0xFFE0A040);
 
         if (editor.Thing is not { } thing || !editor.Game.Models.Has(thing.Model)) return;
         var place = editor.Game.Map.PlaceOf(thing);

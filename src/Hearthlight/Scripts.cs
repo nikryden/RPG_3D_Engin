@@ -16,6 +16,7 @@ internal static class Scripts
         var editor = new Editor(game, "unused");
         if (play == "edit") Edit(game, editor);
         else if (play == "ground") PaintSamples(game, editor);
+        else if (play is "water" or "swim") Water(game, editor, play == "swim", (int)(value("--seconds", 1.5f) * 60), new(value("--at", 3), value("--z", -11)));
         else Walk(game, play, (int)(value("--seconds", 1.5f) * 60));
 
         for (int i = 0; i < 20; i++)
@@ -66,6 +67,22 @@ internal static class Scripts
         game.Landscape.Refresh(editor.Changes.Changed);
     }
 
+    /// <summary>Makes a lake with a river running in and one running out. Things and the player go into the water.</summary>
+    private static void Water(Game game, Editor editor, bool swim, int steps, Vector2 at)
+    {
+        var terrain = game.Map.Terrain;
+        var changes = editor.Changes;
+        Vector2 middle = new(18, -20);
+        float level = WaterShaper.LevelAt(terrain, middle);
+        changes.Reshape(WaterShaper.Lake(terrain, middle, 13, 2.4f, level));
+        changes.Reshape(WaterShaper.Lake(terrain, middle + new Vector2(12, -7), 10, 2.4f, level));
+        changes.Reshape(WaterShaper.River(terrain, [middle, new(2, -30), new(-14, -26), new(-26, -40), new(-44, -46), new(-60, -70)], 6, 1.8f));
+        game.Landscape.Refresh(changes.Changed);
+        game.World.Restart(swim ? middle : at);
+        for (int i = 0; i < 3; i++) game.World.Place(game.Models.Baked["crate"], middle.X - 2 + i * 1.7f, middle.Y + 3 + i, 3, i);
+        for (int i = 0; i < steps; i++) game.World.Advance(new(swim ? game.FromCamera(0, 1) * 2.6f : default));
+    }
+
     /// <summary>Uses every kind of tool once, with the same calls the mouse makes.</summary>
     private static void Edit(Game game, Editor editor)
     {
@@ -96,6 +113,10 @@ internal static class Scripts
         Use(Tool.Paint, new(-9, 0, -7), new(-7, 0, -8), 0.8f);
         editor.Paint = Paint.Sand;
         Use(Tool.Paint, new(4, 0, 9), new(6, 0, 10), 0.6f);
+        editor.Radius = 4;
+        Use(Tool.Lake, new(9, 0, 1), new(14, 0, -1), 0.5f);
+        editor.RiverWidth = 3;
+        Use(Tool.River, new(10, 0, 0), new(-9, 0, 9), 1);
         editor.Model = "birch";
         Use(Tool.Place, new(-6, 0, -4), new(-6, 0, -4), 0);
         editor.Model = "crate";

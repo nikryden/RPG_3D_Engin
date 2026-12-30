@@ -2,7 +2,7 @@ using System.Numerics;
 
 namespace Axiom.Core.World;
 
-public enum Brush { Raise, Lower, Smooth, Flatten, Paint, Unpaint }
+public enum Brush { Raise, Lower, Smooth, Flatten, Paint, Unpaint, Dry }
 
 /// <summary>Changes a world, remembers every step for undo, and keeps track of what must be rebuilt.</summary>
 public sealed class WorldEditor(WorldMap map)
@@ -99,10 +99,9 @@ public sealed class WorldEditor(WorldMap map)
     });
 
     /// <summary>Works the ground for one moment. Strength 1 is a comfortable speed. Target is for flattening.</summary>
-    public void Stroke(Brush brush, Vector2 center, float radius, float strength, float seconds, float target = 0, Paint paint = default) => Record(() =>
+    public void Stroke(Brush brush, Vector2 center, float radius, float strength, float seconds, float target = 0, Paint paint = default) => EditTiles(tileAt =>
     {
         var terrain = map.Terrain;
-        var copies = new Dictionary<(int, int), GroundTile>();
         int x0 = (int)MathF.Ceiling(center.X - radius), x1 = (int)MathF.Floor(center.X + radius);
         int z0 = (int)MathF.Ceiling(center.Y - radius), z1 = (int)MathF.Floor(center.Y + radius);
         for (int z = z0; z <= z1; z++)
@@ -111,8 +110,7 @@ public sealed class WorldEditor(WorldMap map)
                 float edge = 1 - Vector2.DistanceSquared(center, new(x, z)) / (radius * radius);
                 if (edge <= 0) continue;
                 float force = edge * edge * strength * seconds;
-                var (key, i) = GroundEdits.Locate(x, z);
-                if (!copies.TryGetValue(key, out var tile)) copies[key] = tile = new(terrain.Edits[key]);
+                var (tile, i) = tileAt(x, z);
                 // Reads the old ground and writes the new, so the order of points does not matter.
                 switch (brush)
                 {
@@ -123,12 +121,40 @@ public sealed class WorldEditor(WorldMap map)
                         float around = (terrain.Height(x - 1, z) + terrain.Height(x + 1, z) + terrain.Height(x, z - 1) + terrain.Height(x, z + 1)) / 4;
                         tile.Height[i] += (around - terrain.Height(x, z)) * MathF.Min(force * 25, 1);
                         break;
+                    case Brush.Dry: (tile.Water[i], tile.Flow[i]) = (0, 0); break;
                     default: tile.Paint[i] = Mix(tile.Paint[i], brush == Brush.Paint ? (int)paint : -1, (int)MathF.Ceiling(force * 900)); break;
                 }
             }
+    });
+
+    /// <summary>Digs and fills a lake or a river, as worked out by <see cref="WaterShaper"/>.</summary>
+    public void Reshape(IReadOnlyCollection<GroundPoint> points) => EditTiles(tileAt =>
+    {
+        foreach (var p in points)
+        {
+            if (p.Cover == 0 && p.Lift == 0 && map.Terrain.Edits.WaterAt(p.X, p.Z) == (p.Water, p.Flow)) continue;
+            var (tile, i) = tileAt(p.X, p.Z);
+            tile.Height[i] += p.Lift;
+            (tile.Water[i], tile.Flow[i]) = (p.Water, p.Flow);
+            int missing = p.Cover - (int)(tile.Paint[i] >> (int)p.Paint * 8 & 255);
+            if (missing > 0) tile.Paint[i] = Mix(tile.Paint[i], (int)p.Paint, missing);
+        }
+    });
+
+    /// <summary>Changes copies of the tiles, which then replace the old ones. The work asks for a tile and an index by grid point.</summary>
+    private void EditTiles(Action<Func<int, int, (GroundTile Tile, int Index)>> work) => Record(() =>
+    {
+        var edits = map.Terrain.Edits;
+        var copies = new Dictionary<(int, int), GroundTile>();
+        work((x, z) =>
+        {
+            var (key, i) = GroundEdits.Locate(x, z);
+            if (!copies.TryGetValue(key, out var tile)) copies[key] = tile = new(edits[key]);
+            return (tile, i);
+        });
         foreach (var (key, tile) in copies)
         {
-            open!.Tiles[key] = (open.Tiles.TryGetValue(key, out var first) ? first.Before : terrain.Edits[key], tile);
+            open!.Tiles[key] = (open.Tiles.TryGetValue(key, out var first) ? first.Before : edits[key], tile);
             PutTile(key, tile);
         }
     });

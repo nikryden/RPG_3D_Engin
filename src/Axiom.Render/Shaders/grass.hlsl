@@ -6,7 +6,7 @@ cbuffer Tile : register(b1, space1)
     float4 Pressed[16];  // things that press grass down: x, height, z, radius
 };
 
-StructuredBuffer<uint2> Grid : register(t0, space0); // height as a float, then bare and meadow paint in 8 bits each
+StructuredBuffer<uint2> Grid : register(t0, space0); // height as a float, then bare and meadow paint nearby water and its speed in 8 bits each
 
 uint Scramble(uint v)
 {
@@ -50,7 +50,12 @@ Varyings GrassVertex(uint id : SV_VertexID, uint instance : SV_InstanceID)
     float meadow = dot(w, float4(g00.y >> 8 & 255, g10.y >> 8 & 255, g01.y >> 8 & 255, g11.y >> 8 & 255)) / 255;
     float total = bare + meadow, cover = total > 0 ? PaintCover(total, xz) : 0;
     float amount = lerp(NaturalGround(1 - up.y, xz).x, total > 0 ? meadow / total : 0, cover);
-    if (Roll(state) > smoothstep(0.25, 0.85, amount) * (1 - 0.93 * Falling.z)) return Nothing();
+    // Reeds stand along quiet shores, in shallow water. Other grass keeps dry.
+    float shore = dot(w, float4(g00.y >> 16 & 255, g10.y >> 16 & 255, g01.y >> 16 & 255, g11.y >> 16 & 255)) / 255;
+    float above = shore > 0 ? 1 - shore * 2.008 : 1, thicket = Fbm2(xz * 0.13 + 70);
+    bool reed = above < 0.10 && above > -0.55 && thicket > 0.52 && Roll(state) < 0.24 * smoothstep(0.52, 0.62, thicket) && g00.y >> 24 < 40;
+    if (above < 0.05 && !reed) return Nothing();
+    if (!reed && Roll(state) > smoothstep(0.25, 0.85, amount) * (1 - 0.93 * Falling.z)) return Nothing();
     meadow = total > 0 ? cover * meadow / total : 0;
 
     // Blades grow in tufts that share their height and direction.
@@ -63,9 +68,15 @@ Varyings GrassVertex(uint id : SV_VertexID, uint instance : SV_InstanceID)
     bool stalk = !flower && pick > 0.965; // a dry stalk with seeds
     if (flower || stalk) height = height * 1.25 + 0.06 * size;
 
-    float2 lean = float2(cos(turn), sin(turn)) * height * (flower ? 0.15 : 0.25 + 0.55 * Roll(state));
+    if (reed)
+    {
+        height = (0.75 + 0.75 * Roll(state) + max(-above, 0)) * size;
+        flower = false; stalk = pick > 0.85;
+    }
+
+    float2 lean = float2(cos(turn), sin(turn)) * height * (reed ? 0.05 + 0.20 * shade * shade : flower ? 0.15 : 0.25 + 0.55 * Roll(state));
     float gust = Gust(xz), time = Eye.w;
-    float2 blown = Wind.xy * (0.35 + 0.18 * sin(time * 2.6 + pick * 20 + xz.x * 0.8)) * gust * height * 1.5;
+    float2 blown = Wind.xy * (0.35 + 0.18 * sin(time * 2.6 + pick * 20 + xz.x * 0.8)) * gust * height * (reed ? 0.45 : 1.5);
     lean += blown + Falling.x * height * 0.15;
     for (int i = 0; i < 16 && Pressed[i].w > 0; i++)
     {
@@ -88,8 +99,9 @@ Varyings GrassVertex(uint id : SV_VertexID, uint instance : SV_InstanceID)
 
     float width = lerp(0.0030, 0.0048, shade) * pow(1 / keep, 0.62) * (0.8 + meadow * 0.2);
     float taper = 1 - t * t * 0.75;
+    if (reed) width *= 1.7;
     if (flower) { width *= 0.45; taper = row == 2 || row == 3 ? (0.011 + 0.006 * shade) / width * size : 1; }
-    if (stalk) { width *= 0.5; taper = t > 0.6 && t < 1 ? 3.2 : 1; }
+    if (stalk) { width *= 0.5; taper = t > 0.6 && t < 1 ? (reed ? 4.5 : 3.2) : 1; }
     float face = turn * 1.7 + shade * 3;
     float3 side = normalize(float3(cos(face), 0, sin(face)));
     // Turn blades that are seen from their edge a little, so they do not vanish.
@@ -102,6 +114,7 @@ Varyings GrassVertex(uint id : SV_VertexID, uint instance : SV_InstanceID)
     float3 color = GrassTint(xz) * lerp(0.75, 1.35, shade) * lerp(0.8, 1.5, t);
     color = lerp(color, float3(0.24, 0.19, 0.085) * (0.6 + 0.6 * t), stalk ? 0.85 : step(0.9, pick) * 0.5);
     color = lerp(color, color * float3(0.75, 1.15, 0.8), meadow);
+    if (reed) color = stalk && t > 0.6 ? float3(0.085, 0.042, 0.018) : lerp(float3(0.10, 0.12, 0.035), float3(0.20, 0.19, 0.075), shade) * lerp(0.6, 1.15, t);
     if (flower && (row >= 2 || tip))
     {
         float kind = Noise2(xz * 0.7 + 3) + (shade - 0.5) * 0.3;

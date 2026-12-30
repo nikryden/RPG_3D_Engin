@@ -29,6 +29,24 @@ float3 SkyColor(float3 dir)
     return color;
 }
 
+/// Clouds on a flat layer high above, drifting slowly.
+float3 Clouds(float3 color, float3 dir)
+{
+    if (dir.y <= 0.02) return color;
+    float sun = dot(dir, SunDirection.xyz);
+    float3 sunColor = LightColor.rgb * step(0.999, dot(SunDirection.xyz, LightDirection.xyz) + 0.01);
+    float2 at = dir.xz / (dir.y + 0.12) * 1.4 + Air.y * 0.004;
+    float cover = Weather.z;
+    float shape = Fbm(float3(at, Air.y * 0.006));
+    float density = smoothstep(lerp(0.56, 0.10, cover), lerp(0.82, 0.42, cover), shape);
+    float3 lit = Horizon.rgb * 0.95 + sunColor * (0.10 + 0.35 * pow(saturate(sun), 6)) + Glow.rgb * 0.28;
+    // Thick clouds are dark below, with lighter gaps.
+    lit = lerp(lit, Horizon.rgb * lerp(1.15, 0.62, Fbm(float3(at * 1.7 + 5, Air.y * 0.01))), cover * cover);
+    return lerp(color, lit, density * smoothstep(0.02, 0.22, dir.y) * lerp(0.8, 0.97, cover));
+}
+
+float3 CloudySky(float3 dir) { return Clouds(SkyColor(dir), dir); }
+
 /// Light that reaches a surface from the whole sky and the ground around it.
 float3 Ambient(float3 n)
 {

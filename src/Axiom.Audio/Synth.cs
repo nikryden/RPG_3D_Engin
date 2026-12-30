@@ -52,6 +52,87 @@ public static class Synth
         }), 0.4f);
     }
 
+    /// <summary>Something falls into water: a slap of noise, then bubbles that rise in tone.</summary>
+    public static float[] Splash(int seed)
+    {
+        var random = new Random(seed);
+        var bubbles = Bubbles(random, 14, 0.04f, 0.5f);
+        float low = 0, lower = 0;
+        return Normalize(Make(0.75f, t =>
+        {
+            low += (0.45f * MathF.Exp(-t * 9) + 0.04f) * (random.NextSingle() * 2 - 1 - low);
+            lower += 0.03f * (low - lower);
+            return (low - lower) * MathF.Min(t * 90, 1) * MathF.Exp(-t * 8) + bubbles(t) * 0.35f;
+        }), 0.7f);
+    }
+
+    /// <summary>A leg pushing through shallow water.</summary>
+    public static float[] Wade(int seed)
+    {
+        var random = new Random(seed);
+        var bubbles = Bubbles(random, 9, 0.05f, 0.35f);
+        float low = 0, lower = 0;
+        return Normalize(Make(0.5f, t =>
+        {
+            float shape = MathF.Sin(MathF.PI * MathF.Min(t / 0.42f, 1));
+            low += (0.06f + 0.16f * shape) * (random.NextSingle() * 2 - 1 - low);
+            lower += 0.03f * (low - lower);
+            return (low - lower) * shape * shape + bubbles(t) * 0.22f;
+        }), 0.45f);
+    }
+
+    /// <summary>A loop of a babbling stream: a soft rush with many small bubbles.</summary>
+    public static float[] Stream(int seed)
+    {
+        var random = new Random(seed);
+        var bubbles = Bubbles(random, 420, 0, 7.4f);
+        float a = 0, b = 0, c = 0;
+        return Normalize(Loop(7, t =>
+        {
+            a += 0.22f * (random.NextSingle() * 2 - 1 - a);
+            b += 0.035f * (a - b);
+            c += 0.006f * (a - c);
+            return (a - b) * 0.16f + (b - c) * 0.7f + bubbles(t) * 0.16f;
+        }), 0.45f);
+    }
+
+    /// <summary>A loop of small waves that reach a shore one after the other.</summary>
+    public static float[] Lapping(int seed)
+    {
+        const float length = 11;
+        var random = new Random(seed);
+        var bubbles = Bubbles(random, 60, 0, length);
+        float a = 0, b = 0;
+        return Normalize(Loop(length, t =>
+        {
+            float turn = MathF.Tau * t / length;
+            float wave = MathF.Pow(0.5f + 0.5f * MathF.Sin(turn * 5 + MathF.Sin(turn * 2) * 1.1f), 3) + 0.5f * MathF.Pow(0.5f + 0.5f * MathF.Sin(turn * 7 + 2), 4);
+            a += (0.03f + 0.10f * wave) * (random.NextSingle() * 2 - 1 - a);
+            b += 0.012f * (a - b);
+            return (a - b) * (0.12f + wave) + bubbles(t) * 0.05f * wave;
+        }), 0.4f);
+    }
+
+    /// <summary>Bubbles are short tones that slide up while they fade.</summary>
+    private static Func<float, float> Bubbles(Random random, int count, float from, float to)
+    {
+        var all = Enumerable.Range(0, count).Select(_ => (Start: from + (to - from) * random.NextSingle(),
+            Pitch: 380 + 1500 * MathF.Pow(random.NextSingle(), 2), Fade: 28 + 50 * random.NextSingle(), Level: 0.2f + 0.8f * random.NextSingle()))
+            .OrderBy(b => b.Start).ToArray();
+        int first = 0;
+        return t =>
+        {
+            float sum = 0;
+            while (first < all.Length && t - all[first].Start > 0.2f) first++;
+            for (int i = first; i < all.Length && all[i].Start <= t; i++)
+            {
+                float age = t - all[i].Start;
+                sum += all[i].Level * MathF.Exp(-age * all[i].Fade) * MathF.Sin(MathF.Tau * all[i].Pitch * age * (1 + age * 5)) * MathF.Min(age * 400, 1);
+            }
+            return sum;
+        };
+    }
+
     /// <summary>A loop of wind with slow gusts.</summary>
     public static float[] Wind(int seed)
     {

@@ -100,7 +100,7 @@ internal sealed unsafe class GrassLayer : IDisposable
                 float a = Height(0, 0), b = Height(8, 0), c = Height(0, 8), d = Height(8, 8), middle = Height(4, 4);
                 float low = MathF.Min(MathF.Min(MathF.Min(a, b), MathF.Min(c, d)), middle), high = MathF.Max(MathF.Max(MathF.Max(a, b), MathF.Max(c, d)), middle);
                 var center = new Vector3(left + TileSize / 2, (low + high) / 2, front + TileSize / 2);
-                float radius = TileSize * 0.75f + (high - low) / 2 + 0.5f;
+                float radius = TileSize * 0.75f + (high - low) / 2 + 1.5f; // reeds are tall
                 if (!Views.Sees(planes, center, radius)) continue;
                 var nearest = Vector3.Clamp(eye, new(left, low, front), new(left + TileSize, high + 0.3f, front + TileSize));
                 float distance = Vector3.Distance(eye, nearest);
