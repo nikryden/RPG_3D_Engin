@@ -14,6 +14,8 @@ public sealed class Scene
     public List<Vector4> Pressed { get; } = [];
     /// <summary>The surfaces of lakes and rivers, in world coordinates.</summary>
     public List<GpuModel> Water { get; } = [];
+    /// <summary>Where waterfalls land. The nearest 32 have mist.</summary>
+    public List<Waterfall> Falls { get; } = [];
     /// <summary>Things that make rings in the water: a position and, in W, a strength from 0 to 1. The first 8 count.</summary>
     public List<Vector4> Stirred { get; } = [];
     /// <summary>Seconds, for waves. Separate, so things float exactly on the waves of the simulation.</summary>
@@ -34,6 +36,7 @@ public sealed class Scene
         Items.Clear();
         Pressed.Clear();
         Water.Clear();
+        Falls.Clear();
         Stirred.Clear();
     }
 }

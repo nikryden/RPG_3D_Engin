@@ -7,7 +7,7 @@ public class AudioTests
     [Fact]
     public void Generated_sounds_are_clean_and_repeatable()
     {
-        foreach (var make in (Func<int, float[]>[])[Synth.Footstep, Synth.Knock, Synth.Whoosh, Synth.Wind, Synth.Crickets, Synth.Splash, Synth.Wade, Synth.Stream, Synth.Lapping])
+        foreach (var make in (Func<int, float[]>[])[Synth.Footstep, Synth.Knock, Synth.Whoosh, Synth.Wind, Synth.Crickets, Synth.Splash, Synth.Wade, Synth.Stream, Synth.Lapping, Synth.Waterfall])
         {
             var clip = make(3);
             Assert.Equal(clip, make(3));
@@ -20,7 +20,7 @@ public class AudioTests
     [Fact]
     public void Loops_have_no_click_at_the_seam()
     {
-        foreach (var make in (Func<int, float[]>[])[Synth.Wind, Synth.Stream, Synth.Lapping]) CheckSeam(make(1));
+        foreach (var make in (Func<int, float[]>[])[Synth.Wind, Synth.Stream, Synth.Lapping, Synth.Waterfall]) CheckSeam(make(1));
     }
 
     private static void CheckSeam(float[] clip)

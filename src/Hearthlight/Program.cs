@@ -67,7 +67,7 @@ void Play(float bench)
         if (window.Editing) Edit();
         else Walk();
         gui.End();
-        board.Update(camera.Position, game.FromCamera(1, 0), camera.Target.Y, game.Scene.Light, map.Terrain, game.Weather.Wind);
+        board.Update(camera.Position, game.FromCamera(1, 0), camera.Target.Y, game.Scene.Light, map.Terrain, game.Weather.Wind, game.Scene.Falls);
         if (!window.Present(renderer, game.Scene, camera)) { Thread.Sleep(50); continue; }
 
         frames++;

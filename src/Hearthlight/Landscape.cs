@@ -14,7 +14,8 @@ internal sealed class Landscape(GpuDevice device, WorldMap map, ModelLibrary mod
     {
         public GpuModel? Model, Water;
         public int Step, LoadingStep;
-        public Task<(BakedModel Ground, BakedModel? Water)>? Loading;
+        public List<Waterfall> Falls = [];
+        public Task<(BakedModel Ground, BakedModel? Water, List<Waterfall> Falls)>? Loading;
         public List<SceneryItem>? Scenery;
         public bool Outdated;
     }
@@ -62,14 +63,15 @@ internal sealed class Landscape(GpuDevice device, WorldMap map, ModelLibrary mod
                 int away = Math.Max(Math.Abs(x - cx), Math.Abs(z - cz));
                 if (!chunks.TryGetValue((x, z), out var chunk)) chunks[(x, z)] = chunk = new();
                 int step = away <= 1 ? 1 : away <= 3 ? 2 : away <= 6 ? 4 : 8;
-                // Coarse ground would close a river bed.
-                if (step > 2 && map.Terrain.Edits.HasWater(x, z)) step = 2;
+                // Coarse ground would close a river bed and cut the ledges off waterfalls.
+                if (map.Terrain.Edits.HasWater(x, z)) step = 1;
                 if (away <= SceneryRadius) chunk.Scenery ??= map.SceneryIn(x, z);
                 if (chunk.Step == step && !chunk.Outdated || chunk.Loading is not null) continue;
                 var (chunkX, chunkZ) = (x, z);
                 (chunk.LoadingStep, chunk.Outdated) = (step, false);
                 chunk.Loading = Task.Run(() => (new BakedModel("ground", Ground, map.Terrain.BuildChunk(chunkX, chunkZ, step)),
-                    Waters.Build(map.Terrain, chunkX, chunkZ) is { } water ? new BakedModel("water", Water, water) : null));
+                    Waters.Build(map.Terrain, chunkX, chunkZ) is { } water ? new BakedModel("water", Water, water) : null,
+                    map.Terrain.Edits.HasWater(chunkX, chunkZ) ? FallsIn(chunkX, chunkZ) : []));
             }
 
         int uploads = wait ? int.MaxValue : UploadsPerFrame;
@@ -84,7 +86,7 @@ internal sealed class Landscape(GpuDevice device, WorldMap map, ModelLibrary mod
             }
             if (chunk.Loading is null || uploads == 0 || !(wait || chunk.Loading.IsCompleted)) continue;
             // The old version stays visible until the new one is ready.
-            var (ground, water) = chunk.Loading.GetAwaiter().GetResult();
+            (var ground, var water, chunk.Falls) = chunk.Loading.GetAwaiter().GetResult();
             var ready = new GpuModel(device, ground);
             chunk.Model?.Dispose();
             chunk.Water?.Dispose();
@@ -94,6 +96,9 @@ internal sealed class Landscape(GpuDevice device, WorldMap map, ModelLibrary mod
         }
     }
 
+    private List<Waterfall> FallsIn(int x, int z) => Waterfalls.Between(map.Terrain, x * Terrain.ChunkSize, z * Terrain.ChunkSize,
+        (x + 1) * Terrain.ChunkSize - 1, (z + 1) * Terrain.ChunkSize - 1);
+
     public void AddTo(Scene scene, Vector3 center)
     {
         float reach = SceneryRadius * Terrain.ChunkSize;
@@ -102,6 +107,7 @@ internal sealed class Landscape(GpuDevice device, WorldMap map, ModelLibrary mod
             if (chunk.Model is null) continue;
             scene.Add(chunk.Model, Matrix4x4.Identity);
             if (chunk.Water is not null) scene.Water.Add(chunk.Water);
+            scene.Falls.AddRange(chunk.Falls);
             if (chunk.Scenery is null) continue;
             foreach (var item in chunk.Scenery)
                 if (Vector3.DistanceSquared(item.Transform.Translation, center) < reach * reach)

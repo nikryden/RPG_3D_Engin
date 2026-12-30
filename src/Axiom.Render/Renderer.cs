@@ -192,7 +192,11 @@ public sealed unsafe class Renderer : IDisposable
         (depthTarget.load_op, depthTarget.store_op, depthTarget.cycle) = (SDL_GPULoadOp.SDL_GPU_LOADOP_LOAD, SDL_GPUStoreOp.SDL_GPU_STOREOP_DONT_CARE, false);
         pass = SDL_BeginGPURenderPass(commands, colors, 1, &depthTarget);
         SDL_BindGPUFragmentSamplers(pass, 0, maps, 2);
-        if (wet) list.Triangles += water.Draw(commands, pass, scene, view, Width, Height, behind, behindNearness);
+        if (wet)
+        {
+            list.Triangles += water.Draw(commands, pass, scene, view, Width, Height, behind, behindNearness);
+            water.DrawMist(commands, pass, scene, view);
+        }
         if (falling > 0)
         {
             SDL_BindGPUGraphicsPipeline(pass, pipelines.Drops);

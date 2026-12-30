@@ -5,12 +5,13 @@ Every shape and surface is a formula stored as text. No model or texture files a
 
 ![A forest made of math](docs/forest.png)
 ![A pond in the evening sun](docs/lake.png)
+![A waterfall in the hills](docs/waterfall.png)
 ![A stream falls into a clear lake](docs/river.png)
 ![The same land in the rain](docs/rain.png)
 
 **Status:** milestone 2 of 7. Walk over endless hills, carry a lantern through the night, throw crates around,
 and shape the world yourself from inside the game. Trees, grass, stones, sand and mud are grown from formulas,
-and react to sun, rain, storm and snow. Lakes and rivers mirror the world, and things float in them. See [PLAN.md](PLAN.md).
+and react to sun, rain, storm and snow. Lakes and rivers mirror the world, things float in them, and where the land is steep rivers become waterfalls. See [PLAN.md](PLAN.md).
 
 Needs Windows, a Direct3D 12 graphics card and the .NET 11 SDK.
 

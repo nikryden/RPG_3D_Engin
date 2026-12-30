@@ -12,7 +12,7 @@ internal sealed unsafe class WaterLayer(Pipelines pipelines)
 {
     [InlineArray(8)] private struct Spots { private Vector4 first; }
 
-    /// <summary>Must match the Water block in water.hlsl.</summary>
+    /// <summary>Must match the Water block in waves.hlsl.</summary>
     [StructLayout(LayoutKind.Sequential)]
     private struct WaterUniforms
     {
@@ -20,6 +20,10 @@ internal sealed unsafe class WaterLayer(Pipelines pipelines)
         public Vector4 Breeze, Screen;
         public Spots Stirred;
     }
+
+    /// <summary>Must match the Mist block in mist.hlsl.</summary>
+    [InlineArray(64)] private struct MistUniforms { private Vector4 first; }
+    private const int MostFalls = 32, MistPerFall = 40;
 
     private readonly List<GpuModel> visible = [];
 
@@ -66,5 +70,24 @@ internal sealed unsafe class WaterLayer(Pipelines pipelines)
             triangles += model.TriangleCount;
         }
         return triangles;
+    }
+
+    /// <summary>The mist where waterfalls land. Comes after the water, and uses the same textures.</summary>
+    public void DrawMist(SDL_GPUCommandBuffer* commands, SDL_GPURenderPass* pass, Scene scene, ViewUniforms view)
+    {
+        if (scene.Falls.Count == 0) return;
+        var eye = view.Eye.AsVector3();
+        // Far ones first, as they lie behind the others.
+        var near = scene.Falls.OrderBy(f => Vector3.DistanceSquared(f.Foot, eye)).Take(MostFalls).Reverse().ToList();
+        var mist = new MistUniforms();
+        for (int i = 0; i < near.Count; i++)
+        {
+            mist[i] = new(near[i].Foot, near[i].Height);
+            mist[MostFalls + i] = new(near[i].Way, 0, 0);
+        }
+        SDL_BindGPUGraphicsPipeline(pass, pipelines.Mist);
+        SDL_PushGPUVertexUniformData(commands, 0, (nint)(&view), (uint)sizeof(ViewUniforms));
+        SDL_PushGPUVertexUniformData(commands, 1, (nint)(&mist), (uint)sizeof(MistUniforms));
+        SDL_DrawGPUPrimitives(pass, 6, (uint)(near.Count * MistPerFall), 0, 0);
     }
 }

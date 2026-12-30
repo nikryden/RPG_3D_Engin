@@ -96,6 +96,24 @@ public static class Synth
         }), 0.45f);
     }
 
+    /// <summary>A loop of falling water: a deep roar below a bright hiss, both never quite steady.</summary>
+    public static float[] Waterfall(int seed)
+    {
+        const float length = 9;
+        var random = new Random(seed);
+        float a = 0, b = 0, c = 0, d = 0;
+        return Normalize(Loop(length, t =>
+        {
+            float turn = MathF.Tau * t / length, noise = random.NextSingle() * 2 - 1;
+            a += 0.5f * (noise - a);
+            b += 0.10f * (a - b);
+            c += 0.022f * (a - c);
+            d += 0.004f * (a - d);
+            float swell = 1 + 0.18f * MathF.Sin(turn * 3) * MathF.Sin(turn * 5 + 1);
+            return (a - b) * 0.20f + (b - c) * 0.9f + (c - d) * 2.6f * swell;
+        }), 0.6f);
+    }
+
     /// <summary>A loop of small waves that reach a shore one after the other.</summary>
     public static float[] Lapping(int seed)
     {

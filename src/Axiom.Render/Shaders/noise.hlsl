@@ -1,6 +1,15 @@
 // Repeatable noise and the look of growing grass, shared by vertex and fragment shaders.
 static const float PI = 3.14159265;
 
+/// Dice for things that are numbered, such as blades of grass and drops.
+uint Scramble(uint v)
+{
+    v = v * 747796405u + 2891336453u;
+    v = ((v >> ((v >> 28) + 4)) ^ v) * 277803737u;
+    return (v >> 22) ^ v;
+}
+float Roll(inout uint state) { state = Scramble(state); return state / 4294967296.0; }
+
 float Hash(float3 p)
 {
     p = frac(p * 0.3183099 + 0.1);

@@ -17,7 +17,7 @@ public readonly record struct WaterSpot(float Level, Vector2 Flow)
     public static Vector2 Unpack(ushort flow) => new Vector2((sbyte)(flow & 255), (sbyte)(flow >> 8)) / FlowScale;
 }
 
-/// <summary>Long waves that lift the surface of a lake. water.hlsl has the same formula, so things float where they are drawn.</summary>
+/// <summary>Long waves that lift the surface of a lake. waves.hlsl has the same formula, so things float where they are drawn.</summary>
 public static class Swell
 {
     /// <summary>Direction compared to the wind in radians, length in meters, share of the height.</summary>
@@ -46,7 +46,7 @@ public static class Waters
 {
     /// <summary>
     /// The surface of the water in one chunk, or null when it is dry. Data holds the flow (offset 128, 32 per m/s)
-    /// and the depth (0 to 255 is 0 to 5.1 m).
+    /// the depth (0 to 255 is 0 to 5.1 m), and how wild the water is below a fall.
     /// </summary>
     public static Mesh? Build(Terrain terrain, int chunkX, int chunkZ)
     {
@@ -54,6 +54,8 @@ public static class Waters
         const int n = Terrain.ChunkSize, side = n + 1;
         int x0 = chunkX * n, z0 = chunkZ * n;
         var vertices = new Vertex[side * side];
+        const int far = 8;
+        var falls = Waterfalls.Between(terrain, x0 - far, z0 - far, x0 + n + far, z0 + n + far);
         var above = new bool[side * side]; // the water is, or almost is, above the ground here
         for (int j = 0; j <= n; j++)
             for (int i = 0; i <= n; i++)
@@ -64,6 +66,11 @@ public static class Waters
                 float depth = level - terrain.Height(x, z);
                 float At(int dx, int dz) => terrain.Edits.WaterAt(x + dx, z + dz).Level is not 0 and var l ? l : level;
                 ulong data = (ulong)(byte)((sbyte)(flow & 255) + 128) | (ulong)(byte)((sbyte)(flow >> 8) + 128) << 8 | (ulong)Math.Clamp(depth * 50, 0, 255) << 16;
+                float wild = 0;
+                foreach (var fall in falls)
+                    if (level < fall.Foot.Y + 0.5f)
+                        wild = MathF.Max(wild, MathF.Min(fall.Height / 2.5f, 1) * (1 - Vector3.Distance(fall.Foot, new(x, level, z)) / MathF.Min(2.5f + fall.Height, far)));
+                data |= (ulong)(wild * 255) << 24;
                 vertices[j * side + i] = new(new(x, level, z), Vector3.Normalize(new(At(-1, 0) - At(1, 0), 2, At(0, -1) - At(0, 1))), data);
                 above[j * side + i] = depth > -0.3f;
             }

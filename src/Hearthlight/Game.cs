@@ -133,11 +133,14 @@ internal sealed class Game : IDisposable
     private void KeepCameraAboveGround()
     {
         float Lowest(Vector3 p) => MathF.Max(Map.Terrain.Height(p.X, p.Z), Map.Terrain.WaterAt(p.X, p.Z)?.Level ?? float.MinValue) + 0.3f;
-        if (Map.Terrain.WaterAt(Camera.Position.X, Camera.Position.Z) is { } water && water.Level + 0.3f is var lowest && Camera.Position.Y < lowest)
+        if (Map.Terrain.WaterAt(Camera.Position.X, Camera.Position.Z) is { } water && water.Level + 0.3f is var lowest && Camera.Position.Y < lowest
+            && lowest < Camera.Target.Y + 0.6f) // not onto the ledge of a waterfall
             // Over open water the camera glides along the surface instead of moving in.
             Camera.Pitch = MathF.Asin(Math.Clamp((lowest - Camera.Target.Y) / Camera.Distance, -1, 1));
-        for (int i = 0; i < 24 && Camera.Position.Y < Lowest(Camera.Position) - 0.001f; i++)
-            Camera.Distance *= 0.9f;
+        bool Below() => Camera.Position.Y < Lowest(Camera.Position) - 0.001f;
+        while (Camera.Distance > 2.2f && Below()) Camera.Distance *= 0.9f;
+        // With a cliff or a waterfall close behind, it looks down from above.
+        while (Camera.Pitch < 1.4f && Below()) Camera.Pitch += 0.04f;
     }
 
     public void Dispose()

@@ -1,39 +1,11 @@
 // Lakes and rivers. The surface bends the picture behind it, takes light away with depth, and mirrors the world.
-#ifdef VERTEX
-cbuffer Water : register(b1, space1)
-#else
-cbuffer Water : register(b1, space3)
-#endif
-{
-    row_major float4x4 View; // the camera
-    float4 Breeze;           // wind direction x and z, strength, seconds
-    float4 Screen;           // size of a pixel, 0 to 1
-    float4 Stirred[8];       // where something moves in the water: x, height, z, strength
-};
-
 struct WaterVaryings
 {
     float4 clip : SV_Position;
     float3 position : TEXCOORD0;
     float3 normal : TEXCOORD1;
-    float4 data : TEXCOORD2; // flow x and z, depth
+    float4 data : TEXCOORD2; // flow x and z, depth, how wild it is below a fall
 };
-
-/// Long waves: height, then slopes along x and z. Must match Swell in Water.cs.
-float3 Swell(float2 xz, float depth)
-{
-    static const float3 Waves[4] = { float3(0, 13, 0.4), float3(0.55, 8.5, 0.3), float3(-0.75, 5.9, 0.2), float3(1.2, 4.1, 0.1) };
-    float3 sum = 0;
-    for (int i = 0; i < 4; i++)
-    {
-        float s, c;
-        sincos(Waves[i].x, s, c);
-        float2 way = float2(Breeze.x * c - Breeze.y * s, Breeze.x * s + Breeze.y * c);
-        float k = 2 * PI / Waves[i].y, at = dot(xz, way) * k - Breeze.w * sqrt(9.8 * k);
-        sum += Waves[i].z * float3(sin(at), way * k * cos(at));
-    }
-    return sum * (0.012 + 0.10 * Breeze.z * Breeze.z) * saturate(depth / 1.6);
-}
 
 #ifdef VERTEX
 WaterVaryings WaterVertex(float3 position : TEXCOORD0, float3 normal : TEXCOORD1, float4 data : TEXCOORD2, float4 more : TEXCOORD3)
@@ -61,96 +33,6 @@ float3 LightAt(float2 uv)
     float3 y = min(pow(Behind.SampleLevel(BehindSampler, uv, 0).rgb, 2.2), 0.985);
     float3 a = 2.51 - 2.43 * y, b = 0.03 - 0.59 * y;
     return (sqrt(b * b + 0.56 * a * y) - b) / (2 * a);
-}
-
-/// Smooth noise and its slopes.
-float3 NoiseSlope(float2 x)
-{
-    float2 i = floor(x), f = x - i, u = f * f * f * (f * (f * 6 - 15) + 10), d = 30 * f * f * (f * (f - 2) + 1);
-    float a = Hash2(i), b = Hash2(i + float2(1, 0)), c = Hash2(i + float2(0, 1)), e = Hash2(i + 1);
-    float across = a - b - c + e;
-    return float3(a + (b - a) * u.x + (c - a) * u.y + across * u.x * u.y, d * (float2(b - a, c - a) + across * u.yx));
-}
-
-/// Hides detail that is smaller than a pixel. What it hides makes the surface rougher instead.
-float Visible(float2 at, float slope, inout float hidden)
-{
-    float show = 1 - smoothstep(0.25, 0.75, max(length(ddx(at)), length(ddy(at))));
-    hidden += slope * slope * (1 - show * show);
-    return show;
-}
-
-/// Small waves pushed by the wind, longer across it than along it.
-float2 WindRipples(float2 xz, float strength, inout float hidden)
-{
-    static const float Turns[6] = { 0.35, -0.5, 0.8, -0.2, 0.55, -0.9 };
-    float2 slope = 0;
-    float size = 0.45; // waves per meter
-    for (int i = 0; i < 6; i++)
-    {
-        float s, c;
-        sincos(Turns[i], s, c);
-        float2 way = float2(Breeze.x * c - Breeze.y * s, Breeze.x * s + Breeze.y * c), side = float2(-way.y, way.x);
-        float2 at = float2(dot(xz, way) * size - Breeze.w * sqrt(1.56 * size), dot(xz, side) * size * 0.55) + i * 17.3;
-        float steep = strength * (i < 2 ? 0.10 : 0.13);
-        float2 n = NoiseSlope(at).yz * steep * Visible(at, steep, hidden);
-        slope += way * n.x + side * n.y * 0.55;
-        size *= 1.85;
-    }
-    return slope;
-}
-
-/// Waves carried along by a current. Two copies take turns, so the pattern can travel without being stretched.
-float2 FlowRipples(float2 xz, float2 flow, float speed, inout float hidden, out float foam)
-{
-    float2 slope = 0, way = flow / max(speed, 0.01);
-    foam = 0;
-    float turn = Breeze.w * 0.7 + Noise2(xz * 0.35);
-    float steep = 0.05 + 0.075 * min(speed, 2.5);
-    for (int k = 0; k < 2; k++)
-    {
-        float phase = frac(turn + k * 0.5), weight = 1 - abs(phase * 2 - 1);
-        float2 p = xz - flow * (phase - 0.5) / 0.7 + k * 31.7;
-        float size = 1.2;
-        for (int i = 0; i < 4; i++)
-        {
-            float2 at = p * size + i * 9.1;
-            slope += NoiseSlope(at).yz * steep * Visible(at, steep * 0.5, hidden) * weight;
-            size *= 1.9;
-        }
-        // Foam is drawn out along the current: the average of a few places up and down the stream.
-        float streaks = 0;
-        for (int j = -2; j <= 2; j++)
-        {
-            float2 at = p + way * j * 0.13 * (0.5 + speed);
-            streaks += (Noise2(at * 2.3) * 0.5 + Noise2(at * 5.1 + 7) * 0.3 + Noise2(at * 11.7 + 3) * 0.2) / 5;
-        }
-        foam += weight * smoothstep(0.50, 0.66, streaks);
-    }
-    return slope;
-}
-
-/// Small patches of foam that drift with the current, in the same two turns as the ripples. The drift must start over:
-/// the current differs from place to place, so a pattern that is carried on forever is torn into grains.
-float Froth(float2 xz, float2 flow)
-{
-    float turn = Breeze.w * 0.5 + Noise2(xz * 0.35), sum = 0;
-    for (int k = 0; k < 2; k++)
-    {
-        float phase = frac(turn + k * 0.5);
-        sum += (1 - abs(phase * 2 - 1)) * Fbm2(xz * 3.1 - flow * (phase - 0.5) * 1.2 + k * 31.7 + Breeze.w * 0.06);
-    }
-    return sum;
-}
-
-/// Bright moving lines where waves gather the sunlight on the bed.
-float Caustics(float2 xz)
-{
-    float t = Breeze.w;
-    float a = 1 - abs(NoiseSlope(xz * 2.1 + float2(t * 0.35, t * 0.22)).x * 2 - 1);
-    float b = 1 - abs(NoiseSlope(xz.yx * 2.7 + float2(-t * 0.28, t * 0.31) + 5).x * 2 - 1);
-    float lines = a * b;
-    return lines * lines * lines * lines * 2.6;
 }
 
 /// The sky or the world in the mirror. Follows the ray through the picture until it goes behind something.
@@ -221,6 +103,18 @@ float4 WaterFragment(WaterVaryings input) : SV_Target0
         slope += FlowRipples(p.xz, flow, speed, hidden, foam) * current;
         foam *= smoothstep(1.0, 2.8, speed);
     }
+    float upright = input.normal.y / length(input.normal), fall = 1 - smoothstep(0.62, 0.90, upright), wild = input.data.w * (1 - fall), threads = 0;
+    [branch] if (fall > 0)
+    {
+        threads = Threads(p, input.normal);
+        slope *= lerp(1, 0.8 + 0.5 * threads, fall);
+    }
+    [branch] if (wild > 0)
+    {
+        // Water boils up below a fall.
+        float t = Breeze.w;
+        slope += (NoiseSlope(p.xz * 1.6 + float2(t * 0.9, -t * 0.7)).yz + NoiseSlope(p.xz * 3.4 + float2(-t * 1.3, t * 1.1) + 9).yz * 0.8) * 0.28 * wild;
+    }
     for (int i = 0; i < 8 && Stirred[i].w > 0; i++)
     {
         float2 away = p.xz - Stirred[i].xz;
@@ -289,12 +183,14 @@ float4 WaterFragment(WaterVaryings input) : SV_Target0
     // Foam: in rapids, along the shore and around things, and on the crests of a storm.
     float froth = Froth(p.xz, flow), lap = 0.05 + 0.035 * sin(Breeze.w * 1.3 + Noise2(p.xz * 0.6) * 9);
     foam = max(foam, smoothstep(lap * (1 + 2 * wind + speed), 0, shallow) * smoothstep(0.42, 0.62, froth) * (0.35 + 0.4 * min(wind + speed, 1)));
+    foam = max(foam, fall * lerp(0.12, 1, smoothstep(0.32, 0.62, threads)) * smoothstep(0.0, 0.2, here * upright));
+    foam = max(foam, smoothstep(0.30, 0.62, froth - (1 - wild) * 0.4) * smoothstep(0, 0.35, wild));
     float crest = Swell(p.xz, input.data.z * 5.1).x / max(0.012 + 0.10 * wind * wind, 0.001);
     foam = max(foam, smoothstep(0.9, 1.4, wind) * smoothstep(0.35, 0.75, crest + (froth - 0.5) * 1.6) * smoothstep(0.45, 0.65, Fbm2(p.xz * 1.7 - Breeze.xy * Breeze.w * 0.9)) * 0.8);
-    color = lerp(color, float3(0.72, 0.76, 0.77) * (skylight + (sunlight * saturate(LightDirection.y + 0.15) + lamplight) / PI), saturate(foam) * 0.85);
+    color = lerp(color, float3(0.72, 0.76, 0.77) * (lerp(skylight, dot(skylight, 1.0 / 3), 0.6 * fall) + (sunlight * saturate(LightDirection.y + 0.15) + lamplight) / PI) * lerp(1, 0.12 + 1.05 * threads, fall), saturate(foam) * lerp(0.85, 0.93, fall));
 
     // A thin film at the very edge, so the shore has no hard line.
-    color = lerp(LightAt(uv), color, smoothstep(0, 0.035, shallow));
+    color = lerp(LightAt(uv), color, smoothstep(0, 0.035 + 0.12 * fall, shallow * upright));
     if (Air.x > 0) color = lerp(color, SkyColor(float3(-v.x, max(-v.y, 0), -v.z)), 1 - exp(-pow(distance / Air.x, 1.6)));
     return Finish(color);
 }

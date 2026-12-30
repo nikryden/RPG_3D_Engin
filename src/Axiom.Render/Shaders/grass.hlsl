@@ -8,14 +8,6 @@ cbuffer Tile : register(b1, space1)
 
 StructuredBuffer<uint2> Grid : register(t0, space0); // height as a float, then bare and meadow paint nearby water and its speed in 8 bits each
 
-uint Scramble(uint v)
-{
-    v = v * 747796405u + 2891336453u;
-    v = ((v >> ((v >> 28) + 4)) ^ v) * 277803737u;
-    return (v >> 22) ^ v;
-}
-float Roll(inout uint state) { state = Scramble(state); return state / 4294967296.0; }
-
 uint2 GridAt(int2 c) { return Grid[c.y * (int)Field.z + c.x]; }
 
 Varyings Nothing()
@@ -53,7 +45,7 @@ Varyings GrassVertex(uint id : SV_VertexID, uint instance : SV_InstanceID)
     // Reeds stand along quiet shores, in shallow water. Other grass keeps dry.
     float shore = dot(w, float4(g00.y >> 16 & 255, g10.y >> 16 & 255, g01.y >> 16 & 255, g11.y >> 16 & 255)) / 255;
     float above = shore > 0 ? 1 - shore * 2.008 : 1, thicket = Fbm2(xz * 0.13 + 70);
-    bool reed = above < 0.10 && above > -0.55 && thicket > 0.52 && Roll(state) < 0.24 * smoothstep(0.52, 0.62, thicket) && g00.y >> 24 < 40;
+    bool reed = above < 0.10 && above > -0.55 && thicket > 0.52 && Roll(state) < 0.24 * smoothstep(0.52, 0.62, thicket) && g00.y >> 24 < 40 && up.y > 0.75;
     if (above < 0.05 && !reed) return Nothing();
     if (!reed && Roll(state) > smoothstep(0.25, 0.85, amount) * (1 - 0.93 * Falling.z)) return Nothing();
     meadow = total > 0 ? cover * meadow / total : 0;

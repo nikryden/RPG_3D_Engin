@@ -237,4 +237,61 @@ public class WaterTests
         Assert.Equal((0, 0), far);
         Assert.True(Waters.Loudness(map.Terrain, new(-25, -11, -13)).Lake > 0.2f);
     }
+
+    private static readonly Vector2[] SteepLine = [new(4, -152), new(-10, -138), new(-14, -124), new(-28, -114), new(-32, -100)];
+
+    private static WorldMap WithFalls()
+    {
+        var map = new WorldMap();
+        new WorldEditor(map).Reshape(WaterShaper.River(map.Terrain, SteepLine, 5, 1.2f));
+        return map;
+    }
+
+    private static List<Waterfall> FallsOf(WorldMap map) => Waterfalls.Between(map.Terrain, -80, -200, 60, 20);
+
+    [Fact]
+    public void A_river_falls_where_the_land_is_steep()
+    {
+        var map = WithFalls();
+        var falls = FallsOf(map);
+        Assert.True(falls.Max(f => f.Height) > 3, "no high fall");
+        Assert.All(falls, f => Assert.InRange(f.Height, 0.7f, 14));
+        Assert.True(falls.Select(f => MathF.Round(f.Foot.Y)).Distinct().Count() >= 3, "only one ledge");
+        // Water lands in a pool, and comes from above.
+        var high = falls.MaxBy(f => f.Height);
+        var pool = new Vector2(high.Foot.X, high.Foot.Z) + high.Way * 2;
+        Assert.True(Depth(map.Terrain, pool.X, pool.Y) > 1, "no plunge pool");
+        Assert.True(map.Terrain.WaterAt(high.Foot.X - high.Way.X * 3, high.Foot.Z - high.Way.Y * 3)!.Value.Level > high.Foot.Y + 2);
+        AssertHolds(map.Terrain, -70, -190, 40, -60);
+    }
+
+    [Fact]
+    public void Calm_land_has_no_falls()
+    {
+        var map = new WorldMap();
+        new WorldEditor(map).Reshape(WaterShaper.River(map.Terrain, [new(12, -8), new(-4, 2), new(-16, 6)], 5, 1));
+        Assert.Empty(FallsOf(map));
+        Assert.Equal(0, Waterfalls.Roar([], default));
+    }
+
+    [Fact]
+    public void Falls_sweep_things_and_people_down()
+    {
+        using var world = new GameWorld(WithFalls(), Models);
+        world.Restart(new Vector2(-12, -130));
+        var crate = world.Place(Repo.Crate, -11, -131);
+        var (player, start) = (world.Player.Position, crate.Center);
+        for (int i = 0; i < 60 * 15; i++) world.Advance(default);
+        Assert.True(crate.Center.Y < start.Y - 5, $"crate {start} to {crate.Center}");
+        Assert.True(world.Player.Position.Y < player.Y - 2.5f, $"player {player} to {world.Player.Position}");
+    }
+
+    [Fact]
+    public void Falls_roar_nearby()
+    {
+        var falls = FallsOf(WithFalls());
+        var foot = falls.MaxBy(f => f.Height).Foot;
+        Assert.True(Waterfalls.Roar(falls, foot) > 0.5f);
+        Assert.True(Waterfalls.Roar(falls, foot + new Vector3(150, 0, 0)) < 0.1f);
+    }
 }

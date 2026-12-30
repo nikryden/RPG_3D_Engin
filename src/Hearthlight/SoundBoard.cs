@@ -9,7 +9,7 @@ internal sealed class SoundBoard
     private readonly Random random = new(7);
     private readonly float[][] steps = Variations(Synth.Footstep, 6), knocks = Variations(Synth.Knock, 5), whooshes = Variations(Synth.Whoosh, 3),
         splashes = Variations(Synth.Splash, 4), wading = Variations(Synth.Wade, 5);
-    private readonly Action<float> wind, crickets, stream, lapping;
+    private readonly Action<float> wind, crickets, stream, lapping, falling;
     private Vector3 waterHeardAt = new(float.MaxValue);
     private (float Stream, float Lake) water;
 
@@ -20,6 +20,7 @@ internal sealed class SoundBoard
         wind = Mixer.PlayLoop(Synth.Wind(1));
         crickets = Mixer.PlayLoop(Synth.Crickets(2));
         stream = Mixer.PlayLoop(Synth.Stream(3));
+        falling = Mixer.PlayLoop(Synth.Waterfall(5));
         lapping = Mixer.PlayLoop(Synth.Lapping(4));
     }
 
@@ -43,13 +44,14 @@ internal sealed class SoundBoard
         }
     }
 
-    public void Update(Vector3 ear, Vector3 right, float height, Daylight light, Terrain terrain, float windy)
+    public void Update(Vector3 ear, Vector3 right, float height, Daylight light, Terrain terrain, float windy, IReadOnlyList<Waterfall> falls)
     {
         Mixer.Listen(ear, right);
         wind(Math.Clamp(0.16f + height * 0.008f, 0.1f, 0.6f));
         crickets(0.12f * light.Stars);
         if (Vector3.DistanceSquared(ear, waterHeardAt) > 1) (water, waterHeardAt) = (Waters.Loudness(terrain, ear), ear);
         stream(water.Stream * 0.55f);
+        falling(Waterfalls.Roar(falls, ear) * 0.8f);
         lapping(water.Lake * (0.12f + 0.25f * windy));
     }
 
