@@ -3,10 +3,12 @@
 A math-based 3D engine in C#, and **Hearthlight**, an original living-world RPG being built with it.
 Every shape and surface is a formula stored as text. No model or texture files are needed.
 
-![Sunset over hills made of math](docs/sunset.png)
+![A forest made of math](docs/forest.png)
+![The same land in the rain](docs/rain.png)
 
 **Status:** milestone 2 of 7. Walk over endless hills, carry a lantern through the night, throw crates around,
-and shape the world yourself from inside the game. See [PLAN.md](PLAN.md).
+and shape the world yourself from inside the game. Trees, grass, stones, sand and mud are grown from formulas,
+and react to sun, rain, storm and snow. See [PLAN.md](PLAN.md).
 
 Needs Windows, a Direct3D 12 graphics card and the .NET 11 SDK.
 

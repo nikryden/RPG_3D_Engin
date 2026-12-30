@@ -134,19 +134,29 @@ public sealed class WorldEditor(WorldMap map)
     });
 
     /// <summary>Strengthens one paint and weakens the others, keeping the sum at 255 or less.</summary>
-    private static uint Mix(uint now, int channel, int amount)
+    private static ulong Mix(ulong now, int channel, int amount)
     {
-        Span<int> parts = [(int)(now & 255), (int)(now >> 8 & 255), (int)(now >> 16 & 255), (int)(now >> 24)];
-        if (channel >= 0) parts[channel] = Math.Min(parts[channel] + amount, 255);
-        int excess = channel >= 0 ? parts[0] + parts[1] + parts[2] + parts[3] - 255 : amount;
-        for (int i = 0; i < 4 && excess > 0; i++)
+        Span<int> parts = stackalloc int[8];
+        int sum = 0;
+        for (int i = 0; i < 8; i++)
         {
-            if (i == channel) continue;
-            int cut = channel >= 0 ? Math.Min(parts[i], excess) : Math.Min(parts[i], amount);
-            parts[i] -= cut;
-            if (channel >= 0) excess -= cut;
+            parts[i] = (int)(now >> i * 8 & 255);
+            if (i == channel) parts[i] = Math.Min(parts[i] + amount, 255);
+            sum += parts[i];
         }
-        return (uint)(parts[0] | parts[1] << 8 | parts[2] << 16 | parts[3] << 24);
+        int excess = channel >= 0 ? sum - 255 : 0;
+        ulong mixed = 0;
+        for (int i = 0; i < 8; i++)
+        {
+            if (i != channel)
+            {
+                int cut = Math.Min(parts[i], channel >= 0 ? Math.Max(excess, 0) : amount);
+                parts[i] -= cut;
+                excess -= cut;
+            }
+            mixed |= (ulong)parts[i] << i * 8;
+        }
+        return mixed;
     }
 
     private void Record(Action change)

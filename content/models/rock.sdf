@@ -1,8 +1,11 @@
 model rock
-material granite kind=stone color=#85837d rough=0.92 scale=1.6
+material granite kind=rock color=#8a877f rough=0.92 scale=1.6
 
-part body granite cell=0.07
-  rough 0.14 1.3
-    smooth 0.25
-      box 1.0 0.7 0.8 at 0 0.2 0 rot 8 20 -6 round 0.12
-      box 0.7 0.5 0.7 at 0.45 0.1 0.3 rot -10 50 12 round 0.12
+part body granite cell=0.05
+  rough 0.035 5
+    rough 0.10 1.7
+      intersect
+        sphere 0.86 at 0 0.12 0 
+        box 1.42 0.98 1.12 at 0 0.12 0 rot 8 20 -6 round 0.06
+        box 1.30 1.10 1.24 at 0.05 0.12 0.02 rot 32 50 14 round 0.06
+        box 1.36 1.16 1.16 at 0 0.1 0 rot -24 75 38 round 0.06

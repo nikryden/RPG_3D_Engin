@@ -23,7 +23,7 @@ internal sealed unsafe class DrawList(GpuDevice device) : IDisposable
     private SDL_GPUTransferBuffer* transfer;
 
     public SDL_GPUBuffer* Buffer => buffer;
-    public long Triangles { get; private set; }
+    public long Triangles { get; set; }
 
     public void Begin()
     {
@@ -33,7 +33,7 @@ internal sealed unsafe class DrawList(GpuDevice device) : IDisposable
     }
 
     /// <summary>Finds what one view sees. Returns the number to pass to <see cref="Batches"/>.</summary>
-    public int AddView(Scene scene, in Matrix4x4 view, Vector3 eye, bool openNear, float smallest)
+    public int AddView(Scene scene, in Matrix4x4 view, Vector3 eye, bool openNear, float smallest, int coarser = 0)
     {
         Span<Vector4> planes = stackalloc Vector4[6];
         Views.Planes(view, openNear, planes);
@@ -45,10 +45,9 @@ internal sealed unsafe class DrawList(GpuDevice device) : IDisposable
             // Detail depends on the player's eye in every view, so shadows match what is drawn.
             float distance = MathF.Max(Vector3.Distance(center, eye) - radius, 0);
             if (radius < distance * 0.0015f) continue;
-            int level = distance < MathF.Max(12, radius * 9) ? 0 : distance < MathF.Max(35, radius * 34) ? 1 : 2;
             var visible = model.Visible;
             if (Array.TrueForAll(visible, v => v.Count == 0)) touched.Add(model);
-            visible[Math.Min(level, visible.Length - 1)].Add(world);
+            visible[model.LevelAt(distance, coarser)].Add(world);
         }
 
         viewStarts.Add(batches.Count);

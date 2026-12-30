@@ -204,9 +204,9 @@ public sealed class GameWorld : IDisposable
     {
         var solids = new List<(Mesh Mesh, Matrix4x4 Place)>();
         foreach (var item in Map.SceneryIn(x, z))
-            if (models.TryGetValue(item.Model, out var model)) solids.Add((model.Solid, item.Transform));
+            if (models.TryGetValue(item.Model, out var model) && model.Blocks) solids.Add((model.Solid, item.Transform));
         foreach (var thing in Map.Things.Values)
-            if (!thing.Loose && WorldMap.ChunkOf(thing.X, thing.Z) == (x, z) && models.TryGetValue(thing.Model, out var model))
+            if (!thing.Loose && WorldMap.ChunkOf(thing.X, thing.Z) == (x, z) && models.TryGetValue(thing.Model, out var model) && model.Blocks)
                 solids.Add((model.Solid, Map.PlaceOf(thing)));
         return Task.Run(() => Physics.PrepareGround(
             Mesh.Join([Terrain.BuildChunk(x, z, 1, skirt: false), .. solids.Select(s => s.Mesh.Transform(s.Place))])));

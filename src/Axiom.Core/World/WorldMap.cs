@@ -14,6 +14,7 @@ public sealed class WorldMap
     public string Name { get; set; } = "untitled";
     /// <summary>Hour of the day at the start.</summary>
     public float Hour { get; set; } = 17.2f;
+    public WeatherKind Weather { get; set; }
     public Vector2 Start { get; set; }
     public Terrain Terrain { get; } = new();
     public SortedDictionary<int, Thing> Things { get; } = [];

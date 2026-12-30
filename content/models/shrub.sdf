@@ -1,0 +1,10 @@
+model shrub
+# Waist high, with many thin stems.
+material bark kind=bark    color=#5a4a3a rough=0.95 scale=5
+material leaf kind=foliage color=#5c7330 rough=0.5
+
+plant bark leaf seed=5
+  trunk count=9 height=1.05 radius=0.014 wander=9
+  branches count=9 from=0.2 length=0.42 angle=44 bend=16 wander=12 thick=0.012
+  branches count=5 from=0.2 length=0.17 angle=46 bend=6 wander=14 thick=0.010
+  leaves count=9 length=0.045 width=0.028

@@ -23,11 +23,27 @@ internal sealed class Landscape(GpuDevice device, WorldMap map, ModelLibrary mod
 
     /// <summary>Fog closes in just before the world ends.</summary>
     public static float Fog => Radius * Terrain.ChunkSize * 0.62f;
+    /// <summary>Where grass grows. Null until it is first ready.</summary>
+    public GroundGrid? Grass { get; private set; }
+    private Task<GroundGrid>? grassLoading;
+    private bool grassOutdated;
+
+    /// <summary>Follows the camera, because grass is drawn around it.</summary>
+    public void UpdateGrass(Vector3 eye, bool wait = false)
+    {
+        if (grassLoading is { } task && (wait || task.IsCompleted)) (Grass, grassLoading) = (task.GetAwaiter().GetResult(), null);
+        if (grassLoading is not null || !grassOutdated && Grass is not null && Grass.Away(eye.X, eye.Z) < 12) return;
+        grassOutdated = false;
+        grassLoading = Task.Run(() => GroundGrid.Around(map.Terrain, eye.X, eye.Z));
+        if (wait) UpdateGrass(eye, wait);
+    }
+
     public int Loading => chunks.Values.Count(c => c.Loading is not null);
 
     /// <summary>Rebuilds chunks that were edited. They stay visible as they were until the new ones are ready.</summary>
     public void Refresh(HashSet<(int X, int Z)> changed)
     {
+        grassOutdated |= changed.Count > 0;
         foreach (var key in changed)
             if (chunks.TryGetValue(key, out var chunk)) (chunk.Outdated, chunk.Scenery) = (true, null);
         changed.Clear();
@@ -87,6 +103,7 @@ internal sealed class Landscape(GpuDevice device, WorldMap map, ModelLibrary mod
 
     public void Dispose()
     {
+        grassLoading?.Wait();
         foreach (var chunk in chunks.Values)
         {
             chunk.Loading?.Wait();

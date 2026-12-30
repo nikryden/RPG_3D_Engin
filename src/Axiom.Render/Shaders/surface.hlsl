@@ -5,33 +5,81 @@ cbuffer Surface : register(b1, space3)
     float4 Look; // kind, roughness, pattern scale, glow
 };
 
-Texture2DArray SunShadows : register(t0, space2);
-Texture2DArray LampShadows : register(t1, space2);
-SamplerComparisonState SunCompare : register(s0, space2);
-SamplerComparisonState LampCompare : register(s1, space2);
-
 struct Varyings
 {
     float4 clip : SV_Position;
     float3 position : TEXCOORD0;
     float3 normal : TEXCOORD1;
     float3 local : TEXCOORD2;
-    float4 paint : TEXCOORD3;
+    float4 data : TEXCOORD3;
+    float4 more : TEXCOORD4;
 };
 
-struct Material { float3 color; float roughness; float metal; float3 glow; float soft; float3 normal; };
-
-/// Tilts a normal along a bumpy noise field.
-float3 Bump(float3 n, float3 p, float strength)
+/// Tilts a normal along a height field in meters, from how it changes between neighboring pixels.
+float3 Bump(float3 n, float3 p, float height, float steepest)
 {
-    const float e = 0.08;
-    float h = ValueNoise(p);
-    float3 slope = float3(ValueNoise(p + float3(e, 0, 0)), ValueNoise(p + float3(0, e, 0)), ValueNoise(p + float3(0, 0, e))) - h;
-    slope -= n * dot(slope, n);
-    return normalize(n - slope / e * strength);
+    float3 px = ddx(p), py = ddy(p), a = cross(py, n), b = cross(n, px);
+    float size = dot(px, a);
+    float3 slope = sign(size) * (ddx(height) * a + ddy(height) * b);
+    slope /= max(abs(size), 1e-12);
+    // Where two layers meet, the height jumps. Without a limit that would look like a bright jagged line.
+    return normalize(n - slope * min(1, steepest / max(length(slope), 1e-6)));
 }
 
-Material Evaluate(float3 p, float3 local, float3 n, float3 v, float distance, float4 paint)
+/// Mixes the layers of the ground. Strengths come from steepness and hand-made paint.
+void MixGround(inout Material m, inout float height, out float water, float3 p, float3 n, float distance, float4 paint, float mud)
+{
+    float2 xz = p.xz;
+    float3 natural = NaturalGround(1 - n.y, xz);
+    float total = dot(paint, 1) + mud, cover = total > 0 ? PaintCover(total, xz) : 0;
+    float grass = natural.x * (1 - cover), earth = natural.y * (1 - cover), rock = natural.z * (1 - cover), sand = 0;
+    if (cover > 0)
+    {
+        float share = cover / total;
+        grass += paint.w * share; earth += paint.x * share; rock += paint.y * share; sand = paint.z * share; mud *= share;
+    }
+    else mud = 0;
+
+    // Below the blades it is dark. Where they end, the ground takes over their color.
+    float blades = 1 - smoothstep(16, 52, distance);
+    float detail = exp(-distance / 22), thatch = Fbm2(xz * 13);
+    Layer layers[5];
+    layers[0].color = GrassTint(xz) * lerp(1.12 * (0.55 + 0.45 * Fbm2(xz * 1.7) + 0.45 * Fbm2(xz * 0.17 + 33)), 0.72 * (0.5 + thatch), blades);
+    layers[0].color = lerp(layers[0].color, float3(0.10, 0.075, 0.04), smoothstep(0.55, 0.75, thatch) * 0.5 * blades);
+    layers[0].color = lerp(layers[0].color, dot(layers[0].color, float3(0.3, 0.55, 0.15)) * float3(1.15, 1.1, 0.7), 0.35 * (1 - blades));
+    layers[0].height = 0.035 * thatch + 0.02;
+    layers[0].roughness = 0.95;
+    layers[1] = layers[2] = layers[3] = layers[4] = layers[0];
+    [branch] if (earth > 0.01) layers[1] = Earthy(xz, detail);
+    [branch] if (rock > 0.01)
+    {
+        // Loose stones and dirt gather on flat rock.
+        layers[2] = Rocky(p, float3(0.20, 0.19, 0.172), detail);
+        Layer loose = Earthy(xz + 50, detail);
+        float gather = smoothstep(0.80, 0.97, n.y) * smoothstep(0.42, 0.62, Fbm2(xz * 0.8 + 20));
+        layers[2].color = lerp(layers[2].color, loose.color * 1.2, gather);
+        layers[2].height = lerp(layers[2].height, loose.height, gather);
+    }
+    [branch] if (sand > 0.01) layers[3] = Sandy(xz, detail);
+    [branch] if (mud > 0.01) layers[4] = Muddy(xz);
+
+    float weights[5] = { grass, earth, rock, sand, mud };
+    float top = 0;
+    for (int i = 0; i < 5; i++) if (weights[i] > 0.01) top = max(top, weights[i] + layers[i].height * 5);
+    float sum = 0;
+    m.color = 0; m.roughness = 0;
+    for (int k = 0; k < 5; k++)
+    {
+        float w = weights[k] > 0.01 ? max(weights[k] + layers[k].height * 5 - top + 0.22, 0) : 0;
+        m.color += layers[k].color * w; height += layers[k].height * w; m.roughness += layers[k].roughness * w;
+        sum += w;
+    }
+    m.color /= sum; height /= sum; m.roughness /= sum;
+    m.open = lerp(1, 0.78, grass * blades);
+    water = Puddle(xz, n.y, Weather.x * (1 - 0.65 * grass) * (1 - 0.8 * sand), mud);
+}
+
+Material Evaluate(float3 p, float3 local, float3 n, float3 v, float distance, float4 data, float4 more)
 {
     Material m;
     m.color = BaseColor.rgb;
@@ -40,6 +88,9 @@ Material Evaluate(float3 p, float3 local, float3 n, float3 v, float distance, fl
     m.glow = 0;
     m.soft = 0;
     m.normal = n;
+    m.through = 0;
+    m.open = 1;
+    float height = 0, water = 0, thirst = 0.45; // thirst: how much darker it gets when wet
     float3 q = local * Look.z;
     int kind = (int)Look.x;
     if (kind == 1) // metal: uneven polish with darker patches
@@ -58,7 +109,9 @@ Material Evaluate(float3 p, float3 local, float3 n, float3 v, float distance, fl
     }
     else if (kind == 3) // stone: large blotches and fine grain
     {
-        m.color *= lerp(0.6, 1.2, Fbm(q)) * lerp(0.85, 1.1, ValueNoise(q * 24));
+        float grain = Fbm(q * 9);
+        m.color *= lerp(0.55, 1.2, Fbm(q)) * lerp(0.75, 1.2, grain);
+        height = grain * 0.006;
         m.roughness = saturate(m.roughness + (ValueNoise(q * 11) - 0.5) * 0.2);
     }
     else if (kind == 4) // lit glass: brightest where we look past it at the lamp
@@ -70,39 +123,17 @@ Material Evaluate(float3 p, float3 local, float3 n, float3 v, float distance, fl
         m.glow = lerp(m.color, float3(1, 0.86, 0.6), core * 0.7) * Look.w * streaks * (0.35 + 1.6 * core);
         m.color *= 0.25;
     }
-    else if (kind == 5) // ground: grass, dry patches, earth on slopes and bare rock where it is steep
+    else if (kind == 5)
     {
-        float large = Fbm(float3(p.x, 0, p.z) * 0.045), small = Fbm(float3(p.x, 0, p.z) * 0.9);
-        float near = exp(-distance / 28);
-        float blades = lerp(0.5, ValueNoise(p * float3(26, 4, 26)), near);
-        float3 grass = lerp(float3(0.075, 0.125, 0.030), float3(0.190, 0.185, 0.050), smoothstep(0.38, 0.68, large + (small - 0.5) * 0.3));
-        grass *= 0.62 + 0.45 * small + 0.5 * (blades - 0.5);
-        float3 earth = float3(0.17, 0.115, 0.07) * (0.7 + 0.6 * small);
-        float3 rock = float3(0.24, 0.23, 0.215) * (0.55 + 0.8 * Fbm(p * 0.55));
-        float steep = 1 - n.y + (small - 0.5) * 0.10;
-        m.color = lerp(grass, earth, smoothstep(0.12, 0.19, steep));
-        m.color = lerp(m.color, rock, smoothstep(0.20, 0.29, steep));
-        // Paint made by hand goes on top. The noise gives it ragged edges instead of soft ones.
-        float total = dot(paint, 1);
-        if (total > 0)
-        {
-            float3 sand = float3(0.42, 0.33, 0.19) * (0.78 + 0.35 * small + 0.12 * (blades - 0.5));
-            float flower = step(0.80, ValueNoise(p * float3(9, 0, 9))) * near;
-            float3 petals = lerp(float3(0.75, 0.62, 0.12), float3(0.55, 0.30, 0.62), step(0.5, ValueNoise(p * float3(1.3, 0, 1.3))));
-            float3 meadow = lerp(float3(0.085, 0.175, 0.035) * (0.62 + 0.45 * small + 0.5 * (blades - 0.5)), petals, flower * 0.8);
-            float3 path = earth * (0.85 + 0.3 * blades);
-            float3 painted = (paint.x * path + paint.y * rock + paint.z * sand + paint.w * meadow) / total;
-            m.color = lerp(m.color, painted, smoothstep(0.25, 0.60, total + (small - 0.5) * 0.45));
-        }
-        m.roughness = 0.95;
-        m.normal = Bump(n, p * 7, 0.10 * near);
+        MixGround(m, height, water, p, n, distance, data, more.x);
+        thirst = 0.5;
     }
     else if (kind == 6) // leaves: clumps of lighter and darker green that let light through
     {
         float clump = Fbm(q * 2.2);
         m.color *= lerp(0.40, 1.5, clump) * lerp(0.7, 1.3, ValueNoise(q * 11));
         m.soft = 0.55;
-        m.normal = Bump(n, q * 4, 0.28 * exp(-distance / 60));
+        height = clump * 0.05;
     }
     else if (kind == 7) // cloth: a fine weave with soft folds
     {
@@ -110,61 +141,85 @@ Material Evaluate(float3 p, float3 local, float3 n, float3 v, float distance, fl
         m.color *= lerp(0.75, 1.15, Fbm(q * 0.25)) * (0.8 + 0.4 * weave);
         m.soft = 0.2;
     }
-    return m;
-}
-
-// Standard GGX reflection plus diffuse, for one light.
-float3 Shade(Material m, float3 v, float3 l, float3 light)
-{
-    float raw = dot(m.normal, l);
-    float3 wrapped = m.soft * m.color / PI * light * saturate(raw * 0.5 + 0.5) * 0.6;
-    float nl = saturate(raw);
-    if (nl <= 0) return wrapped;
-    float3 h = normalize(v + l);
-    float nv = saturate(dot(m.normal, v)) + 1e-4, nh = saturate(dot(m.normal, h)), vh = saturate(dot(v, h));
-    float a = max(m.roughness * m.roughness, 0.004), a2 = a * a;
-    float base = nh * nh * (a2 - 1) + 1;
-    float d = a2 / (PI * base * base);
-    float g = 0.5 / (nl * sqrt(nv * nv * (1 - a2) + a2) + nv * sqrt(nl * nl * (1 - a2) + a2));
-    float3 f0 = lerp(0.04, m.color, m.metal);
-    float3 f = f0 + (1 - f0) * pow(1 - vh, 5);
-    float3 diffuse = (1 - f) * (1 - m.metal) * (1 - m.soft) * m.color / PI;
-    return (diffuse + d * g * f) * light * nl + wrapped;
-}
-
-float3 ToMap(float4 clip) { return float3(clip.xy / clip.w * float2(0.5, -0.5) + 0.5, clip.z / clip.w); }
-
-/// How much of the sun or moon reaches a point: 0 in shadow, 1 in the open.
-float SunLight(float3 p, float3 n)
-{
-    for (int i = 0; i < 3; i++)
+    else if (kind == 8) // bark: deep cracks along the trunk, or dark dashes across it when it is pale
     {
-        float texel = ShadowTexel[i];
-        float3 at = ToMap(mul(float4(p + n * texel * 1.6, 1), SunMaps[i]));
-        float edge = max(abs(at.x - 0.5), abs(at.y - 0.5));
-        if (edge > 0.49) continue;
-        float sum = 0;
-        for (int y = -1; y <= 1; y++)
-            for (int x = -1; x <= 1; x++)
-                sum += SunShadows.SampleCmpLevelZero(SunCompare, float3(at.xy + float2(x, y) / 2048, i), at.z);
-        sum /= 9;
-        return i == 2 ? lerp(sum, 1, smoothstep(0.42, 0.49, edge)) : sum;
+        float pale = smoothstep(0.35, 0.5, dot(BaseColor.rgb, 1.0 / 3));
+        float2 around = normalize(local.xz + 1e-4) * 0.35;
+        float3 b = float3(around.x + local.x * 0.4, local.y, around.y + local.z * 0.4) * Look.z;
+        float ridge = abs(Fbm(b * float3(7, 1.3, 7)) - 0.5) * 2, fine = Fbm(b * float3(22, 6, 22));
+        float crack = smoothstep(0.02, 0.32, ridge);
+        float3 rough = m.color * lerp(0.35, 1.1, crack) * (0.65 + 0.7 * fine);
+        float dash = smoothstep(0.64, 0.72, ValueNoise(b * float3(2.6, 17, 2.6))) + smoothstep(0.66, 0.74, Fbm(b * float3(2, 1.6, 2) + 3)) * smoothstep(3, 0, local.y);
+        float3 smoothBark = m.color * lerp(0.82, 1.05, fine) * lerp(1, 0.13, saturate(dash));
+        m.color = lerp(rough, smoothBark, pale);
+        // Moss climbs up the shaded side of the foot.
+        float moss = smoothstep(0.45, 0.75, Fbm(p * 2.6) + n.z * -0.18 + 0.25 - local.y * 0.28) * (1 - pale * 0.6);
+        m.color = lerp(m.color, float3(0.075, 0.105, 0.022) * (0.6 + fine), moss * 0.85);
+        height = (crack * 0.018 + fine * 0.004) * (1 - pale * 0.85);
+        m.open = 1 - data.x * 0.85;
+        thirst = 0.55;
     }
-    return 1;
-}
+    else if (kind == 9) // leaves and needles that grew: lit from both sides
+    {
+        float hue = data.w;
+        m.color *= lerp(0.62, 1.38, frac(hue * 7.3)) * lerp(float3(0.92, 1.02, 0.95), float3(1.18, 1.0, 0.80), hue);
+        m.color *= 1 - 0.28 * smoothstep(0.12, 0, abs(more.y - 0.5)) * exp(-distance / 5); // the middle vein
+        m.color *= lerp(0.8, 1.12, more.x);
+        m.open = 1 - data.x * 0.92;
+        m.soft = 0.35;
+        m.through = m.color * float3(1.35, 1.25, 0.55) * (0.35 + 0.65 * m.open);
+        thirst = 0.25;
+    }
+    else if (kind == 10) // natural stone with cracks, lichen, and moss on top
+    {
+        Layer l = Rocky(p + 31, m.color, exp(-distance / 22));
+        m.color = l.color;
+        m.roughness = l.roughness;
+        height = l.height;
+        float moss = smoothstep(0.50, 0.66, Fbm(p * 1.9 + 12) * 0.75 + n.y * 0.30 - 0.03);
+        float tufts = lerp(0.5, Fbm(p * 26), exp(-distance / 12));
+        m.color = lerp(m.color, lerp(float3(0.045, 0.070, 0.012), float3(0.13, 0.16, 0.035), tufts), moss);
+        height += moss * tufts * 0.03;
+        m.open = lerp(0.65, 1, saturate(n.y * 0.5 + 0.75));
+    }
+    else if (kind == 11) // grass blades: color and height come from the vertex shader
+    {
+        float t = more.x;
+        m.color = data.rgb;
+        m.roughness = 0.55;
+        m.open = max(lerp(0.42, 1, smoothstep(0, 0.7, t)), Weather.y);
+        m.soft = 0.4;
+        m.through = data.rgb * float3(1.25, 1.2, 0.55) * m.open;
+        thirst = 0.1;
+    }
 
-float LampLight(float3 p, float3 n)
-{
-    float3 d = p - LampPosition.xyz, a = abs(d);
-    // The side of a cube around the lamp that this point is seen through.
-    int face = a.x > a.y && a.x > a.z ? (d.x > 0 ? 0 : 1) : a.y > a.z ? (d.y > 0 ? 2 : 3) : (d.z > 0 ? 4 : 5);
-    float range = max(a.x, max(a.y, a.z));
-    float3 at = ToMap(mul(float4(p + n * (0.002 + range * 0.008), 1), LampMaps[face]));
-    float sum = 0;
-    for (int y = -1; y <= 1; y++)
-        for (int x = -1; x <= 1; x++)
-            sum += LampShadows.SampleCmpLevelZero(LampCompare, float3(at.xy + float2(x, y) * 1.3 / 1024, face), at.z);
-    return sum / 9;
+    // Rain darkens and polishes, puddles are mirrors, and snow lies on everything that faces up.
+    float wet = Weather.x * (kind == 4 ? 0 : 1);
+    if (wet > 0)
+    {
+        m.color *= 1 - thirst * wet;
+        m.roughness = lerp(m.roughness, m.roughness * (kind == 5 ? 0.62 : 0.45), wet);
+    }
+    float detail = exp(-distance / 30);
+    if (water > 0)
+    {
+        height *= 1 - water;
+        if (Weather.w > 0) height += Rings(p.xz, Air.y) * 0.0012 * Weather.w * water;
+        m.color = lerp(m.color, m.color * 0.35, water);
+        m.roughness = lerp(m.roughness, 0.03, water);
+        m.metal = 0;
+    }
+    if (Weather.y > 0 && kind != 4 && kind != 11)
+    {
+        float uneven = Fbm(p * 1.4) * 0.5 + Fbm(p * 7) * 0.2;
+        float lying = smoothstep(0.62, 0.40, uneven + 0.72 - Weather.y * 0.62 - (n.y - 0.45) * 0.75) * saturate(n.y * 3) * (kind == 9 ? m.open : 1);
+        m.color = lerp(m.color, float3(0.78, 0.82, 0.88), lying);
+        m.roughness = lerp(m.roughness, 0.75, lying);
+        m.through *= 1 - lying;
+        height = lerp(height, uneven * 0.03, lying);
+    }
+    m.normal = Bump(n, p, height * detail, lerp(lerp(0.9, 0.4, Weather.x), 0.12, water));
+    return m;
 }
 
 float4 SurfaceFragment(Varyings input) : SV_Target0
@@ -173,10 +228,11 @@ float4 SurfaceFragment(Varyings input) : SV_Target0
     float3 toCamera = CameraPosition.xyz - p;
     float distance = length(toCamera);
     float3 v = toCamera / distance;
-    Material m = Evaluate(p, input.local, n, v, distance, input.paint);
+    Material m = Evaluate(p, input.local, n, v, distance, input.data, input.more);
 
     float3 color = m.glow;
-    color += Shade(m, v, LightDirection.xyz, LightColor.rgb * SunLight(p, n));
+    // Leaves deep in a crown get less sun than the shadow map can show.
+    color += Shade(m, v, LightDirection.xyz, LightColor.rgb * SunLight(p, n) * lerp(1, m.open, 0.6));
 
     float3 toLamp = LampPosition.xyz - p;
     float lamp2 = dot(toLamp, toLamp);
@@ -187,9 +243,12 @@ float4 SurfaceFragment(Varyings input) : SV_Target0
     }
 
     float3 f0 = lerp(0.04, m.color, m.metal);
-    float rim = pow(1 - saturate(dot(m.normal, v)), 5) * (1 - m.roughness);
-    color += Ambient(m.normal) * m.color * (1 - m.metal);
-    color += Ambient(lerp(reflect(-v, m.normal), m.normal, m.roughness * m.roughness)) * (f0 + (1 - f0) * rim) * (1 - m.soft);
+    float rim = pow(1 - saturate(dot(m.normal, v)), 5) * (1 - m.roughness) * (1 - m.soft);
+    color += Ambient(m.normal) * (m.color * (1 - m.metal) + m.through * 0.25) * m.open;
+    // Smooth surfaces mirror the sky itself, rough ones only its average.
+    float3 mirrored = reflect(-v, m.normal);
+    float3 sky = lerp(SkyColor(float3(mirrored.x, max(mirrored.y, 0), mirrored.z)), Ambient(lerp(mirrored, m.normal, m.roughness * m.roughness)), smoothstep(0.05, 0.45, m.roughness));
+    color += sky * (f0 + (1 - f0) * rim) * (1 - m.soft) * m.open;
 
     if (Air.x > 0)
     {

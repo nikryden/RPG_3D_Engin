@@ -61,15 +61,15 @@ public class EditorTests
         {
             for (int i = 0; i < times; i++) editor.Stroke(brush, new(10, 10), 5, 1, 1 / 60f, paint: paint);
         }
-        uint Now() => editor.Map.Terrain.Edits.PaintAt(10, 10);
+        ulong Now() => editor.Map.Terrain.Edits.PaintAt(10, 10);
         Apply(Brush.Paint, Paint.Sand, 60);
-        Assert.Equal(255u << 16, Now());
+        Assert.Equal(255ul << 16, Now());
         Apply(Brush.Paint, Paint.Earth, 5);
-        uint mix = Now();
-        Assert.InRange((mix & 255) + (mix >> 8 & 255) + (mix >> 16 & 255) + (mix >> 24), 250u, 255u);
+        ulong mix = Now();
+        Assert.InRange((mix & 255) + (mix >> 8 & 255) + (mix >> 16 & 255) + (mix >> 24), 250ul, 255ul);
         Assert.True((mix & 255) > 0);
         Apply(Brush.Unpaint, default, 60);
-        Assert.Equal(0u, Now());
+        Assert.Equal(0ul, Now());
     }
 
     [Fact]

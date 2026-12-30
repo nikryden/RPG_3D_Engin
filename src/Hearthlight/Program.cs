@@ -12,6 +12,7 @@ using Axiom.Sim;
 // F1 opens the world editor, and F1 again plays from there.
 //
 //   --world <name>      a file in content/worlds, without .world. A new name starts an empty world
+//   --weather <kind>    sunny, cloudy, rain, storm, snow
 //   --time <hour>       start at this hour, 0 to 24
 //   --at <x> --z <z>    start at this place
 //   --shot <file.png>   save a picture without opening a window. Also: --yaw --pitch --zoom --width --height
@@ -23,6 +24,7 @@ float Value(string name, float fallback) =>
 
 string worldFile = Content.Find($"worlds/{Text("--world") ?? "home"}.world");
 var map = File.Exists(worldFile) ? WorldFile.Load(worldFile) : new WorldMap { Name = Text("--world")! };
+if (Text("--weather") is { } sky) map.Weather = Enum.Parse<WeatherKind>(sky, ignoreCase: true);
 map.Start = new(Value("--at", map.Start.X), Value("--z", map.Start.Y));
 
 using var device = new GpuDevice();

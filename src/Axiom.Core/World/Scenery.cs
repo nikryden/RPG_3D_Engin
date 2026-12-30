@@ -2,7 +2,7 @@ using System.Numerics;
 
 namespace Axiom.Core.World;
 
-public enum SceneryKind { Pine, Birch, Rock }
+public enum SceneryKind { Pine, Birch, Oak, Shrub, Rock, Boulder, Stones }
 
 /// <summary>A tree or rock that grows by itself. Turn is in degrees. Its cell identifies it.</summary>
 public readonly record struct SceneryItem(SceneryKind Kind, (int X, int Z) Cell, Vector3 Position, float Turn, float Scale)
@@ -37,12 +37,19 @@ public static class Scenery
                 // Decided by the natural ground, so sculpting never makes trees come and go.
                 float steep = 1 - terrain.NaturalNormal(x, z).Y;
                 SceneryKind? kind =
-                    steep < 0.16f && Roll(2) < 0.05f + forest * 1.5f ? forest + Roll(3) * 0.3f < 0.22f ? SceneryKind.Birch : SceneryKind.Pine
-                    : Roll(4) < 0.035f + steep * 0.35f ? SceneryKind.Rock
+                    steep < 0.16f && Roll(2) < 0.05f + forest * 1.5f
+                        ? forest + Roll(3) * 0.3f < 0.17f ? SceneryKind.Oak : forest + Roll(3) * 0.3f < 0.31f ? SceneryKind.Birch : SceneryKind.Pine
+                    : Roll(4) < 0.035f + steep * 0.35f ? Roll(7) < 0.14f ? SceneryKind.Boulder : Roll(7) < 0.62f ? SceneryKind.Rock : SceneryKind.Stones
+                    : steep < 0.2f && Roll(8) < 0.05f + 0.10f * MathF.Max(1 - MathF.Abs(forest) * 6, 0) ? SceneryKind.Shrub
                     : null;
                 if (kind is not { } k) continue;
 
-                float scale = k == SceneryKind.Rock ? 0.4f + 1.5f * Roll(5) * Roll(5) : 0.75f + 0.6f * Roll(5);
+                float scale = k switch
+                {
+                    SceneryKind.Rock => 0.4f + 1.1f * Roll(5) * Roll(5),
+                    SceneryKind.Boulder => 0.7f + 0.8f * Roll(5) * Roll(5),
+                    _ => 0.75f + 0.55f * Roll(5),
+                };
                 var ground = new Vector3(x, terrain.Height(x, z) - 0.05f * scale, z);
                 items.Add(new(k, (cellX, cellZ), ground, Roll(6) * 360, scale));
             }

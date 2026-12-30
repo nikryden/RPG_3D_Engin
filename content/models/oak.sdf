@@ -1,0 +1,11 @@
+model oak
+# A broad old tree of about 8 m.
+material bark kind=bark    color=#6b5c4c rough=0.95 scale=2.2
+material leaf kind=foliage color=#4f6b26 rough=0.5
+
+plant bark leaf seed=8
+  trunk height=6.4 radius=0.30 wander=6
+  branches count=13 from=0.30 to=1 length=4.2 shape=dome angle=58 bend=22 wander=11 thick=0.030
+  branches count=12 from=0.18 length=1.7 angle=50 bend=14 wander=13 thick=0.018
+  branches count=11 from=0.12 length=0.66 angle=52 bend=4 wander=14 thick=0.010
+  leaves count=20 length=0.12 width=0.075

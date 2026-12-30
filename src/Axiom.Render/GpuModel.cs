@@ -21,6 +21,8 @@ public sealed unsafe class GpuModel : IDisposable
     internal List<Matrix4x4>[] Visible { get; }
     internal Vector3 Center { get; }
     internal float Radius { get; }
+    /// <summary>The distance in meters from which each coarser level is used.</summary>
+    private readonly float[] reach;
     public Bounds Bounds { get; }
     public PointLight? Light { get; }
     /// <summary>At the finest level.</summary>
@@ -48,9 +50,19 @@ public sealed unsafe class GpuModel : IDisposable
         Light = model.Light;
         Bounds = model.Bounds;
         (Center, Radius) = (Bounds.Center, Bounds.Size.Length() / 2);
+        reach = model.IsPlant
+            ? [MathF.Max(6, Radius * 1.5f), MathF.Max(17, Radius * 5), MathF.Max(40, Radius * 15)]
+            : [MathF.Max(12, Radius * 9), MathF.Max(35, Radius * 34)];
         TriangleCount = model.Levels[0].Sum(p => p.Mesh.TriangleCount);
         Vertices = device.Upload<Vertex>([.. vertices], SDL_GPUBufferUsageFlags.SDL_GPU_BUFFERUSAGE_VERTEX);
         Indices = device.Upload<uint>([.. indices], SDL_GPUBufferUsageFlags.SDL_GPU_BUFFERUSAGE_INDEX);
+    }
+
+    internal int LevelAt(float distance, int coarser)
+    {
+        int level = 0;
+        while (level < reach.Length && distance >= reach[level]) level++;
+        return Math.Min(level + coarser, Levels.Count - 1);
     }
 
     public void Dispose()

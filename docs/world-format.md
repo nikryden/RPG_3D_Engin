@@ -16,12 +16,13 @@ The editor (F1 in the game) writes it. You can also edit it by hand or let an AI
 |---|---|
 | `world NAME` | Name of the world |
 | `hour H` | Hour of the day at the start, 0 to 24 |
+| `weather KIND` | sunny, cloudy, rain, storm or snow. Sunny when left out |
 | `start X Z` | Where the player starts, in meters |
 | `thing MODEL at X ABOVE Z turn DEGREES scale S loose/fixed` | A model from `content/models`. `ABOVE` is the height of its origin over the ground, so it follows the ground. Loose things can be pushed and carried |
 | `cleared X Z` | The tree or rock that grows by itself in this 8 m cell is removed |
 | `ground X Z` | Starts the changes to one 64 m chunk |
 | `h ROW COLUMN values...` | Millimeters added to the height formula, one value per meter |
-| `p ROW COLUMN values...` | Paint in hex, two digits each for meadow, sand, rock, earth: `ff` is earth, `ff0000` is sand |
+| `p ROW COLUMN values...` | Paint in hex, two digits each for mud, meadow, sand, rock, earth: `ff` is earth, `ff0000` is sand, `ff00000000` is mud |
 
 Run another world with `Hearthlight.exe --world NAME`. A new name starts an empty one.
 

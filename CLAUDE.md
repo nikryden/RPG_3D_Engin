@@ -7,10 +7,10 @@ The game is original: no names, characters, maps, text, art or music from other 
 - Build: `dotnet build -c Release`   Test: `dotnet test -c Release`
 - Tool: `src/Axiom.Tool/bin/Release/net11.0/axiom.exe check|render <file.sdf> [--out f.png --size 512 --views 4 --yaw --pitch]`
 - Game: `src/Hearthlight/bin/Release/net11.0/Hearthlight.exe`; options are listed at the top of its Program.cs
-- See a change without a window: `Hearthlight.exe --shot out/a.png --time 18 --yaw 75 --play walk|carry|throw|edit --seconds 3`
+- See a change without a window: `Hearthlight.exe --shot out/a.png --time 18 --yaw 75 --play walk|carry|throw|edit|ground --weather rain --seconds 3`
 
 ## Map
-- `src/Axiom.Core` shapes (`Sdf/`), mesher (`Meshing/`), PNG, camera, terrain, daylight, world files and undo (`World/`). No GPU code here.
+- `src/Axiom.Core` shapes and plant recipes (`Sdf/`), mesher and plant growing (`Meshing/`), PNG, camera, terrain, daylight, weather, world files and undo (`World/`). No GPU code here.
 - `src/Axiom.Render` everything SDL3 and HLSL. SDL types must not leak out of it.
 - `src/Axiom.Sim` Jolt physics, walking, carrying, `GameWorld`. No graphics or sound; Jolt types stay inside.
 - `src/Axiom.Audio` sounds from formulas (`Synth`), `Mixer`, `Speaker`.
@@ -19,7 +19,8 @@ The game is original: no names, characters, maps, text, art or music from other 
 
 ## Conventions
 - Meters, Y up, right-handed. Triangles counter-clockwise from outside. Colors linear inside, sRGB in files.
-- Structs and HLSL blocks must match: `FrameUniforms` common.hlsl, `ViewUniforms` vertex.hlsl, `SurfaceUniforms` surface.hlsl.
+- Structs and HLSL blocks must match: `FrameUniforms` common.hlsl, `ViewUniforms` vertex.hlsl, `SurfaceUniforms` surface.hlsl, `TileUniforms` grass.hlsl.
+- `MaterialKind` numbers are used in surface.hlsl. `Vertex.Data` means paint on ground, and shade and sway on plants.
 - Every change to a `WorldMap` goes through `WorldEditor`, or undo breaks. A `GroundTile` in use is never modified.
 - The simulation runs in fixed 1/60 s steps and must stay repeatable. Game rules go in Axiom.Sim, with a test.
 - Create nothing from Jolt before `Foundation.Init` (see `Physics`).

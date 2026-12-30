@@ -3,6 +3,9 @@ cbuffer View : register(b0, space1)
 {
     row_major float4x4 ViewProjection;
     float4 RayRight, RayUp, RayForward; // for the sky
+    float4 Eye;                         // the player's camera; w is seconds
+    float4 Wind;                        // direction x and z, strength
+    float4 Falling;                     // rain, snowfall, snow on the ground
     uint FirstInstance;
 };
 
@@ -15,17 +18,47 @@ struct Varyings
     float3 position : TEXCOORD0; // in the world
     float3 normal : TEXCOORD1;
     float3 local : TEXCOORD2;    // in the model, so patterns move along with it
-    float4 paint : TEXCOORD3;    // on the ground: earth, rock, sand, meadow
+    float4 data : TEXCOORD3;     // ground: earth, rock, sand, meadow. Plants: shade, sway, phase, tint. Grass: color, height
+    float4 more : TEXCOORD4;     // ground: mud. Plants and grass: along, across, swing, flutter
 };
 
-Varyings SurfaceVertex(float3 position : TEXCOORD0, float3 normal : TEXCOORD1, float4 paint : TEXCOORD2, uint instance : SV_InstanceID)
+/// How hard the wind blows at a place right now: gusts travel over the land.
+float Gust(float2 xz)
+{
+    float2 travel = xz - Wind.xy * Eye.w * 7;
+    return Wind.z * (0.35 + 1.0 * Noise2(travel * 0.055) * Noise2(travel * 0.19 + 5) * 2);
+}
+
+/// Bends a plant: the whole tree sways slowly, its branches swing faster, and leaves flutter.
+float3 Blow(float3 p, float3 foot, float4 data, float4 more, float scale)
+{
+    float time = Eye.w, gust = Gust(foot.xz), own = Hash(floor(foot * 3)) * 6.28;
+    float sway = data.y * (0.30 + 0.22 * sin(time * 1.1 + own)) * gust * 0.55;
+    float swing = more.z * (0.45 + 0.75 * sin(time * (1.9 + data.z * 1.4) + data.z * 40 + own)) * gust * 0.55;
+    float3 move = float3(Wind.x, 0, Wind.y) * (sway + swing);
+    move.y -= (sway * 0.12 + more.z * 0.30 * sin(time * 2.3 + data.z * 50) * gust * 0.5);
+    move += float3(sin(time * 7 + data.w * 90), sin(time * 9 + data.w * 70), cos(time * 8 + data.w * 50)) * more.w * min(gust, 1.2) * 0.012;
+    return p + move * scale;
+}
+
+Varyings SurfaceVertex(float3 position : TEXCOORD0, float3 normal : TEXCOORD1, float4 data : TEXCOORD2, float4 more : TEXCOORD3, uint instance : SV_InstanceID)
 {
     float4x4 world = Placements[FirstInstance + instance].world;
     Varyings o;
     o.position = mul(float4(position, 1), world).xyz;
     o.normal = mul(normal, (float3x3)world);
     o.local = position;
-    o.paint = paint;
+    o.data = data;
+    o.more = more;
+    o.clip = mul(float4(o.position, 1), ViewProjection);
+    return o;
+}
+
+Varyings PlantVertex(float3 position : TEXCOORD0, float3 normal : TEXCOORD1, float4 data : TEXCOORD2, float4 more : TEXCOORD3, uint instance : SV_InstanceID)
+{
+    Varyings o = SurfaceVertex(position, normal, data, more, instance);
+    float4x4 world = Placements[FirstInstance + instance].world;
+    o.position = Blow(o.position, world[3].xyz, data, more, length(world[0].xyz));
     o.clip = mul(float4(o.position, 1), ViewProjection);
     return o;
 }
@@ -33,6 +66,11 @@ Varyings SurfaceVertex(float3 position : TEXCOORD0, float3 normal : TEXCOORD1, f
 float4 ShadowVertex(float3 position : TEXCOORD0, float3 normal : TEXCOORD1, uint instance : SV_InstanceID) : SV_Position
 {
     return mul(mul(float4(position, 1), Placements[FirstInstance + instance].world), ViewProjection);
+}
+
+float4 PlantShadowVertex(float3 position : TEXCOORD0, float3 normal : TEXCOORD1, float4 data : TEXCOORD2, float4 more : TEXCOORD3, uint instance : SV_InstanceID) : SV_Position
+{
+    return PlantVertex(position, normal, data, more, instance).clip;
 }
 
 struct SkyVaryings { float4 clip : SV_Position; float3 ray : TEXCOORD0; };

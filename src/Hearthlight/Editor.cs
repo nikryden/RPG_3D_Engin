@@ -25,9 +25,9 @@ internal sealed class Editor(Game game, string path)
     /// <summary>A tree or rock that grows by itself. It becomes a placed thing when it is changed.</summary>
     public SceneryItem? SelectedScenery { get; private set; }
     public string Message { get; set; } = "";
-    /// <summary>The start hour is not part of undo, but it does need saving.</summary>
-    public bool HourChanged { get; set; }
-    public bool Unsaved => changes.Unsaved || HourChanged;
+    /// <summary>The start hour and weather are not part of undo, but they do need saving.</summary>
+    public bool StartChanged { get; set; }
+    public bool Unsaved => changes.Unsaved || StartChanged;
     /// <summary>The place under the mouse, if any.</summary>
     public Vector3? Hover { get; private set; }
     public bool IsBrush => Tool >= Tool.Raise;
@@ -70,7 +70,7 @@ internal sealed class Editor(Game game, string path)
             if (hit is null) return;
             var bounds = game.Models.Baked[Model].Bounds;
             // Models that are centered on their origin, such as a crate, have to be lifted onto the ground.
-            bool loose = game.Models.Baked[Model].Mass <= 45;
+            bool loose = game.Models.Baked[Model] is { IsPlant: false, Mass: <= 45 };
             float lift = hit.Value.Y - game.Map.Terrain.Height(hit.Value.X, hit.Value.Z) + (loose ? 0.01f - bounds.Min.Y : 0);
             Select(changes.Add(new(Model, hit.Value.X, hit.Value.Z, lift, MathF.Round(Random.Shared.NextSingle() * 360), 1, loose)));
             return;
@@ -179,7 +179,7 @@ internal sealed class Editor(Game game, string path)
         {
             WorldFile.Save(game.Map, path);
             changes.MarkSaved();
-            HourChanged = false;
+            StartChanged = false;
             File.Delete(Backup);
             Message = $"Saved {Path.GetFileName(path)}";
         }

@@ -24,6 +24,7 @@ public static class WorldFile
         void Line(FormattableString line) => text.Append(line.ToString(CultureInfo.InvariantCulture)).Append('\n');
         Line($"world {map.Name}");
         Line($"hour {map.Hour:0.##}");
+        if (map.Weather != WeatherKind.Sunny) Line($"weather {map.Weather.ToString().ToLowerInvariant()}");
         Line($"start {map.Start.X:0.##} {map.Start.Y:0.##}");
         foreach (var t in map.Things.Values)
             Line($"thing {t.Model} at {t.X:0.###} {t.Above:0.###} {t.Z:0.###} turn {t.Turn:0.#} scale {t.Scale:0.###} {(t.Loose ? "loose" : "fixed")}");
@@ -68,13 +69,17 @@ public static class WorldFile
                 {
                     case "world": map.Name = w[1]; break;
                     case "hour": map.Hour = Number(w[1]); break;
+                    case "weather":
+                        map.Weather = Enum.TryParse<WeatherKind>(w[1], true, out var kind) && !char.IsDigit(w[1][0]) ? kind
+                            : throw new FormatException($"unknown weather '{w[1]}'");
+                        break;
                     case "start": map.Start = new(Number(w[1]), Number(w[2])); break;
                     case "thing": map.Things[map.NextId] = ReadThing(w); break;
                     case "cleared": map.Cleared.Add((Whole(w[1]), Whole(w[2]))); break;
                     case "ground": map.Terrain.Edits[(Whole(w[1]), Whole(w[2]))] = tile = new(); break;
                     case "h" or "p" when tile is null: throw new FormatException("it must come after a ground line");
                     case "h": ReadRow(w, tile.Height, v => Whole(v) / 1000f); break;
-                    case "p": ReadRow(w, tile.Paint, v => uint.Parse(v, NumberStyles.AllowHexSpecifier)); break;
+                    case "p": ReadRow(w, tile.Paint, v => ulong.Parse(v, NumberStyles.AllowHexSpecifier)); break;
                     default: throw new FormatException($"unknown word '{w[0]}'");
                 }
             }

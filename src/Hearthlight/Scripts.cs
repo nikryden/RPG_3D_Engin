@@ -15,6 +15,7 @@ internal static class Scripts
         renderer.Gui = gui;
         var editor = new Editor(game, "unused");
         if (play == "edit") Edit(game, editor);
+        else if (play == "ground") PaintSamples(game, editor);
         else Walk(game, play, (int)(value("--seconds", 1.5f) * 60));
 
         for (int i = 0; i < 20; i++)
@@ -54,6 +55,15 @@ internal static class Scripts
                 _ => default,
             });
         }
+    }
+
+    /// <summary>Paints a patch of every kind of ground side by side.</summary>
+    private static void PaintSamples(Game game, Editor editor)
+    {
+        foreach (var paint in Enum.GetValues<Paint>())
+            for (int i = 0; i < 90; i++) editor.Changes.Stroke(Brush.Paint, new(-7 + 3.6f * (int)paint, -4), 2.6f, 2, 1 / 60f, paint: paint);
+        for (int i = 0; i < 300; i++) game.World.Advance(default);
+        game.Landscape.Refresh(editor.Changes.Changed);
     }
 
     /// <summary>Uses every kind of tool once, with the same calls the mouse makes.</summary>

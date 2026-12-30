@@ -72,7 +72,7 @@ internal static class EditorPanel
         if (editor.Tool != Tool.Paint) return;
         foreach (var paint in Enum.GetValues<Paint>())
         {
-            if (paint > 0) ImGui.SameLine();
+            if ((int)paint % 3 != 0) ImGui.SameLine();
             if (ImGui.RadioButton(paint.ToString(), editor.Paint == paint)) editor.Paint = paint;
         }
     }
@@ -116,7 +116,11 @@ internal static class EditorPanel
     {
         var map = editor.Game.Map;
         float hour = map.Hour;
-        if (ImGui.SliderFloat("Hour", ref hour, 0, 23.99f, $"{(int)hour:00}:{hour % 1 * 60:00}", ImGuiSliderFlags.NoInput)) (map.Hour, editor.HourChanged) = (hour, true);
+        if (ImGui.SliderFloat("Hour", ref hour, 0, 23.99f, $"{(int)hour:00}:{hour % 1 * 60:00}", ImGuiSliderFlags.NoInput)) (map.Hour, editor.StartChanged) = (hour, true);
+
+        int weather = (int)map.Weather;
+        string[] kinds = Enum.GetNames<WeatherKind>();
+        if (ImGui.Combo("Weather", ref weather, kinds, kinds.Length)) (map.Weather, editor.StartChanged) = ((WeatherKind)weather, true);
 
         void Button(string name, bool enabled, Action action)
         {

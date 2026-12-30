@@ -6,7 +6,7 @@ namespace Axiom.Core.Sdf;
 public sealed class ModelException(int line, string message) : Exception($"line {line}: {message}");
 
 /// <summary>Reads the .sdf text format. See docs/sdf-format.md.</summary>
-public static class ModelParser
+public static partial class ModelParser
 {
     private sealed record Line(int Number, int Indent, string[] Words);
 
@@ -19,6 +19,7 @@ public static class ModelParser
         var parts = new List<ModelPart>();
         string name = "unnamed";
         PointLight? light = null;
+        Plant? plant = null;
 
         for (int i = 0; i < lines.Count;)
         {
@@ -33,12 +34,13 @@ public static class ModelParser
                     break;
                 case "light": light = ReadLight(line); break;
                 case "part": parts.Add(ReadPart(lines, ref i, line, materials)); break;
+                case "plant": plant = ReadPlant(lines, ref i, line, materials); break;
                 default: throw new ModelException(line.Number,
-                    $"unknown '{line.Words[0]}', expected model, material, light or part");
+                    $"unknown '{line.Words[0]}', expected model, material, light, part or plant");
             }
         }
-        if (parts.Count == 0) throw new ModelException(1, "a model needs at least one part");
-        return new(name, parts, light);
+        if (parts.Count == 0 == plant is null) throw new ModelException(1, "a model needs either parts or a plant");
+        return new(name, parts, light, plant);
     }
 
     private static List<Line> Split(string text)
@@ -60,9 +62,8 @@ public static class ModelParser
 
     private static ModelPart ReadPart(List<Line> lines, ref int i, Line line, Dictionary<string, Material> materials)
     {
-        string name = Word(line, 1, "a part name"), materialName = Word(line, 2, "a material name");
-        if (!materials.TryGetValue(materialName, out var material))
-            throw new ModelException(line.Number, $"material '{materialName}' is not defined above this part");
+        string name = Word(line, 1, "a part name");
+        var material = Find(line, 2, materials);
         float cell = 0.01f;
         bool solid = true;
         foreach (var (key, value) in Settings(line, 3))
@@ -75,6 +76,10 @@ public static class ModelParser
             }
         return new(name, material, cell, Combine(ReadChildren(lines, ref i, line)), solid);
     }
+
+    private static Material Find(Line line, int index, Dictionary<string, Material> materials) =>
+        Word(line, index, "a material name") is var name && materials.TryGetValue(name, out var material) ? material
+            : throw new ModelException(line.Number, $"material '{name}' is not defined above this line");
 
     private static List<SdfNode> ReadChildren(List<Line> lines, ref int i, Line parent)
     {
@@ -180,8 +185,8 @@ public static class ModelParser
     private static float TypicalDensity(MaterialKind kind) => kind switch
     {
         MaterialKind.Metal => 7800,
-        MaterialKind.Wood => 650,
-        MaterialKind.Stone or MaterialKind.Glass => 2500,
+        MaterialKind.Wood or MaterialKind.Bark => 650,
+        MaterialKind.Stone or MaterialKind.Rock or MaterialKind.Glass => 2500,
         MaterialKind.Leaf or MaterialKind.Cloth => 200,
         _ => 1000,
     };

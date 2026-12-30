@@ -3,7 +3,7 @@ using System.Collections.Concurrent;
 namespace Axiom.Core.World;
 
 /// <summary>Surfaces that can be painted on the ground.</summary>
-public enum Paint { Earth, Rock, Sand, Meadow }
+public enum Paint { Earth, Rock, Sand, Meadow, Mud }
 
 /// <summary>Hand-made changes to one chunk of ground, one value per meter. Never changed once it is in use.</summary>
 public sealed class GroundTile
@@ -11,8 +11,8 @@ public sealed class GroundTile
     public const int Side = Terrain.ChunkSize;
     /// <summary>Meters added to the height formula.</summary>
     public float[] Height { get; } = new float[Side * Side];
-    /// <summary>Four strengths of 0 to 255, one byte for each <see cref="Paint"/>.</summary>
-    public uint[] Paint { get; } = new uint[Side * Side];
+    /// <summary>Strengths of 0 to 255, one byte for each <see cref="Paint"/>. There is room for eight.</summary>
+    public ulong[] Paint { get; } = new ulong[Side * Side];
 
     public GroundTile() { }
 
@@ -22,7 +22,7 @@ public sealed class GroundTile
         copy?.Paint.CopyTo(Paint, 0);
     }
 
-    public bool IsEmpty => !Height.AsSpan().ContainsAnyExcept(0) && !Paint.AsSpan().ContainsAnyExcept(0u);
+    public bool IsEmpty => !Height.AsSpan().ContainsAnyExcept(0) && !Paint.AsSpan().ContainsAnyExcept(0ul);
 }
 
 /// <summary>
@@ -59,7 +59,7 @@ public sealed class GroundEdits
         return tiles.TryGetValue(key, out var tile) ? tile.Height[index] : 0;
     }
 
-    public uint PaintAt(int x, int z)
+    public ulong PaintAt(int x, int z)
     {
         if (!any) return 0;
         var (key, index) = Locate(x, z);

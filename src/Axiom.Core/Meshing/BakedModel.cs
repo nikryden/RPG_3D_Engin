@@ -12,6 +12,10 @@ public sealed class BakedModel
     private static readonly float[] Coarseness = [1, 2.5f, 6];
 
     public string Name { get; }
+    /// <summary>Plants sway in the wind and change detail at other distances.</summary>
+    public bool IsPlant { get; }
+    /// <summary>False for shrubs, whose stems give way when somebody walks through them.</summary>
+    public bool Blocks { get; } = true;
     /// <summary>Levels of detail, finest first.</summary>
     public IReadOnlyList<IReadOnlyList<BakedPart>> Levels { get; }
     /// <summary>A light mesh of only the solid parts, for collisions.</summary>
@@ -25,6 +29,15 @@ public sealed class BakedModel
     {
         Name = model.Name;
         Light = model.Light;
+        if (model.Plant is { } plant)
+        {
+            // A plant is only a plant: its leaves are not solid and its weight is the wood.
+            var grown = PlantBuilder.Build(plant, levels);
+            (IsPlant, Levels, Solid, Mass) = (true, grown.Levels, grown.Trunk, grown.Volume * plant.Bark.Density);
+            Blocks = plant.Radius >= 0.04f;
+            Bounds = Around(Levels[0].SelectMany(p => p.Mesh.Vertices));
+            return;
+        }
         Levels = [.. Coarseness.Take(levels ? 3 : 1).AsParallel().AsOrdered().Select(k => Bake(model.Parts, k))
             .Where(parts => parts.Count > 0)];
         if (Levels.Count == 0) throw new InvalidOperationException($"model '{model.Name}' has no visible surface");
@@ -41,9 +54,14 @@ public sealed class BakedModel
         Name = name;
         Levels = [[new(material, mesh)]];
         Solid = mesh;
+        Bounds = Around(mesh.Vertices);
+    }
+
+    private static Bounds Around(IEnumerable<Vertex> vertices)
+    {
         Vector3 min = new(float.MaxValue), max = new(float.MinValue);
-        foreach (var v in mesh.Vertices) (min, max) = (Vector3.Min(min, v.Position), Vector3.Max(max, v.Position));
-        Bounds = new(min, max);
+        foreach (var v in vertices) (min, max) = (Vector3.Min(min, v.Position), Vector3.Max(max, v.Position));
+        return new(min, max);
     }
 
     public static BakedModel Load(string path, bool levels = true) => new(ModelParser.Load(path), levels);

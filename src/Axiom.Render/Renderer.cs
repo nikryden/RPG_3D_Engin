@@ -14,18 +14,13 @@ public sealed unsafe class Renderer : IDisposable
     private const SDL_GPUTextureUsageFlags ColorTarget = SDL_GPUTextureUsageFlags.SDL_GPU_TEXTUREUSAGE_COLOR_TARGET;
     private const SDL_GPUTextureUsageFlags DepthTarget = SDL_GPUTextureUsageFlags.SDL_GPU_TEXTUREUSAGE_DEPTH_STENCIL_TARGET;
     private const SDL_GPUTextureUsageFlags Readable = SDL_GPUTextureUsageFlags.SDL_GPU_TEXTUREUSAGE_SAMPLER;
+    private const int MostDrops = 16_000;
     private const SDL_GPUSampleCount Single = SDL_GPUSampleCount.SDL_GPU_SAMPLECOUNT_1;
-
-    /// <summary>Must match the Surface block in surface.hlsl.</summary>
-    [StructLayout(LayoutKind.Sequential)]
-    private struct SurfaceUniforms
-    {
-        public Vector4 BaseColor, Look;
-    }
 
     private readonly GpuDevice device;
     private readonly Pipelines pipelines;
     private readonly DrawList list;
+    private readonly GrassLayer grass;
     private readonly SDL_GPUTexture* sunMaps, lampMaps;
     private SDL_GPUTexture* multisampled, depth;
     internal SDL_GPUTexture* Picture { get; private set; }
@@ -45,6 +40,7 @@ public sealed unsafe class Renderer : IDisposable
         this.device = device;
         pipelines = new(device);
         list = new(device);
+        grass = new(device);
         sunMaps = CreateTexture(Pipelines.DepthFormat, DepthTarget | Readable, Single, Views.SunMapSize, Views.SunMapSize, 3);
         lampMaps = CreateTexture(Pipelines.DepthFormat, DepthTarget | Readable, Single, Views.LampMapSize, Views.LampMapSize, 6);
     }
@@ -99,17 +95,22 @@ public sealed unsafe class Renderer : IDisposable
         list.Begin();
         int main = list.AddView(scene, view, eye, openNear: false, smallest: 0);
         // Views are numbered in order: the camera, 3 for the sun, then 6 for the lamp.
-        for (int i = 0; i < 3; i++) list.AddView(scene, frame.SunMaps[i], eye, openNear: true, smallest: frame.ShadowTexel[i] * 2);
+        for (int i = 0; i < 3; i++) list.AddView(scene, frame.SunMaps[i], eye, openNear: true, smallest: frame.ShadowTexel[i] * 2, coarser: i / 2);
         for (int i = 0; lamp && i < 6; i++) list.AddView(scene, frame.LampMaps[i], eye, openNear: false, smallest: 0);
         list.Upload(commands);
+        grass.Prepare(commands, scene.Grass);
 
-        for (int i = 0; i < 3; i++) DrawShadows(commands, sunMaps, i, frame.SunMaps[i], main + 1 + i);
-        for (int i = 0; lamp && i < 6; i++) DrawShadows(commands, lampMaps, i, frame.LampMaps[i], main + 4 + i);
-        DrawPicture(commands, scene, camera, frame, view, main);
+        for (int i = 0; i < 3; i++) DrawShadows(commands, sunMaps, i, Views.Uniforms(scene, eye, frame.SunMaps[i]), main + 1 + i);
+        for (int i = 0; lamp && i < 6; i++) DrawShadows(commands, lampMaps, i, Views.Uniforms(scene, eye, frame.LampMaps[i]), main + 4 + i);
+        var (right, up, forward) = camera.Rays((float)Width / Height);
+        DrawPicture(commands, scene, frame, Views.Uniforms(scene, eye, view) with
+        {
+            RayRight = new(right, 0), RayUp = new(up, 0), RayForward = new(forward, 0),
+        }, main);
         Gui?.Draw(commands, Picture, Width, Height);
     }
 
-    private void DrawShadows(SDL_GPUCommandBuffer* commands, SDL_GPUTexture* map, int layer, in Matrix4x4 view, int number)
+    private void DrawShadows(SDL_GPUCommandBuffer* commands, SDL_GPUTexture* map, int layer, in ViewUniforms view, int number)
     {
         var target = new SDL_GPUDepthStencilTargetInfo
         {
@@ -122,12 +123,11 @@ public sealed unsafe class Renderer : IDisposable
             stencil_store_op = SDL_GPUStoreOp.SDL_GPU_STOREOP_DONT_CARE,
         };
         var pass = SDL_BeginGPURenderPass(commands, null, 0, &target);
-        SDL_BindGPUGraphicsPipeline(pass, pipelines.Shadow);
-        DrawBatches(commands, pass, new() { ViewProjection = view }, number, shadows: true);
+        DrawBatches(commands, pass, view, number, shadows: true);
         SDL_EndGPURenderPass(pass);
     }
 
-    private void DrawPicture(SDL_GPUCommandBuffer* commands, Scene scene, OrbitCamera camera, FrameUniforms frame, in Matrix4x4 view, int number)
+    private void DrawPicture(SDL_GPUCommandBuffer* commands, Scene scene, FrameUniforms frame, ViewUniforms view, int number)
     {
         var color = new SDL_GPUColorTargetInfo
         {
@@ -151,20 +151,26 @@ public sealed unsafe class Renderer : IDisposable
         };
         var pass = SDL_BeginGPURenderPass(commands, &color, 1, &depthTarget);
         SDL_PushGPUFragmentUniformData(commands, 0, (nint)(&frame), (uint)sizeof(FrameUniforms));
-        SDL_BindGPUGraphicsPipeline(pass, pipelines.Surface);
         var maps = stackalloc SDL_GPUTextureSamplerBinding[2];
         maps[0] = new() { texture = sunMaps, sampler = pipelines.ShadowSampler };
         maps[1] = new() { texture = lampMaps, sampler = pipelines.ShadowSampler };
         SDL_BindGPUFragmentSamplers(pass, 0, maps, 2);
-        DrawBatches(commands, pass, new() { ViewProjection = view }, number, shadows: false);
+        DrawBatches(commands, pass, view, number, shadows: false);
+        SDL_BindGPUGraphicsPipeline(pass, pipelines.Grass);
+        list.Triangles += grass.Draw(commands, pass, scene, view);
 
         if (scene.Sky)
         {
-            var (right, up, forward) = camera.Rays((float)Width / Height);
-            var rays = new ViewUniforms { RayRight = new(right, 0), RayUp = new(up, 0), RayForward = new(forward, 0) };
             SDL_BindGPUGraphicsPipeline(pass, pipelines.Sky);
-            SDL_PushGPUVertexUniformData(commands, 0, (nint)(&rays), (uint)sizeof(ViewUniforms));
+            SDL_PushGPUVertexUniformData(commands, 0, (nint)(&view), (uint)sizeof(ViewUniforms));
             SDL_DrawGPUPrimitives(pass, 3, 1, 0, 0);
+        }
+        float falling = MathF.Max(scene.Weather.Rain, scene.Weather.Snowfall);
+        if (falling > 0)
+        {
+            SDL_BindGPUGraphicsPipeline(pass, pipelines.Drops);
+            SDL_PushGPUVertexUniformData(commands, 0, (nint)(&view), (uint)sizeof(ViewUniforms));
+            SDL_DrawGPUPrimitives(pass, 6, (uint)(falling * MostDrops), 0, 0);
         }
         SDL_EndGPURenderPass(pass);
     }
@@ -172,7 +178,7 @@ public sealed unsafe class Renderer : IDisposable
     private void DrawBatches(SDL_GPUCommandBuffer* commands, SDL_GPURenderPass* pass, ViewUniforms view, int number, bool shadows)
     {
         var places = list.Buffer;
-        SDL_BindGPUVertexStorageBuffers(pass, 0, &places, 1);
+        SDL_GPUGraphicsPipeline* bound = null;
         foreach (var (model, level, first, count) in list.Batches(number))
         {
             view.FirstInstance = first;
@@ -185,9 +191,16 @@ public sealed unsafe class Renderer : IDisposable
             {
                 var m = piece.Material;
                 if (shadows && m.Kind == MaterialKind.Glass) continue; // light shines through
+                bool plant = m.Kind is MaterialKind.Bark or MaterialKind.Foliage;
+                var wanted = shadows ? plant ? pipelines.PlantShadow : pipelines.Shadow : plant ? pipelines.Plant : pipelines.Surface;
+                if (wanted != bound)
+                {
+                    SDL_BindGPUGraphicsPipeline(pass, bound = wanted);
+                    SDL_BindGPUVertexStorageBuffers(pass, 0, &places, 1);
+                }
                 if (!shadows)
                 {
-                    var surface = new SurfaceUniforms { BaseColor = new(m.Color, 1), Look = new((float)m.Kind, m.Roughness, m.Scale, m.Glow) };
+                    var surface = SurfaceUniforms.Of(m);
                     SDL_PushGPUFragmentUniformData(commands, 1, (nint)(&surface), (uint)sizeof(SurfaceUniforms));
                 }
                 SDL_DrawGPUIndexedPrimitives(pass, piece.IndexCount, count, piece.FirstIndex, piece.VertexOffset, 0);
@@ -229,6 +242,7 @@ public sealed unsafe class Renderer : IDisposable
         SDL_ReleaseGPUTexture(device.Handle, sunMaps);
         SDL_ReleaseGPUTexture(device.Handle, lampMaps);
         list.Dispose();
+        grass.Dispose();
         pipelines.Dispose();
     }
 }

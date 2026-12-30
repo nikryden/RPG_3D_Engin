@@ -2,6 +2,8 @@ using System.Numerics;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using Axiom.Core;
+using Axiom.Core.Sdf;
+using Axiom.Core.World;
 
 namespace Axiom.Render;
 
@@ -13,7 +15,7 @@ namespace Axiom.Render;
 internal struct FrameUniforms
 {
     public Vector4 CameraPosition, SunDirection, LightDirection, LightColor, Zenith, Horizon, Glow, Ground;
-    public Vector4 LampPosition, LampColor, Air, ShadowTexel;
+    public Vector4 LampPosition, LampColor, Air, Weather, ShadowTexel;
     public SunMatrices SunMaps;
     public LampMatrices LampMaps;
 }
@@ -24,8 +26,19 @@ internal struct ViewUniforms
 {
     public Matrix4x4 ViewProjection;
     public Vector4 RayRight, RayUp, RayForward;
+    public Vector4 Eye, Wind, Falling;
     public uint FirstInstance;
     private readonly uint unused1, unused2, unused3;
+}
+
+/// <summary>Must match the Surface block in surface.hlsl.</summary>
+[StructLayout(LayoutKind.Sequential)]
+internal struct SurfaceUniforms
+{
+    public Vector4 BaseColor, Look;
+
+    public static SurfaceUniforms Of(Material m) =>
+        new() { BaseColor = new(m.Color, 1), Look = new((float)m.Kind, m.Roughness, m.Scale, m.Glow) };
 }
 
 /// <summary>Works out what the camera and the lights see.</summary>
@@ -51,6 +64,7 @@ internal static class Views
             Glow = new(light.Glow, 0),
             Ground = new(light.Ground, 0),
             Air = new(scene.Fog, scene.Time, light.Stars, 0),
+            Weather = new(scene.Weather.Wet, scene.Weather.Snow, scene.Weather.Clouds, scene.Weather.Rain),
         };
         var forward = Vector3.Normalize(camera.Target - camera.Position);
         for (int i = 0; i < 3; i++)
@@ -77,6 +91,15 @@ internal static class Views
             for (int i = 0; i < 6; i++) frame.LampMaps[i] = LampView(frame.LampPosition.AsVector3(), i);
         return frame;
     }
+
+    /// <summary>What vertex shaders need to know. The eye is the player's in every view, so shadows sway along.</summary>
+    public static ViewUniforms Uniforms(Scene scene, Vector3 eye, in Matrix4x4 view) => new()
+    {
+        ViewProjection = view,
+        Eye = new(eye, scene.Time),
+        Wind = new(Weather.WindDirection, scene.Weather.Wind, 0),
+        Falling = new(scene.Weather.Rain, scene.Weather.Snowfall, scene.Weather.Snow, 0),
+    };
 
     private static Matrix4x4 SunView(Vector3 direction, Vector3 center, float radius)
     {

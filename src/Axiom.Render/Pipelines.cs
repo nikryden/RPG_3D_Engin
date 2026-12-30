@@ -6,25 +6,36 @@ using static SDL.SDL3;
 
 namespace Axiom.Render;
 
-/// <summary>The three ways things are drawn: surfaces, their shadows and the sky.</summary>
+/// <summary>All the ways things are drawn: solid surfaces, plants, their shadows, grass, falling drops and the sky.</summary>
 internal sealed unsafe class Pipelines : IDisposable
 {
     public const SDL_GPUTextureFormat ColorFormat = SDL_GPUTextureFormat.SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM;
     public const SDL_GPUTextureFormat DepthFormat = SDL_GPUTextureFormat.SDL_GPU_TEXTUREFORMAT_D32_FLOAT;
     public const SDL_GPUSampleCount Samples = SDL_GPUSampleCount.SDL_GPU_SAMPLECOUNT_4;
 
+    private static readonly string[] SurfaceFiles = ["noise.hlsl", "common.hlsl", "light.hlsl", "ground.hlsl", "surface.hlsl"];
+
     private readonly GpuDevice device;
+    /// <summary>For each: solid surfaces, then plants, which sway and are seen from both sides.</summary>
     public SDL_GPUGraphicsPipeline* Surface { get; }
+    public SDL_GPUGraphicsPipeline* Plant { get; }
     public SDL_GPUGraphicsPipeline* Shadow { get; }
+    public SDL_GPUGraphicsPipeline* PlantShadow { get; }
+    public SDL_GPUGraphicsPipeline* Grass { get; }
+    public SDL_GPUGraphicsPipeline* Drops { get; }
     public SDL_GPUGraphicsPipeline* Sky { get; }
     public SDL_GPUSampler* ShadowSampler { get; }
 
     public Pipelines(GpuDevice device)
     {
         this.device = device;
-        Surface = Create("SurfaceVertex", "SurfaceFragment", ["common.hlsl", "surface.hlsl"], uniforms: 2, textures: 2, Use.Surface);
+        Surface = Create("SurfaceVertex", "SurfaceFragment", SurfaceFiles, uniforms: 2, textures: 2, Use.Surface);
+        Plant = Create("PlantVertex", "SurfaceFragment", SurfaceFiles, uniforms: 2, textures: 2, Use.Surface, bothSides: true);
         Shadow = Create("ShadowVertex", "ShadowFragment", ["shadow.hlsl"], uniforms: 0, textures: 0, Use.Shadow);
-        Sky = Create("SkyVertex", "SkyFragment", ["common.hlsl", "sky.hlsl"], uniforms: 1, textures: 0, Use.Sky);
+        PlantShadow = Create("PlantShadowVertex", "ShadowFragment", ["shadow.hlsl"], uniforms: 0, textures: 0, Use.Shadow, bothSides: true);
+        Grass = Create("GrassVertex", "SurfaceFragment", SurfaceFiles, uniforms: 2, textures: 2, Use.Grass, bothSides: true);
+        Drops = Create("DropVertex", "DropFragment", ["noise.hlsl", "common.hlsl", "drops.hlsl"], uniforms: 1, textures: 0, Use.Drops, bothSides: true);
+        Sky = Create("SkyVertex", "SkyFragment", ["noise.hlsl", "common.hlsl", "sky.hlsl"], uniforms: 1, textures: 0, Use.Sky, bothSides: true);
 
         var clamp = SDL_GPUSamplerAddressMode.SDL_GPU_SAMPLERADDRESSMODE_CLAMP_TO_EDGE;
         var info = new SDL_GPUSamplerCreateInfo
@@ -41,18 +52,20 @@ internal sealed unsafe class Pipelines : IDisposable
         GpuDevice.Check(ShadowSampler != null);
     }
 
-    private enum Use { Surface, Shadow, Sky }
+    private enum Use { Surface, Shadow, Grass, Drops, Sky }
 
-    private SDL_GPUGraphicsPipeline* Create(string vertexEntry, string fragmentEntry, string[] files, uint uniforms, uint textures, Use use)
+    private SDL_GPUGraphicsPipeline* Create(string vertexEntry, string fragmentEntry, string[] files, uint uniforms, uint textures, Use use, bool bothSides = false)
     {
-        var vertex = ShaderCompiler.Create(device, DxcShaderStage.Vertex, vertexEntry, ["vertex.hlsl"], 1, 0, use == Use.Sky ? 0u : 1);
+        bool shadow = use == Use.Shadow, stored = use is Use.Surface or Use.Shadow, clear = use is Use.Sky or Use.Drops;
+        string[] vertexFiles = use is Use.Grass or Use.Drops ? ["noise.hlsl", "vertex.hlsl", "grass.hlsl"] : ["noise.hlsl", "vertex.hlsl"];
+        var vertex = ShaderCompiler.Create(device, DxcShaderStage.Vertex, vertexEntry, vertexFiles, use == Use.Grass ? 2u : 1, 0, clear ? 0u : 1);
         var fragment = ShaderCompiler.Create(device, DxcShaderStage.Pixel, fragmentEntry, files, uniforms, textures, 0);
         var layout = new SDL_GPUVertexBufferDescription
         {
             pitch = (uint)sizeof(Vertex),
             input_rate = SDL_GPUVertexInputRate.SDL_GPU_VERTEXINPUTRATE_VERTEX,
         };
-        var attributes = stackalloc SDL_GPUVertexAttribute[3];
+        var attributes = stackalloc SDL_GPUVertexAttribute[4];
         for (uint i = 0; i < 2; i++)
             attributes[i] = new()
             {
@@ -60,30 +73,41 @@ internal sealed unsafe class Pipelines : IDisposable
                 format = SDL_GPUVertexElementFormat.SDL_GPU_VERTEXELEMENTFORMAT_FLOAT3,
                 offset = i * (uint)sizeof(Vector3),
             };
-        attributes[2] = new()
-        {
-            location = 2,
-            format = SDL_GPUVertexElementFormat.SDL_GPU_VERTEXELEMENTFORMAT_UBYTE4_NORM,
-            offset = 2 * (uint)sizeof(Vector3),
-        };
+        for (uint i = 0; i < 2; i++)
+            attributes[2 + i] = new()
+            {
+                location = 2 + i,
+                format = SDL_GPUVertexElementFormat.SDL_GPU_VERTEXELEMENTFORMAT_UBYTE4_NORM,
+                offset = 2 * (uint)sizeof(Vector3) + i * 4,
+            };
         var target = new SDL_GPUColorTargetDescription { format = ColorFormat };
-        bool shadow = use == Use.Shadow, sky = use == Use.Sky;
+        if (use == Use.Drops)
+            target.blend_state = new()
+            {
+                enable_blend = true,
+                src_color_blendfactor = SDL_GPUBlendFactor.SDL_GPU_BLENDFACTOR_SRC_ALPHA,
+                dst_color_blendfactor = SDL_GPUBlendFactor.SDL_GPU_BLENDFACTOR_ONE_MINUS_SRC_ALPHA,
+                src_alpha_blendfactor = SDL_GPUBlendFactor.SDL_GPU_BLENDFACTOR_ZERO,
+                dst_alpha_blendfactor = SDL_GPUBlendFactor.SDL_GPU_BLENDFACTOR_ONE,
+                color_blend_op = SDL_GPUBlendOp.SDL_GPU_BLENDOP_ADD,
+                alpha_blend_op = SDL_GPUBlendOp.SDL_GPU_BLENDOP_ADD,
+            };
         var info = new SDL_GPUGraphicsPipelineCreateInfo
         {
             vertex_shader = vertex,
             fragment_shader = fragment,
-            vertex_input_state = sky ? default : new()
+            vertex_input_state = !stored ? default : new()
             {
                 vertex_buffer_descriptions = &layout,
                 num_vertex_buffers = 1,
                 vertex_attributes = attributes,
-                num_vertex_attributes = shadow ? 2u : 3,
+                num_vertex_attributes = 4,
             },
             primitive_type = SDL_GPUPrimitiveType.SDL_GPU_PRIMITIVETYPE_TRIANGLELIST,
             rasterizer_state = new()
             {
                 fill_mode = SDL_GPUFillMode.SDL_GPU_FILLMODE_FILL,
-                cull_mode = sky ? SDL_GPUCullMode.SDL_GPU_CULLMODE_NONE : SDL_GPUCullMode.SDL_GPU_CULLMODE_BACK,
+                cull_mode = bothSides ? SDL_GPUCullMode.SDL_GPU_CULLMODE_NONE : SDL_GPUCullMode.SDL_GPU_CULLMODE_BACK,
                 front_face = SDL_GPUFrontFace.SDL_GPU_FRONTFACE_COUNTER_CLOCKWISE,
                 enable_depth_bias = shadow,
                 depth_bias_slope_factor = shadow ? 1.5f : 0,
@@ -93,9 +117,9 @@ internal sealed unsafe class Pipelines : IDisposable
             multisample_state = new() { sample_count = shadow ? SDL_GPUSampleCount.SDL_GPU_SAMPLECOUNT_1 : Samples },
             depth_stencil_state = new()
             {
-                compare_op = sky ? SDL_GPUCompareOp.SDL_GPU_COMPAREOP_LESS_OR_EQUAL : SDL_GPUCompareOp.SDL_GPU_COMPAREOP_LESS,
+                compare_op = clear ? SDL_GPUCompareOp.SDL_GPU_COMPAREOP_LESS_OR_EQUAL : SDL_GPUCompareOp.SDL_GPU_COMPAREOP_LESS,
                 enable_depth_test = true,
-                enable_depth_write = !sky,
+                enable_depth_write = !clear,
             },
             target_info = new()
             {
@@ -115,7 +139,11 @@ internal sealed unsafe class Pipelines : IDisposable
     public void Dispose()
     {
         SDL_ReleaseGPUGraphicsPipeline(device.Handle, Surface);
+        SDL_ReleaseGPUGraphicsPipeline(device.Handle, Plant);
         SDL_ReleaseGPUGraphicsPipeline(device.Handle, Shadow);
+        SDL_ReleaseGPUGraphicsPipeline(device.Handle, PlantShadow);
+        SDL_ReleaseGPUGraphicsPipeline(device.Handle, Grass);
+        SDL_ReleaseGPUGraphicsPipeline(device.Handle, Drops);
         SDL_ReleaseGPUGraphicsPipeline(device.Handle, Sky);
         SDL_ReleaseGPUSampler(device.Handle, ShadowSampler);
     }

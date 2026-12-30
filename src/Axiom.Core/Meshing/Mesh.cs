@@ -3,9 +3,12 @@ using System.Runtime.InteropServices;
 
 namespace Axiom.Core.Meshing;
 
-/// <summary>Paint holds four strengths of 0 to 255 and is only used for ground.</summary>
+/// <summary>
+/// Data is eight bytes for the shader. On ground they are the strengths of each <see cref="World.Paint"/>;
+/// on plants they describe sway and shade (see <see cref="PlantBuilder"/>).
+/// </summary>
 [StructLayout(LayoutKind.Sequential)]
-public readonly record struct Vertex(Vector3 Position, Vector3 Normal, uint Paint = 0);
+public readonly record struct Vertex(Vector3 Position, Vector3 Normal, ulong Data = 0);
 
 /// <summary>Triangles, counter-clockwise when seen from outside.</summary>
 public sealed record Mesh(Vertex[] Vertices, uint[] Indices)

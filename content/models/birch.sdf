@@ -1,18 +1,11 @@
 model birch
-# About 5 m tall, with a loose golden crown.
-material bark kind=wood color=#cfc8ba rough=0.8 scale=2.5
-material leaf kind=leaf color=#a89a35 rough=0.9 scale=2.6
+# About 7.5 m tall, with thin hanging twigs and golden leaves.
+material bark kind=bark    color=#d9d4c9 rough=0.7 scale=2.5
+material leaf kind=foliage color=#a8932e rough=0.5
 
-part trunk bark cell=0.05
-  cone 0.12 0.05 3.8 at 0 1.8 0 rot 0 0 2
-  cone 0.05 0.03 1.3 at 0.30 3.0 0.05 rot 0 0 -38
-  cone 0.05 0.03 1.2 at -0.36 3.1 -0.08 rot 8 0 40
-
-part crown leaf cell=0.10 solid=no
-  rough 0.20 2.2
-    smooth 0.35
-      sphere 0.95 at 0 4.0 0
-      sphere 0.68 at 0.80 3.55 0.15
-      sphere 0.66 at -0.78 3.6 -0.2
-      sphere 0.62 at 0.05 3.5 0.75
-      sphere 0.60 at 0.1 4.75 -0.1
+plant bark leaf seed=11
+  trunk height=7.6 radius=0.10 wander=3.5
+  branches count=26 from=0.26 to=0.98 length=2.1 shape=dome angle=44 bend=-12 wander=7 thick=0.013
+  branches count=11 from=0.2 length=0.95 angle=46 bend=-38 wander=9 thick=0.008
+  branches count=6 from=0.15 length=0.42 angle=40 bend=-45 wander=10 thick=0.006
+  leaves count=11 length=0.062 width=0.05
