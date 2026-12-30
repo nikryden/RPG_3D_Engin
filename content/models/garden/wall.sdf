@@ -1,0 +1,22 @@
+model wall
+# A low dry stone wall, 2 m along X, with moss and flowers in it.
+material stone kind=rock color=#8a8577 rough=0.9 scale=3
+material moss  kind=foliage color=#5d7a2c rough=0.6
+material star  kind=petal color=#c58bd8 rough=0.6
+part stones stone cell=0.035
+  union
+    rubble 0.62 0.34 0.52 3 at -0.72 0.10 0
+    rubble 0.70 0.36 0.50 8 at -0.10 0.10 0.02
+    rubble 0.66 0.34 0.54 15 at 0.55 0.10 -0.02
+    rubble 0.44 0.30 0.50 21 at 0.98 0.09 0
+    rubble 0.48 0.30 0.46 27 at -0.92 0.36 0.01
+    rubble 0.66 0.30 0.46 31 at -0.42 0.37 -0.02
+    rubble 0.60 0.32 0.46 40 at 0.18 0.37 0.02
+    rubble 0.62 0.30 0.44 44 at 0.74 0.36 0
+    rubble 0.60 0.20 0.50 52 at -0.72 0.58 0
+    rubble 0.70 0.20 0.48 58 at -0.08 0.59 0.01
+    rubble 0.66 0.20 0.50 63 at 0.58 0.58 -0.01
+grow moss moss density=2600 length=0.028 width=0.018 depth=0.035 cover=0.42 patch=0.4 seed=3
+  box 2.1 0.66 0.46 at 0 0.34 0
+bloom stars star density=380 size=0.026 depth=0.06 cover=0.30 patch=0.45 seed=8
+  box 2.1 0.70 0.48 at 0 0.34 0

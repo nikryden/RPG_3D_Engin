@@ -1,0 +1,29 @@
+model hydrangea
+# A round bush with blue balls of blossom.
+material leaf kind=foliage color=#4d7330 rough=0.5
+material blue kind=petal color=#6f8fe0 rough=0.6
+material pale kind=petal color=#cfd6f2 rough=0.6
+grow leaves leaf density=900 length=0.11 width=0.075 depth=0.20 patch=0.4 seed=2
+  smooth 0.3
+    pebble 1.5 1.5 1.3 at 0 0.35 0
+    pebble 1.0 1.1 1.0 at 0.6 0.25 0.2
+    pebble 1.0 1.0 1.0 at -0.55 0.25 -0.2
+bloom heads blue density=1700 size=0.036 depth=0.02 petals=4 seed=3
+  union
+    sphere 0.115 at 0.10 1.16 0.12
+    sphere 0.105 at -0.30 1.05 0.30
+    sphere 0.110 at 0.45 0.98 0.35
+    sphere 0.100 at 0.02 0.86 0.62
+    sphere 0.105 at -0.62 0.78 0.28
+    sphere 0.110 at 0.88 0.72 0.52
+    sphere 0.100 at -0.35 1.05 -0.25
+    sphere 0.105 at 0.50 1.00 -0.25
+    sphere 0.100 at -0.90 0.70 -0.25
+    sphere 0.105 at 0.10 0.90 -0.55
+bloom others pale density=1700 size=0.036 depth=0.02 petals=4 seed=4
+  union
+    sphere 0.100 at 0.38 0.70 0.68
+    sphere 0.095 at -0.38 0.66 0.62
+    sphere 0.100 at 1.05 0.62 0.10
+    sphere 0.095 at -0.12 1.14 -0.12
+    sphere 0.100 at 0.75 0.85 0.02

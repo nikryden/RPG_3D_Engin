@@ -25,8 +25,11 @@ public sealed unsafe class GpuModel : IDisposable
     internal float Radius { get; }
     /// <summary>The distance in meters from which each coarser level is used.</summary>
     private readonly float[] reach;
+    /// <summary>Only leaves and twigs, whose shadows look the same with less detail.</summary>
+    private readonly bool leafy;
     public Bounds Bounds { get; }
     public PointLight? Light { get; }
+    public IReadOnlyList<Vector3> Smokes { get; }
     internal bool Bends { get; }
     /// <summary>At the finest level.</summary>
     public int TriangleCount { get; }
@@ -53,22 +56,24 @@ public sealed unsafe class GpuModel : IDisposable
         }
         Levels = levels;
         Visible = [.. levels.Select(_ => new List<Matrix4x4>())];
-        (Light, Bends) = (model.Light, model.Bends);
+        (Light, Bends, Smokes) = (model.Light, model.Bends, model.Smokes);
         Bounds = model.Bounds;
         (Center, Radius) = (Bounds.Center, Bounds.Size.Length() / 2);
         reach = model.Reach ?? (model.IsPlant
             ? [MathF.Max(6, Radius * 1.5f), MathF.Max(17, Radius * 5), MathF.Max(40, Radius * 15)]
             : [MathF.Max(12, Radius * 9), MathF.Max(35, Radius * 34)]);
+        leafy = model.Levels[0].All(p => p.Material.Kind is MaterialKind.Foliage or MaterialKind.Petal or MaterialKind.Bark);
         TriangleCount = model.Levels[0].Sum(p => p.Mesh.TriangleCount);
         Vertices = device.Upload<Vertex>([.. vertices], SDL_GPUBufferUsageFlags.SDL_GPU_BUFFERUSAGE_VERTEX);
         if (places.Count > 0) Places = device.Upload<Vector2>([.. places], SDL_GPUBufferUsageFlags.SDL_GPU_BUFFERUSAGE_VERTEX);
         Indices = device.Upload<uint>([.. indices], SDL_GPUBufferUsageFlags.SDL_GPU_BUFFERUSAGE_INDEX);
     }
 
-    internal int LevelAt(float distance, int coarser)
+    internal int LevelAt(float distance, int coarser, bool shadow)
     {
         int level = 0;
         while (level < reach.Length && distance >= reach[level]) level++;
+        if (level == 0 && coarser == 0 && shadow && leafy) coarser = 1;
         return Math.Min(level + coarser, Levels.Count - 1);
     }
 

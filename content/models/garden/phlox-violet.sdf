@@ -1,0 +1,14 @@
+model phlox-violet
+# A low cushion, covered with small blossoms.
+material leaf kind=foliage color=#4f7030 rough=0.5
+material star kind=petal color=#a07ad0 rough=0.6
+grow leaves leaf density=2600 length=0.045 width=0.02 depth=0.10 patch=0.3 seed=3
+  smooth 0.15
+    pebble 0.95 0.42 0.75
+    pebble 0.60 0.36 0.60 at 0.42 0 0.18
+    pebble 0.55 0.32 0.62 at -0.40 0 -0.16
+bloom stars star density=1100 size=0.040 depth=0.13 cover=0.93 patch=0.35 seed=3 petals=5
+  smooth 0.15
+    pebble 0.95 0.42 0.75
+    pebble 0.60 0.36 0.60 at 0.42 0 0.18
+    pebble 0.55 0.32 0.62 at -0.40 0 -0.16

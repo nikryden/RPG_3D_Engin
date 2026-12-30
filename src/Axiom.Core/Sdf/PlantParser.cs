@@ -25,10 +25,13 @@ public static partial class ModelParser
                             "height" => plant with { Height = Positive(line, value) },
                             "radius" => plant with { Radius = Positive(line, value) },
                             "wander" => plant with { Wander = Number(line, value) },
-                            "count" => plant with { Trunks = Whole(line, value, 1, 12) },
+                            "count" => plant with { Trunks = Whole(line, value, 1, 60) },
+                            "spread" => plant with { Spread = Positive(line, value) },
+                            "lean" => plant with { Lean = Number(line, value) },
                             _ => throw Unknown(line, key),
                         };
                     break;
+                case "blossoms": plant = plant with { Blossoms = [.. plant.Blossoms, ReadBlossoms(line, materials)] }; break;
                 case "branches": branchings.Add(ReadBranching(line)); break;
                 case "leaves" or "needles":
                     var rule = new Leaves(20, 0.05f, 0.03f, line.Words[0] == "needles");
@@ -42,7 +45,7 @@ public static partial class ModelParser
                         };
                     (plant, leaves) = (plant with { Leaves = rule }, true);
                     break;
-                default: throw new ModelException(line.Number, $"unknown '{line.Words[0]}', expected trunk, branches, leaves or needles");
+                default: throw new ModelException(line.Number, $"unknown '{line.Words[0]}', expected trunk, branches, leaves, needles or blossoms");
             }
         }
         if (!leaves) throw new ModelException(start.Number, "a plant needs a leaves or needles line");

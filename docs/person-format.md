@@ -34,6 +34,8 @@ The tests check that every place exists, and that everybody gets through a whole
 ## .look
 
 Text such as `man`, `age 66`, `height 1.77`, `hair short04 #9a958c`, `beard full` and `wears tunic #77776a sleeve=0.6`.
+Clothes are made in the order they are listed: `trousers`, `boots`, `shoes`, `tunic`, `dress`, `vest`, `apron`, `belt`, `cape`.
+`trim=1` on a tunic or dress adds golden embroidery along its edges. Gear goes on top: `strap`, `bracers`, `guard` (left shoulder), `sword` (on the back) and `pouch` (needs a belt).
 Copy an existing one. After a change, make the body again:
 
     blender -b --python-exit-code 1 --python tools/people/make.py -- torvin

@@ -2,7 +2,7 @@ using System.Numerics;
 
 namespace Axiom.Core.Sdf;
 
-public enum MaterialKind { Plain, Metal, Wood, Stone, Glass, Ground, Leaf, Cloth, Bark, Foliage, Rock, Grass, Skin, Hair, Eye, Leather, Straw }
+public enum MaterialKind { Plain, Metal, Wood, Stone, Glass, Ground, Leaf, Cloth, Bark, Foliage, Rock, Grass, Skin, Hair, Eye, Leather, Straw, Petal, Plaster }
 
 /// <summary>A surface described by numbers; the shader turns them into a pattern.</summary>
 public sealed record Material(
@@ -19,4 +19,10 @@ public sealed record ModelPart(string Name, Material Material, float Cell, SdfNo
 
 public sealed record PointLight(Vector3 Position, Vector3 Color, float Power);
 
-public sealed record Model(string Name, IReadOnlyList<ModelPart> Parts, PointLight? Light, Plant? Plant = null);
+public sealed record Model(string Name, IReadOnlyList<ModelPart> Parts, PointLight? Light, Plant? Plant = null)
+{
+    /// <summary>Leaves and blossoms that grow over forms.</summary>
+    public IReadOnlyList<Growth> Growths { get; init; } = [];
+    /// <summary>Where smoke rises.</summary>
+    public IReadOnlyList<Vector3> Smokes { get; init; } = [];
+}

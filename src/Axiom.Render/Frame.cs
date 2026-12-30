@@ -78,6 +78,8 @@ internal static class Views
             frame.ShadowTexel[i] = 2 * radius / SunMapSize;
         }
 
+        // By day the eye is used to the sun, and lamps seem weak.
+        float dim = 1 - 0.80f * Terrain.Smooth(0.02f, 0.30f, scene.Light.SunDirection.Y) * (scene.Sky ? 1 : 0);
         // The lamp that matters most where the camera looks casts shadows. A few others only give light.
         var lamps = new List<(float Weight, Vector3 Position, Vector3 Color)>();
         foreach (var (model, world) in scene.Items)
@@ -85,7 +87,7 @@ internal static class Views
             if (model.Light is not { } lamp) continue;
             var position = Vector3.Transform(lamp.Position, world);
             float distance = Vector3.DistanceSquared(position, camera.Target);
-            if (distance < 60 * 60) lamps.Add((lamp.Power / (distance + 2), position, lamp.Color * lamp.Power));
+            if (distance < 60 * 60) lamps.Add((lamp.Power / (distance + 2), position, lamp.Color * (lamp.Power * dim)));
         }
         lamps.Sort((a, b) => b.Weight.CompareTo(a.Weight));
         if (lamps.Count > 0) (frame.LampPosition, frame.LampColor) = (new(lamps[0].Position, 1), new(lamps[0].Color, 0));

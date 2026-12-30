@@ -1,0 +1,19 @@
+model rosebush
+material leaf kind=foliage color=#4a6a2c rough=0.5
+material pink kind=petal color=#df6d92 rough=0.6
+material gold kind=petal color=#f0c044 rough=0.6
+grow leaves leaf density=1100 length=0.075 width=0.05 depth=0.26 patch=0.4 seed=12
+  smooth 0.4
+    pebble 1.4 1.7 1.2 at 0 0.5 0
+    pebble 1.1 1.2 1.1 at 0.7 0.3 0.1
+    pebble 1.0 1.4 1.0 at -0.6 0.4 -0.1
+bloom roses pink density=75 size=0.085 shape=rose depth=0.30 cover=0.75 patch=0.5 seed=13
+  smooth 0.4
+    pebble 1.4 1.7 1.2 at 0 0.5 0
+    pebble 1.1 1.2 1.1 at 0.7 0.3 0.1
+    pebble 1.0 1.4 1.0 at -0.6 0.4 -0.1
+bloom golden gold density=36 size=0.075 shape=rose depth=0.30 cover=0.45 patch=0.8 seed=14
+  smooth 0.4
+    pebble 1.4 1.7 1.2 at 0 0.5 0
+    pebble 1.1 1.2 1.1 at 0.7 0.3 0.1
+    pebble 1.0 1.4 1.0 at -0.6 0.4 -0.1

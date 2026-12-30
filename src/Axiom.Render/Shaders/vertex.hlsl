@@ -19,7 +19,7 @@ struct Varyings
     float3 normal : TEXCOORD1;
     float3 local : TEXCOORD2;    // in the model, so patterns move along with it
     float4 data : TEXCOORD3;     // ground: earth, rock, sand, meadow. Plants: shade, sway, phase, tint. Grass: color, height
-    float4 more : TEXCOORD4;     // ground: mud, water nearby. Plants and grass: along, across, swing, flutter
+    float4 more : TEXCOORD4;     // ground: mud, water nearby, cobble. Plants and grass: along, across, swing, flutter
 };
 
 /// How hard the wind blows at a place right now: gusts travel over the land.
@@ -60,6 +60,8 @@ Varyings PlantVertex(float3 position : TEXCOORD0, float3 normal : TEXCOORD1, flo
     float4x4 world = Placements[FirstInstance + instance].world;
     o.position = Blow(o.position, world[3].xyz, data, more, length(world[0].xyz));
     o.clip = mul(float4(o.position, 1), ViewProjection);
+    // Leaves right in front of the camera would hide everything. A point that is not a number removes its triangles.
+    if (length(o.position - Eye.xyz) < 1.1) o.clip = asfloat(0x7fc00000);
     return o;
 }
 

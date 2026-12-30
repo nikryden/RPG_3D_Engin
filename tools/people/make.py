@@ -13,10 +13,11 @@ sys.path.insert(0, here)
 import bpy
 from mathutils import Vector
 import numpy as np
-import beard, body, tailor
+import beard, body, gear, tailor
 from pack import Packer, smoothstep
 
 FOLDER = os.path.join(here, "..", "..", "content", "people")
+LEATHER = ("boots", "shoes", "belt", "strap", "bracers", "guard", "sword", "pouch")
 
 
 def read(path):
@@ -88,6 +89,7 @@ def make(name):
     high = fit.knee.z - 0.07
     covered, upper = 9, None
     band = vest = apron = None
+    trimmed = set()
     for kind, color, o in look["wears"]:
         c, shape, how = linear(color), None, "body"
         if kind == "trousers":
@@ -120,12 +122,26 @@ def make(name):
             worn.append(("shaft", "leather", shaft, c, 0.6, "body"))
             shape = parts["shoes"]
         elif kind == "shoes": shape = parts["shoes"]
+        elif kind in ("strap", "bracers", "guard"): shape = getattr(gear, kind)(fit, vest or upper)
+        elif kind == "sword":
+            shape, hilt = gear.sword(fit, vest or upper)
+            worn.append(("hilt", "metal", hilt, linear("#8f8a80"), 0.32, "chest"))
+            how = "chest"
+        elif kind == "pouch":
+            buckle, shape = gear.belongings(fit, band)
+            worn.append(("buckle", "metal", buckle, linear("#a8813f"), 0.35, "hips"))
+            how = "hips"
         else: raise SystemExit(f"{name}: cannot make '{kind}'")
-        worn.append((kind, "leather" if kind in ("boots", "shoes", "belt") else "cloth", shape, c, 0.6 if kind in ("boots", "shoes", "belt") else 0.92, how))
+        worn.append((kind, "leather" if kind in LEATHER else "cloth", shape, c, 0.6 if kind in LEATHER else 0.92, how))
+        if o.get("trim", 0): trimmed.add(kind)
         print(f"  {kind} {time.time() - started:.0f} s", flush=True)
 
+    # Embroidery follows the edges as they are now.
+    trims = {part: gear.edges(shape) for part, _, shape, *_ in worn if part in trimmed}
     for below in (upper, vest, apron):
         if band and below: tailor.tuck(below, band)
+    over = [w[2] for w in worn if w[0] in ("strap", "bracers", "guard")]
+    if over: gear.under(upper, over)
     for part, _, shape, *_ in worn:
         if part in ("tunic", "dress", "vest", "apron", "cape", "trousers"): tailor.rim(shape, 0.0035)
     for over in (vest, apron, band):
@@ -168,7 +184,7 @@ def make(name):
         beard.strands(os.path.join(FOLDER, "pictures", "strands.png"))
         out.add("beard", "hair", tailor.smooth(beard.grow(fit, chin, 1500, {"full": 0.055, "short": 0.018}[look["beard"]])), dyed(hair, 0.21), 0.7, "pictures/strands.png", weights="near", levels=(1,))
     for part, kind, shape, c, rough, how in worn:
-        out.add(part, kind, tailor.smooth(shape), c, rough, weights=how if how in ("skirt", "cape", "waist") else None,
+        out.add(part, kind, tailor.smooth(shape), c, rough, weights=how if how in ("skirt", "cape", "waist", "chest", "hips") else None, paint=(lambda p, near=trims[part]: (near(p), 0)) if part in trims else None,
                 levels=(0.55, 0.18, 0.05) if len(shape.data.polygons) > 9000 else (1, 0.4, 0.12))
     size = out.save(os.path.join(FOLDER, name + ".body"), name)
     print(f"ok {name}.body, {size / 1e6:.1f} MB, {[(p['name'], p['levels'][0]['indices'] // 3) for p in out.parts]}, {time.time() - started:.0f} s", flush=True)

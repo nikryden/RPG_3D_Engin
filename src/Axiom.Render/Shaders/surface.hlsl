@@ -27,35 +27,35 @@ float3 Bump(float3 n, float3 p, float height, float steepest)
 }
 
 /// Mixes the layers of the ground. Strengths come from steepness and hand-made paint.
-void MixGround(inout Material m, inout float height, inout float3 tilt, out float water, float3 p, float3 n, float distance, float pixel, float4 paint, float mud, float shore)
+void MixGround(inout Material m, inout float height, inout float3 tilt, out float water, float3 p, float3 n, float distance, float pixel, float4 paint, float mud, float shore, float cobble)
 {
     float2 xz = p.xz;
     float3 natural = NaturalGround(1 - n.y, xz);
-    float total = dot(paint, 1) + mud, cover = total > 0 ? PaintCover(total, xz) : 0;
+    float total = dot(paint, 1) + mud + cobble, cover = total > 0 ? PaintCover(total, xz) : 0;
     float grass = natural.x * (1 - cover), earth = natural.y * (1 - cover), rock = natural.z * (1 - cover), sand = 0;
     if (cover > 0)
     {
         float share = cover / total;
-        grass += paint.w * share; earth += paint.x * share; rock += paint.y * share; sand = paint.z * share; mud *= share;
+        grass += paint.w * share; earth += paint.x * share; rock += paint.y * share; sand = paint.z * share; mud *= share; cobble *= share;
     }
-    else mud = 0;
+    else mud = cobble = 0;
 
     // Nothing loose stays on a wall.
     float hold = smoothstep(0.52, 0.70, n.y + (Noise2(xz * 1.3) - 0.5) * 0.12);
-    grass *= hold; earth *= hold; sand *= hold; mud *= hold;
-    rock = 1 - grass - earth - sand - mud;
+    grass *= hold; earth *= hold; sand *= hold; mud *= hold; cobble *= hold;
+    rock = 1 - grass - earth - sand - mud - cobble;
 
     // Below the blades it is dark. Where they end, the ground takes over their color.
     float blades = 1 - smoothstep(16, 52, distance);
     float detail = exp(-distance / 22), thatch = Fbm2(xz * 13);
-    Layer layers[5];
+    Layer layers[6];
     layers[0].color = GrassTint(xz) * lerp(1.12 * (0.55 + 0.45 * Fbm2(xz * 1.7) + 0.45 * Fbm2(xz * 0.17 + 33)), 0.72 * (0.5 + thatch), blades);
     layers[0].color = lerp(layers[0].color, float3(0.10, 0.075, 0.04), smoothstep(0.55, 0.75, thatch) * 0.5 * blades);
     layers[0].color = lerp(layers[0].color, dot(layers[0].color, float3(0.3, 0.55, 0.15)) * float3(1.15, 1.1, 0.7), 0.35 * (1 - blades));
     layers[0].height = 0.035 * thatch + 0.02;
     layers[0].roughness = 0.95;
     layers[0].tilt = 0;
-    layers[1] = layers[2] = layers[3] = layers[4] = layers[0];
+    layers[1] = layers[2] = layers[3] = layers[4] = layers[5] = layers[0];
     [branch] if (earth > 0.01) 
     {
         // Gravel along water, and in patches elsewhere.
@@ -81,16 +81,17 @@ void MixGround(inout Material m, inout float height, inout float3 tilt, out floa
     }
     [branch] if (sand > 0.01) layers[3] = Sandy(xz, detail);
     [branch] if (mud > 0.01) layers[4] = Muddy(xz, detail);
+    [branch] if (cobble > 0.01) layers[5] = Cobbled(xz, detail, pixel);
 
-    float weights[5] = { grass, earth, rock, sand, mud };
+    float weights[6] = { grass, earth, rock, sand, mud, cobble };
     float top = 0;
-    for (int i = 0; i < 5; i++) if (weights[i] > 0.01) top = max(top, weights[i] + layers[i].height * 5);
+    for (int i = 0; i < 6; i++) if (weights[i] > 0.01) top = max(top, weights[i] + layers[i].height * 5);
     float sum = 0;
     m.color = 0; m.roughness = 0;
-    for (int k = 0; k < 5; k++)
+    for (int k = 0; k < 6; k++)
     {
         float w = weights[k] > 0.01 ? max(weights[k] + layers[k].height * 5 - top + 0.22, 0) : 0;
-        m.color += layers[k].color * w; height += k == 2 || k == 1 ? 0 : layers[k].height * w; m.roughness += layers[k].roughness * w;
+        m.color += layers[k].color * w; height += k == 2 || k == 1 || k == 5 ? 0 : layers[k].height * w; m.roughness += layers[k].roughness * w;
         tilt += (k == 2 ? rockTilt : layers[k].tilt) * w;
         sum += w;
     }
@@ -148,7 +149,7 @@ Material Evaluate(float3 p, float3 local, float3 n, float3 v, float distance, fl
     }
     else if (kind == 5)
     {
-        MixGround(m, height, tilt, water, p, n, distance, pixel, data, more.x, more.y);
+        MixGround(m, height, tilt, water, p, n, distance, pixel, data, more.x, more.y, more.z);
         thirst = 0.5;
     }
     else if (kind == 6) // leaves: clumps of lighter and darker green that let light through
@@ -168,10 +169,10 @@ Material Evaluate(float3 p, float3 local, float3 n, float3 v, float distance, fl
     {
         float2 lies = float2(local.x + local.z * 0.15, local.y * 1.4);
         float stalks = ValueNoise(float3(lies.x * 85, lies.y * 3.2, local.z * 0.6)), bundles = Fbm(float3(lies.x * 5, lies.y * 1.2, 2));
-        float rows = frac(lies.y * 1.05 + bundles * 0.35), away = exp(-distance / 14);
-        m.color *= lerp(1, 0.55 + 0.85 * stalks, max(away, 0.25)) * lerp(0.72, 1.25, bundles) * lerp(1, 0.62, smoothstep(0.16, 0.0, rows));
-        m.color = lerp(m.color, float3(0.10, 0.12, 0.05), 0.35 * smoothstep(0.55, 0.8, Fbm(p * 0.9)));
-        height = (stalks * 0.012 + smoothstep(0, 0.25, rows) * 0.03) * away;
+        float rows = frac(lies.y * 0.8 + bundles * 0.9), away = exp(-distance / 14);
+        m.color *= lerp(1, 0.55 + 0.85 * stalks, max(away, 0.25)) * lerp(0.72, 1.25, bundles) * lerp(1, 0.86, smoothstep(0.16, 0.0, rows));
+        m.color = lerp(m.color, float3(0.10, 0.12, 0.05), 0.65 * smoothstep(0.50, 0.75, Fbm(p * 0.9)) * (0.5 + stalks));
+        height = (stalks * 0.012 + smoothstep(0, 0.25, rows) * 0.010) * away;
         m.soft = 0.2;
         thirst = 0.5;
     }
@@ -203,6 +204,24 @@ Material Evaluate(float3 p, float3 local, float3 n, float3 v, float distance, fl
         m.soft = 0.35;
         m.through = m.color * float3(1.35, 1.25, 0.55) * (0.35 + 0.65 * m.open);
         thirst = 0.25;
+    }
+    else if (kind == 18) // plaster put on by hand, stained by rain and worn off near the ground
+    {
+        float stain = Fbm(q * float3(0.9, 0.35, 0.9)), fine = Fbm(q * 5), low = smoothstep(0.75, 0.0, local.y + (stain - 0.5) * 0.7);
+        m.color *= lerp(0.72, 1.12, stain) * lerp(0.9, 1.07, fine);
+        m.color = lerp(m.color, m.color * float3(0.62, 0.58, 0.45), 0.75 * low);
+        height = (Fbm(q * 1.6) * 0.03 + fine * 0.006) * exp(-distance / 25);
+        thirst = 0.3;
+    }
+    else if (kind == 17) // petals: darker at the heart, and sunlight shines through
+    {
+        float own = frac(data.w * 7.3);
+        m.color *= lerp(0.80, 1.20, own) * lerp(0.34, 1.12, smoothstep(0.1, 1, more.x));
+        m.color = lerp(m.color, dot(m.color, 1.0 / 3), 0.22 * frac(data.w * 23.1));
+        m.open = 1 - data.x * 0.8;
+        m.soft = 0.5;
+        m.through = m.color * 0.8 * m.open;
+        thirst = 0.15;
     }
     else if (kind == 10) // natural rock, with moss on top. Look.z is small for cliffs and large for small stones
     {
@@ -285,14 +304,14 @@ Drawn Lit(Material m, float3 p, float3 n, float3 v, float distance)
     if (LampPosition.w > 0 && lamp2 < 144)
     {
         float fade = saturate(1 - lamp2 / 144);
-        color += Shade(m, v, toLamp * rsqrt(lamp2), LampColor.rgb * LampLight(p, n) * fade * fade / (lamp2 + 0.12));
+        color += Shade(m, v, toLamp * rsqrt(lamp2), LampColor.rgb * LampLight(p, n) * fade * fade / (lamp2 + 0.9));
     }
 
     for (int i = 0; i < (int)Air.w; i++)
     {
         float3 to = Others[i * 2].xyz - p;
         float far2 = dot(to, to), fade = saturate(1 - far2 / 144);
-        if (fade > 0) color += Shade(m, v, to * rsqrt(far2), Others[i * 2 + 1].rgb * fade * fade / (far2 + 0.12));
+        if (fade > 0) color += Shade(m, v, to * rsqrt(far2), Others[i * 2 + 1].rgb * fade * fade / (far2 + 0.9));
     }
 
     float3 f0 = lerp(0.04, m.color, m.metal);

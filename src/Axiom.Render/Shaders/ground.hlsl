@@ -1,4 +1,4 @@
-// The ground: grass floor, earth, rock, sand and mud. Each layer has a color and a height in meters.
+// The ground: grass floor, earth, rock, sand, mud and cobble. Each layer has a color and a height in meters.
 // Where layers meet, the higher one shows, so sand fills the gaps between stones.
 struct Layer { float3 color; float height; float roughness; float3 tilt; }; // tilt: a slope that is known exactly
 
@@ -85,6 +85,53 @@ Layer Sandy(float2 xz, float detail)
     l.height = 0.030 * ripple * strength + 0.04 * soft + 0.0015 * grain;
     l.roughness = 0.9;
     l.tilt = 0;
+    return l;
+}
+
+/// Paving stones: flat, worn round at the edges, no two alike, with earth and moss between them.
+Layer Cobbled(float2 xz, float detail, float pixel)
+{
+    // Every stone is the area that is closest to its middle. Slightly longer across than along.
+    float2 p = xz * float2(3.3, 4.3) + (float2(Noise2(xz * 1.4), Noise2(xz * 1.4 + 9)) - 0.5) * 0.7, cell = floor(p), f = p - cell, home = 0, first = 0;
+    float best = 9;
+    for (int y = -1; y <= 1; y++)
+        for (int x = -1; x <= 1; x++)
+        {
+            float2 c = float2(x, y), r = c + 0.5 + (float2(Hash2(cell + c), Hash2(cell + c + 17.7)) - 0.5) * 0.72 - f;
+            if (dot(r, r) < best) { best = dot(r, r); first = r; home = c; }
+        }
+    float edge = 9, second = 9;
+    float2 away = 0;
+    for (int j = -2; j <= 2; j++)
+        for (int i = -2; i <= 2; i++)
+        {
+            float2 c = home + float2(i, j), r = c + 0.5 + (float2(Hash2(cell + c), Hash2(cell + c + 17.7)) - 0.5) * 0.72 - f, d = r - first;
+            if (dot(d, d) < 1e-4) continue;
+            float e = dot((first + r) * 0.5, normalize(d));
+            if (e < edge) { second = edge; edge = e; away = normalize(d); } else second = min(second, e);
+        }
+    // Where two gaps meet the corner is worn off as well.
+    float near = edge - 0.055 * exp(-max(second - edge, 0) * 9);
+    float own = Hash2(cell + home + 5.5), other = Hash2(cell + home + 51.5), gap = 0.022 + 0.022 * other + 0.030 * (Noise2(xz * 23) - 0.5);
+    float t = saturate((near - gap) / 0.26), dome = sqrt(1 - (1 - t) * (1 - t)), stone = smoothstep(0, 0.05, near - gap), show = 1 - smoothstep(0.10, 0.34, pixel * 3);
+    float rough = Fbm2(xz * 9 + own * 50), grain = lerp(0.5, Noise2(xz * 160), detail);
+
+    Layer l;
+    float3 tone = lerp(float3(0.150, 0.138, 0.125), float3(0.265, 0.245, 0.215), own);
+    tone = lerp(tone, float3(0.235, 0.180, 0.135), 0.55 * step(0.78, other));
+    tone *= (0.45 + 0.85 * rough + 0.25 * grain) * lerp(0.35, 1.10, dome);
+    float3 dirt = float3(0.060, 0.044, 0.028) * (0.4 + 0.9 * Fbm2(xz * 19));
+    float green = smoothstep(0.42, 0.62, Fbm2(xz * 0.8 + 12) + 0.10 * Noise2(xz * 14));
+    dirt = lerp(dirt, float3(0.034, 0.052, 0.014) * (0.5 + Noise2(xz * 70)), green);
+    tone = lerp(tone, float3(0.085, 0.105, 0.040), 0.45 * green * (1 - dome * 0.8));
+    l.color = lerp(lerp(dirt, tone, stone), lerp(dirt, tone, 0.80), 1 - show);
+    l.height = 0.055 * dome * stone + 0.006 * rough + 0.004 * Fbm2(xz * 19);
+    l.roughness = lerp(0.95, 0.68 + 0.18 * rough, stone);
+    // The slope of the worn edge, and every stone lies a little askew.
+    float steep = t > 0 && t < 1 ? min((1 - t) / max(dome, 0.12), 2.4) * 0.48 : 0;
+    float2 lean = away * steep * float2(2.7, 3.3) / 3 + (float2(own, other) - 0.5) * 0.34 * stone;
+    lean += (float2(Noise2(xz * 24 + own * 9), Noise2(xz * 24 + 40)) - 0.5) * 0.55 * stone * detail;
+    l.tilt = float3(-lean.x, 0, -lean.y) * show;
     return l;
 }
 

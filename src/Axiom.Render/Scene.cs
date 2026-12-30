@@ -19,6 +19,8 @@ public sealed class Scene
     public List<GpuModel> Water { get; } = [];
     /// <summary>Where waterfalls land. The nearest 32 have mist.</summary>
     public List<Waterfall> Falls { get; } = [];
+    /// <summary>The tops of chimneys and fires that smoke. The nearest 32 falls and smokes are drawn.</summary>
+    public List<Vector3> Smokes { get; } = [];
     /// <summary>Rings that grow in the water: a position and, in W, a strength from 0 to 1, and an age in seconds. The last 48 count.</summary>
     public List<(Vector4 Place, float Age)> Ripples { get; } = [];
     /// <summary>Seconds, for waves. Separate, so things float exactly on the waves of the simulation.</summary>
@@ -38,6 +40,7 @@ public sealed class Scene
     {
         // A placement never uses its fourth column, so the level travels there. 0 means no water.
         world.M14 = water ?? 0;
+        foreach (var smoke in model.Smokes) Smokes.Add(Vector3.Transform(smoke, world));
         Items.Add((model, world));
     }
 
@@ -57,6 +60,7 @@ public sealed class Scene
         Pressed.Clear();
         Water.Clear();
         Falls.Clear();
+        Smokes.Clear();
         Ripples.Clear();
     }
 }

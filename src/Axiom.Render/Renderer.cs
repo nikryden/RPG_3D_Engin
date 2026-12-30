@@ -22,9 +22,11 @@ public sealed unsafe class Renderer : IDisposable
     private readonly DrawList list;
     private readonly GrassLayer grass;
     private readonly WaterLayer water;
+    private readonly Lens lens;
     private readonly SDL_GPUTexture* sunMaps, lampMaps;
     private SDL_GPUTexture* multisampled, nearness, depth;
     private SDL_GPUTexture* behind, behindNearness; // the world without water, which the water shows and mirrors
+    private SDL_GPUTexture* light; // the finished world, before the lens makes a picture of it
     internal SDL_GPUTexture* Picture { get; private set; }
     public int Width { get; private set; }
     public int Height { get; private set; }
@@ -44,6 +46,7 @@ public sealed unsafe class Renderer : IDisposable
         list = new(device);
         grass = new(device);
         water = new(pipelines);
+        lens = new(device, pipelines);
         sunMaps = CreateTexture(Pipelines.DepthFormat, DepthTarget | Readable, Single, Views.SunMapSize, Views.SunMapSize, 3);
         lampMaps = CreateTexture(Pipelines.DepthFormat, DepthTarget | Readable, Single, Views.LampMapSize, Views.LampMapSize, 6);
     }
@@ -53,12 +56,14 @@ public sealed unsafe class Renderer : IDisposable
         if (width == Width && height == Height) return;
         ReleaseTargets();
         (Width, Height) = (width, height);
-        multisampled = CreateTexture(Pipelines.ColorFormat, ColorTarget, Pipelines.Samples, width, height);
+        multisampled = CreateTexture(Pipelines.LightFormat, ColorTarget, Pipelines.Samples, width, height);
         nearness = CreateTexture(Pipelines.NearnessFormat, ColorTarget, Pipelines.Samples, width, height);
         depth = CreateTexture(Pipelines.DepthFormat, DepthTarget, Pipelines.Samples, width, height);
-        behind = CreateTexture(Pipelines.ColorFormat, ColorTarget | Readable, Single, width, height);
+        light = CreateTexture(Pipelines.LightFormat, ColorTarget | Readable, Single, width, height);
+        behind = CreateTexture(Pipelines.LightFormat, ColorTarget | Readable, Single, width, height);
         behindNearness = CreateTexture(Pipelines.NearnessFormat, ColorTarget | Readable, Single, width, height);
         Picture = CreateTexture(Pipelines.ColorFormat, ColorTarget | Readable, Single, width, height);
+        lens.Resize(width, height, (w, h) => (nint)CreateTexture(Pipelines.LightFormat, ColorTarget | Readable, Single, w, h));
     }
 
     /// <summary>Renders one picture and copies it back from the graphics card.</summary>
@@ -101,18 +106,17 @@ public sealed unsafe class Renderer : IDisposable
         list.Begin(scene);
         int main = list.AddView(scene, view, eye, openNear: false, smallest: 0);
         // Views are numbered in order: the camera, 3 for the sun, then 6 for the lamp.
-        for (int i = 0; i < 3; i++) list.AddView(scene, frame.SunMaps[i], eye, openNear: true, smallest: frame.ShadowTexel[i] * 2, coarser: i / 2);
-        for (int i = 0; lamp && i < 6; i++) list.AddView(scene, frame.LampMaps[i], eye, openNear: false, smallest: 0);
+        for (int i = 0; i < 3; i++) list.AddView(scene, frame.SunMaps[i], eye, openNear: true, smallest: frame.ShadowTexel[i] * 2, coarser: i / 2, simpler: i > 0);
+        for (int i = 0; lamp && i < 6; i++) list.AddView(scene, frame.LampMaps[i], eye, openNear: false, smallest: 0.05f, simpler: true);
         list.Upload(commands);
         grass.Prepare(commands, scene.Grass);
 
         for (int i = 0; i < 3; i++) DrawShadows(commands, sunMaps, i, Views.Uniforms(scene, eye, frame.SunMaps[i]), main + 1 + i);
         for (int i = 0; lamp && i < 6; i++) DrawShadows(commands, lampMaps, i, Views.Uniforms(scene, eye, frame.LampMaps[i]), main + 4 + i);
         var (right, up, forward) = camera.Rays((float)Width / Height);
-        DrawPicture(commands, scene, frame, Views.Uniforms(scene, eye, view) with
-        {
-            RayRight = new(right, 0), RayUp = new(up, 0), RayForward = new(forward, 0),
-        }, main);
+        var seen = Views.Uniforms(scene, eye, view) with { RayRight = new(right, 0), RayUp = new(up, 0), RayForward = new(forward, 0) };
+        DrawWorld(commands, scene, frame, seen, main);
+        lens.Draw(commands, light, behindNearness, Picture, sunMaps, lampMaps, frame, seen);
         Gui?.Draw(commands, Picture, Width, Height);
     }
 
@@ -133,28 +137,30 @@ public sealed unsafe class Renderer : IDisposable
         SDL_EndGPURenderPass(pass);
     }
 
-    private void DrawPicture(SDL_GPUCommandBuffer* commands, Scene scene, FrameUniforms frame, ViewUniforms view, int number)
+    private void DrawWorld(SDL_GPUCommandBuffer* commands, Scene scene, FrameUniforms frame, ViewUniforms view, int number)
     {
         // First everything solid. Water and rain come in a second pass, because water needs a finished picture to bend.
-        bool wet = water.Prepare(scene, view.ViewProjection);
+        bool wet = water.Prepare(scene, view.ViewProjection), more = wet || scene.Smokes.Count > 0;
         float falling = MathF.Max(scene.Weather.Rain, scene.Weather.Snowfall);
+        var empty = Vector3.Zero;
+        if (!scene.Sky) empty = new(MathF.Pow(Background.X, 2.2f), MathF.Pow(Background.Y, 2.2f), MathF.Pow(Background.Z, 2.2f));
         var colors = stackalloc SDL_GPUColorTargetInfo[2];
         colors[0] = new()
         {
             texture = multisampled,
-            resolve_texture = wet ? behind : Picture,
-            clear_color = new() { r = Background.X, g = Background.Y, b = Background.Z, a = 1 },
+            resolve_texture = more ? behind : light,
+            clear_color = new() { r = empty.X, g = empty.Y, b = empty.Z, a = 1 },
             load_op = SDL_GPULoadOp.SDL_GPU_LOADOP_CLEAR,
-            store_op = wet || falling > 0 ? SDL_GPUStoreOp.SDL_GPU_STOREOP_RESOLVE_AND_STORE : SDL_GPUStoreOp.SDL_GPU_STOREOP_RESOLVE,
+            store_op = more || falling > 0 ? SDL_GPUStoreOp.SDL_GPU_STOREOP_RESOLVE_AND_STORE : SDL_GPUStoreOp.SDL_GPU_STOREOP_RESOLVE,
             cycle = true,
             cycle_resolve_texture = true,
         };
         colors[1] = new()
         {
             texture = nearness,
-            resolve_texture = wet ? behindNearness : null,
+            resolve_texture = behindNearness,
             load_op = SDL_GPULoadOp.SDL_GPU_LOADOP_CLEAR,
-            store_op = wet ? SDL_GPUStoreOp.SDL_GPU_STOREOP_RESOLVE : SDL_GPUStoreOp.SDL_GPU_STOREOP_DONT_CARE,
+            store_op = SDL_GPUStoreOp.SDL_GPU_STOREOP_RESOLVE,
             cycle = true,
             cycle_resolve_texture = true,
         };
@@ -185,18 +191,15 @@ public sealed unsafe class Renderer : IDisposable
             SDL_DrawGPUPrimitives(pass, 3, 1, 0, 0);
         }
         SDL_EndGPURenderPass(pass);
-        if (!wet && falling <= 0) return;
+        if (!more && falling <= 0) return;
 
-        colors[0].resolve_texture = Picture;
+        colors[0].resolve_texture = light;
         (colors[0].load_op, colors[0].store_op, colors[0].cycle) = (SDL_GPULoadOp.SDL_GPU_LOADOP_LOAD, SDL_GPUStoreOp.SDL_GPU_STOREOP_RESOLVE, false);
         (depthTarget.load_op, depthTarget.store_op, depthTarget.cycle) = (SDL_GPULoadOp.SDL_GPU_LOADOP_LOAD, SDL_GPUStoreOp.SDL_GPU_STOREOP_DONT_CARE, false);
         pass = SDL_BeginGPURenderPass(commands, colors, 1, &depthTarget);
         SDL_BindGPUFragmentSamplers(pass, 0, maps, 2);
-        if (wet)
-        {
-            list.Triangles += water.Draw(commands, pass, scene, view, Width, Height, behind, behindNearness);
-            water.DrawMist(commands, pass, scene, view);
-        }
+        if (more) list.Triangles += water.Draw(commands, pass, scene, view, Width, Height, behind, behindNearness);
+        if (more) water.DrawMist(commands, pass, scene, view);
         if (falling > 0)
         {
             SDL_BindGPUGraphicsPipeline(pass, pipelines.Drops);
@@ -224,7 +227,7 @@ public sealed unsafe class Renderer : IDisposable
             {
                 var m = piece.Material;
                 if (shadows && m.Kind == MaterialKind.Glass) continue; // light shines through
-                bool plant = m.Kind is MaterialKind.Bark or MaterialKind.Foliage;
+                bool plant = m.Kind is MaterialKind.Bark or MaterialKind.Foliage or MaterialKind.Petal;
                 var wanted = model.Bends ? shadows ? pipelines.PersonShadow : pipelines.Person
                     : shadows ? plant ? pipelines.PlantShadow : pipelines.Shadow : plant ? pipelines.Plant : pipelines.Surface;
                 if (wanted != bound)
@@ -273,6 +276,7 @@ public sealed unsafe class Renderer : IDisposable
         SDL_ReleaseGPUTexture(device.Handle, nearness);
         SDL_ReleaseGPUTexture(device.Handle, depth);
         SDL_ReleaseGPUTexture(device.Handle, behind);
+        SDL_ReleaseGPUTexture(device.Handle, light);
         SDL_ReleaseGPUTexture(device.Handle, behindNearness);
         SDL_ReleaseGPUTexture(device.Handle, Picture);
         Picture = null;
@@ -285,6 +289,7 @@ public sealed unsafe class Renderer : IDisposable
         SDL_ReleaseGPUTexture(device.Handle, lampMaps);
         list.Dispose();
         grass.Dispose();
+        lens.Dispose();
         pipelines.Dispose();
     }
 }

@@ -34,6 +34,22 @@ Material Dress(PersonVaryings i, float3 n, float distance, float4 drawn)
         m.color *= lerp(1, 0.62 + 0.5 * threads, seen) * lerp(0.82, 1.14, Fbm(at * 11)) * lerp(1, 0.90 + 0.2 * ValueNoise(at * float3(160, 45, 160)), exp(-distance / 6));
         m.color = lerp(m.color, float3(0.15, 0.115, 0.08), 0.20 * smoothstep(0.45, 0.02, at.y) * Fbm(at * 9));
         m.soft = 0.25;
+        // Embroidery along the edges: two cords with a row of small lozenges between them. X is 1 at the edge, 0 from 7 cm on.
+        [branch] if (i.more.x > 0.4)
+        {
+            float from = (1 - i.more.x) * 0.07, wide = max(pixel, 0.0006), along = abs(n.y) > 0.8 ? at.x + at.z : atan2(at.x, at.z) * 0.24 + (abs(at.x) > 0.24 ? at.y : 0);
+            float cords = max(1 - smoothstep(0.0030, 0.0030 + wide, abs(from - 0.0045)), 1 - smoothstep(0.0020, 0.0020 + wide, abs(from - 0.0320)));
+            float2 cell = float2(abs(frac(along / 0.022) - 0.5) * 0.022, abs(from - 0.0185));
+            float gems = 1 - smoothstep(0.0085, 0.0085 + wide, cell.x + cell.y), heart = 1 - smoothstep(0.0030, 0.0030 + wide, cell.x + cell.y);
+            float gold = saturate(max(cords, gems - heart * 0.8)), band = 1 - smoothstep(0.0345, 0.0345 + wide, from);
+            float strands = 0.72 + 0.28 * sin((along + from) * 4200) * smoothstep(1.0, 0.3, pixel * 1300);
+            m.color = lerp(m.color, m.color * 0.50, band);
+            m.color = lerp(m.color, float3(0.52, 0.33, 0.095) * strands, gold);
+            m.roughness = lerp(m.roughness, 0.42, gold);
+            m.metal = 0.45 * gold;
+            m.soft *= 1 - gold;
+            height += gold * 0.0011 * exp(-distance / 4);
+        }
         height = (Fbm(at * 55) * 0.0011 + threads * 0.00012 * seen) * exp(-distance / 5);
     }
     else if (kind == 12) // skin
@@ -61,6 +77,14 @@ Material Dress(PersonVaryings i, float3 n, float distance, float4 drawn)
         m.color = drawn.rgb * 0.85;
         m.roughness = 0.08;
         m.open *= 0.75; // mostly the ground is mirrored
+        thirst = 0;
+    }
+    else if (kind == 1) // metal, scratched and worn
+    {
+        float worn = Fbm(at * 60);
+        m.metal = 0.9;
+        m.color *= lerp(0.55, 1.15, worn);
+        m.roughness = lerp(0.55, 0.26, worn);
         thirst = 0;
     }
     else if (kind == 15) // leather

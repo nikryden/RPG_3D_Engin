@@ -1,0 +1,18 @@
+model wattle
+# A low fence of woven branches, 2 m along X.
+material timber kind=wood color=#7c6448 rough=0.9 scale=9
+part posts timber cell=0.025
+  crooked 0.04 0.5
+    union
+      capsule 0.045 1.15 at -0.98 0.32 0
+      capsule 0.040 1.05 at -0.33 0.30 0
+      capsule 0.042 1.12 at 0.33 0.32 0
+part rails timber cell=0.02
+  crooked 0.09 0.55
+    union
+      capsule 0.026 2.15 at 0 0.24 0.045 rot 0 0 90
+      capsule 0.024 2.15 at 0 0.42 -0.045 rot 0 0 91
+      capsule 0.026 2.15 at 0 0.60 0.045 rot 0 0 89
+      capsule 0.020 0.95 at -0.65 0.45 0 rot 0 0 52
+      capsule 0.020 0.95 at 0.02 0.45 0 rot 0 0 -52
+      capsule 0.020 0.95 at 0.68 0.45 0 rot 0 0 52

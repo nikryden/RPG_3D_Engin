@@ -30,6 +30,10 @@ public sealed record Plant(Material Bark, Material Leaf, int Seed)
     public float Wander { get; init; } = 4;
     /// <summary>Several trunks from one foot make a shrub.</summary>
     public int Trunks { get; init; } = 1;
+    /// <summary>How far apart several trunks stand, in meters, and how much they lean outward.</summary>
+    public float Spread { get; init; }
+    public float Lean { get; init; } = 1;
+    public IReadOnlyList<Blossoms> Blossoms { get; init; } = [];
     public IReadOnlyList<Branching> Branchings { get; init; } = [];
     public Leaves Leaves { get; init; } = new(20, 0.06f, 0.04f, false);
 }

@@ -21,12 +21,15 @@ The game is original: no names, characters, maps, text, art or music from other 
 
 ## Conventions
 - Meters, Y up, right-handed. Triangles counter-clockwise from outside. Colors linear inside, sRGB in files.
-- Structs and HLSL blocks must match: `FrameUniforms` common.hlsl, `ViewUniforms` vertex.hlsl, `SurfaceUniforms` surface.hlsl, `TileUniforms` grass.hlsl, `WaterUniforms` waves.hlsl, `MistUniforms` mist.hlsl. `Swell` is written twice: Water.cs and waves.hlsl. So is the number of ripples: `Wake.Most` and `Ripples`.
+- Structs and HLSL blocks must match: `FrameUniforms` common.hlsl, `ViewUniforms` vertex.hlsl, `SurfaceUniforms` surface.hlsl, `TileUniforms` grass.hlsl, `WaterUniforms` waves.hlsl, `MistUniforms` mist.hlsl, `LensUniforms` haze.hlsl, shrink.hlsl and lens.hlsl. `Swell` is written twice: Water.cs and waves.hlsl. So is the number of ripples: `Wake.Most` and `Ripples`.
 - Walls and boulders (`Rocks`) and loose stones (`StoneField`, one mesh per 16 m) come from the shape of land and water, waterfalls from river levels (`Waterfalls`, drawn by `FallingWater`). Neither is stored in world files.
 - Movements plan where hips, hands and feet are (`Stance`) and only then bend the limbs (`Pose.Reach`). Mix stances, not poses, or feet slide.
 - `Vertex.Data` on people means 3 bones with weights, blood, beard and openness; pictures have their own vertex stream. See person.hlsl.
 - A static model named `*-roof` is hidden while the player is under it.
 - `MaterialKind` numbers are used in surface.hlsl. `Vertex.Data` means paint and nearby water on ground, flow, depth, wildness, fall and rapids on water (see `Waters.Build`), and shade and sway on plants.
+- Shaders return light through `Finish`, which squeezes it below 1. `Lens` turns it into the picture: dark corners, sunbeams, glow, colors.
+- Leaves and blossoms that cover a shape are a `Growth` (`grow` and `bloom` in .sdf files), those on a plant are `Blossoms`.
+- Paint has six kinds, one byte each. Cobble is the sixth, and moves to byte 6 in ground vertices because byte 5 is water nearby.
 - Every change to a `WorldMap` goes through `WorldEditor`, or undo breaks. A `GroundTile` in use is never modified.
 - The simulation runs in fixed 1/60 s steps and must stay repeatable. Game rules go in Axiom.Sim, with a test.
 - Create nothing from Jolt before `Foundation.Init` (see `Physics`).

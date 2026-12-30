@@ -1,6 +1,6 @@
 world valley
 hour 9
-start -5.5 4
+start -7.6 5.7
 thing slab at -2.6 0.03 0.9 turn 0 scale 1 fixed
 thing lantern at -2.6 0.12 0.9 turn 23 scale 1 loose
 thing crate at -3.9 0.29 -1.2 turn 11.5 scale 1 loose
@@ -28,24 +28,141 @@ thing well at 0.5 0 4.2 turn 20 scale 1 fixed
 thing chopblock at 11.4 0 4.4 turn 30 scale 1 fixed
 thing woodpile at 13.9 0 5.3 turn 8 scale 1 fixed
 thing woodpile at 13 0 -9.4 turn 90 scale 1 fixed
-thing bench at 11.5 0 -5 turn -90 scale 1 fixed
+thing bench at 11.45 0 -4.6 turn -90 scale 1 fixed
 thing netrack at -9.6 0 -8.4 turn 80 scale 1 fixed
 thing bench at -7.9 0 -9.2 turn -75 scale 1 fixed
-thing fence at 3.6 0 8.9 turn 0 scale 1 fixed
-thing fence at 5.62 0 8.9 turn 0 scale 1 fixed
-thing fence at 7.64 0 8.9 turn 0 scale 1 fixed
-thing fence at 9.66 0 8.9 turn 0 scale 1 fixed
-thing fence at 12.6 0 10.4 turn 90 scale 1 fixed
-thing fence at 12.6 0 12.42 turn 90 scale 1 fixed
-thing fence at 12.6 0 14.44 turn 90 scale 1 fixed
-thing birch at 18.5 0 -8.5 turn 40 scale 1 fixed
-thing oak at -2.5 0 10.5 turn 90 scale 1 fixed
-thing birch at 9.5 0 -18.5 turn 10 scale 1 fixed
-thing pine at 0.4 0 -19 turn 0 scale 1 fixed
-thing birch at 19.5 0 3.6 turn 200 scale 0.9 fixed
-thing shrub at 7.9 0 -16.3 turn 30 scale 1 fixed
-thing shrub at 17.6 0 1.4 turn 120 scale 1 fixed
-thing shrub at -7.4 0 -16.6 turn 200 scale 1 fixed
+thing garden/wattle at 3.6 0 8.9 turn 0 scale 1 fixed
+thing garden/wattle at 5.62 0 8.9 turn 0 scale 1 fixed
+thing garden/wattle at 7.64 0 8.9 turn 0 scale 1 fixed
+thing garden/wattle at 9.66 0 8.9 turn 0 scale 1 fixed
+thing garden/wattle at 12.6 0 10.4 turn 90 scale 1 fixed
+thing garden/wattle at 12.6 0 12.42 turn 90 scale 1 fixed
+thing garden/wattle at 12.6 0 14.44 turn 90 scale 1 fixed
+thing garden/rosebush at -3.457 0 5.041 turn 244.5 scale 1.143 fixed
+thing garden/foxglove at -4.013 0 5.554 turn 124.7 scale 0.983 fixed
+thing garden/foxglove at -4.544 0 5.92 turn 93.4 scale 0.983 fixed
+thing garden/rosebush at -5.121 0 6.466 turn 290.1 scale 0.818 fixed
+thing garden/foxglove at -5.709 0 6.982 turn 309.9 scale 0.932 fixed
+thing garden/allium at -6.341 0 7.34 turn 220.5 scale 1.015 fixed
+thing garden/larkspur at -6.975 0 7.875 turn 95.7 scale 0.992 fixed
+thing garden/foxglove at -7.355 0 8.346 turn 8.2 scale 1.025 fixed
+thing garden/allium at -7.959 0 8.612 turn 119.1 scale 0.934 fixed
+thing garden/allium at -8.358 0 9.102 turn 292.3 scale 1.103 fixed
+thing garden/phlox-white at -3.816 0 4.537 turn 158.6 scale 0.873 fixed
+thing garden/phlox-white at -4.427 0 4.725 turn 291.4 scale 0.882 fixed
+thing garden/phlox-white at -4.841 0 5.364 turn 72.2 scale 0.801 fixed
+thing garden/phlox-pink at -5.496 0 5.552 turn 349.9 scale 0.971 fixed
+thing garden/daisies at -5.943 0 6.057 turn 194.4 scale 1.079 fixed
+thing garden/phlox-white at -6.525 0 6.394 turn 149.5 scale 0.842 fixed
+thing garden/phlox-pink at -6.996 0 6.986 turn 113.2 scale 0.908 fixed
+thing garden/daisies at -7.541 0 7.406 turn 199 scale 0.936 fixed
+thing garden/phlox-violet at -8.015 0 7.644 turn 251.9 scale 0.79 fixed
+thing garden/lavender at -8.283 0 8.186 turn 9 scale 0.867 fixed
+thing garden/lavender at -8.97 0 8.505 turn 192.2 scale 0.884 fixed
+thing garden/allium at -9.87 0 4.937 turn 265.5 scale 0.883 fixed
+thing garden/rosebush at -9.458 0 4.515 turn 151.5 scale 1.047 fixed
+thing garden/allium at -8.945 0 3.798 turn 292.4 scale 0.877 fixed
+thing garden/larkspur at -8.478 0 3.339 turn 314.7 scale 0.869 fixed
+thing garden/allium at -7.744 0 3.023 turn 231.6 scale 0.918 fixed
+thing garden/larkspur at -7.165 0 2.509 turn 233.4 scale 1.163 fixed
+thing garden/allium at -6.883 0 1.891 turn 215.3 scale 1.074 fixed
+thing garden/larkspur at -6.421 0 1.493 turn 307.9 scale 0.819 fixed
+thing garden/phlox-pink at -9.527 0 5.377 turn 210.3 scale 0.868 fixed
+thing garden/phlox-white at -9.131 0 4.938 turn 34.9 scale 0.906 fixed
+thing garden/daisies at -8.547 0 4.635 turn 214.9 scale 0.922 fixed
+thing garden/phlox-violet at -8.162 0 4.192 turn 357.8 scale 0.987 fixed
+thing garden/lavender at -7.638 0 3.891 turn 165.3 scale 0.845 fixed
+thing garden/phlox-pink at -7.266 0 3.294 turn 26.3 scale 0.968 fixed
+thing garden/allium at -6.623 0 2.956 turn 80.2 scale 0.87 fixed
+thing garden/phlox-pink at -6.209 0 2.334 turn 102 scale 1.12 fixed
+thing garden/hydrangea at 1.888 0 -10.089 turn 5.9 scale 1.096 fixed
+thing garden/larkspur at 2.63 0 -9.915 turn 279.7 scale 0.861 fixed
+thing garden/hydrangea at 3.283 0 -10.009 turn 170.1 scale 1.108 fixed
+thing garden/lavender at 1.848 0 -9.281 turn 334.6 scale 0.782 fixed
+thing garden/allium at 2.551 0 -9.454 turn 178.7 scale 1.038 fixed
+thing garden/phlox-violet at 3.1 0 -9.364 turn 57.7 scale 0.783 fixed
+thing garden/rosebush at 6.888 0 -9.865 turn 178.7 scale 1.09 fixed
+thing garden/allium at 7.606 0 -9.805 turn 298.2 scale 0.848 fixed
+thing garden/phlox-violet at 6.848 0 -9.262 turn 203.7 scale 0.902 fixed
+thing garden/lavender at 7.533 0 -9.445 turn 239.7 scale 1.105 fixed
+thing garden/larkspur at 10.981 0 1.212 turn 11.9 scale 1.173 fixed
+thing garden/larkspur at 10.955 0 0.52 turn 140.6 scale 1.156 fixed
+thing garden/larkspur at 11.034 0 -0.221 turn 78.7 scale 0.89 fixed
+thing garden/daisies at 11.662 0 1.252 turn 110.7 scale 0.841 fixed
+thing garden/phlox-white at 11.697 0 0.754 turn 178.6 scale 0.888 fixed
+thing garden/lavender at 11.66 0 0.239 turn 264.9 scale 0.823 fixed
+thing garden/allium at 12.888 0 -6.444 turn 63.4 scale 0.912 fixed
+thing garden/allium at 13.478 0 -6.679 turn 244.3 scale 1.156 fixed
+thing garden/larkspur at 14.341 0 -6.675 turn 324.6 scale 1.019 fixed
+thing garden/foxglove at 15.081 0 -6.689 turn 306 scale 0.883 fixed
+thing garden/phlox-pink at 12.848 0 -5.982 turn 163.3 scale 0.894 fixed
+thing garden/phlox-pink at 13.361 0 -5.909 turn 105.6 scale 0.844 fixed
+thing garden/daisies at 13.916 0 -5.791 turn 269.5 scale 1.021 fixed
+thing garden/allium at 14.415 0 -5.734 turn 344.8 scale 0.977 fixed
+thing garden/phlox-pink at 15.145 0 -5.847 turn 266.8 scale 0.812 fixed
+thing garden/hydrangea at -6.502 0 -10.244 turn 28.3 scale 0.875 fixed
+thing garden/rosebush at -5.733 0 -10.59 turn 42.8 scale 1.067 fixed
+thing garden/hydrangea at -5.116 0 -11.036 turn 5.1 scale 1.03 fixed
+thing garden/lavender at -6.232 0 -9.584 turn 308.5 scale 0.939 fixed
+thing garden/daisies at -5.59 0 -9.895 turn 98.1 scale 1.137 fixed
+thing garden/allium at -5.162 0 -10.345 turn 221.4 scale 0.855 fixed
+thing garden/phlox-pink at -4.465 0 -10.397 turn 238 scale 1.004 fixed
+thing garden/rosebush at -1.138 0 -12.719 turn 346.1 scale 0.976 fixed
+thing garden/larkspur at -0.572 0 -13.091 turn 338.8 scale 1.126 fixed
+thing garden/phlox-violet at -0.907 0 -12.169 turn 318.6 scale 0.999 fixed
+thing garden/daisies at -0.345 0 -12.363 turn 307.4 scale 0.834 fixed
+thing garden/larkspur at 12.488 0 -9.492 turn 273 scale 0.98 fixed
+thing garden/larkspur at 13.262 0 -9.461 turn 89.2 scale 0.87 fixed
+thing garden/larkspur at 14.012 0 -9.492 turn 97.2 scale 1.077 fixed
+thing garden/lavender at 14.734 0 -9.297 turn 331.7 scale 0.863 fixed
+thing garden/lavender at 12.448 0 -8.884 turn 148.5 scale 0.881 fixed
+thing garden/daisies at 13.091 0 -8.859 turn 325.5 scale 0.901 fixed
+thing garden/lavender at 13.628 0 -8.73 turn 219.7 scale 1.113 fixed
+thing garden/daisies at 14.297 0 -8.939 turn 274.7 scale 0.79 fixed
+thing garden/arbor at 0.3 0 7.2 turn -52 scale 1 fixed
+thing garden/arbor at 7.4 0 0.2 turn 12 scale 1 fixed
+thing garden/wall at -1.4 0 6.6 turn 39.5 scale 1 fixed
+thing garden/wall at -2.95 0 7.87 turn 39.5 scale 1 fixed
+thing garden/wall at -4.5 0 9.14 turn 39.5 scale 1 fixed
+thing garden/wall at -6.05 0 10.41 turn 39.5 scale 1 fixed
+thing garden/wall at -7.6 0 11.68 turn 39.5 scale 1 fixed
+thing garden/hedge at 16.3 0 -10.6 turn 80 scale 1 fixed
+thing garden/hedge at 16.65 0 -8.55 turn 80 scale 1 fixed
+thing garden/hedge at 17 0 -6.5 turn 80 scale 1 fixed
+thing garden/hedge at 17.35 0 -4.45 turn 80 scale 1 fixed
+thing garden/wattle at 9.6 0 -15.9 turn 0 scale 1 fixed
+thing garden/wattle at 11.6 0 -15.9 turn 0 scale 1 fixed
+thing garden/wattle at 13.6 0 -15.9 turn 0 scale 1 fixed
+thing garden/wattle at -10.6 0 3.3 turn 46 scale 1 fixed
+thing garden/wattle at -9.25 0 1.88 turn 46 scale 1 fixed
+thing garden/wattle at -7.9 0 0.46 turn 46 scale 1 fixed
+thing garden/wattle at -6.55 0 -0.96 turn 46 scale 1 fixed
+thing garden/lamp at -1.6 0 -2.4 turn -30 scale 1 fixed
+thing garden/lamp at 8.6 0 -5 turn 160 scale 1 fixed
+thing garden/lamp at -7.2 0 2.8 turn 10 scale 1 fixed
+thing garden/pots at 3.85 0 -10.5 turn 20 scale 1 fixed
+thing garden/pots at 11.5 0 -3.3 turn 100 scale 1 fixed
+thing garden/pots at -4.9 0 -11.5 turn 60 scale 1 fixed
+thing garden/can at 1.3 0 -9.3 turn 40 scale 1 fixed
+thing garden/can at 10.7 0 0.6 turn 200 scale 1 fixed
+thing great-oak at -5.6 0 -4.6 turn 30 scale 1 fixed
+thing apple at 0.6 0 -15.4 turn 10 scale 1 fixed
+thing apple at 9.6 0 1.6 turn 120 scale 1 fixed
+thing apple at 14.6 0 7.8 turn 200 scale 1 fixed
+thing apple at -9.6 0 -13.2 turn 260 scale 1 fixed
+thing oak at -2.5 0 11.5 turn 90 scale 1.1 fixed
+thing oak at 19.6 0 -7 turn 10 scale 1.15 fixed
+thing oak at 9.5 0 -19.8 turn 70 scale 1.2 fixed
+thing oak at 20.2 0 4.2 turn 200 scale 1 fixed
+thing birch at 16.6 0 -12.8 turn 40 scale 1 fixed
+thing pine at 0.4 0 -20 turn 0 scale 1 fixed
+thing garden/rosebush at 7.9 0 -16.3 turn 30 scale 1 fixed
+thing garden/hydrangea at 17.6 0 1.4 turn 120 scale 1 fixed
+thing shrub at -7.4 0 -16.9 turn 200 scale 1 fixed
+thing garden/hydrangea at -1.9 0 3.4 turn 10 scale 1 fixed
+thing garden/hydrangea at 2.6 0 5.6 turn 80 scale 1 fixed
+thing stones at -7.6 0 -2.6 turn 40 scale 1 fixed
+thing stones at 17.8 0 -0.8 turn 140 scale 1 fixed
 thing lantern at 7.1 0.2 -12 turn 0 scale 1 loose
 thing lantern at 13.2 0.2 0.1 turn 0 scale 1 loose
 thing lantern at -5.9 0.2 -12.6 turn 0 scale 1 loose
@@ -55,8 +172,8 @@ place bed-joss at 6.95 0.52 -14.45 turn 0
 place bed-maren at -6.669 0.52 -14.537 turn 25
 place bed-torvin at 15.45 0.52 -3.95 turn -90
 place block at 11.4 0 5.42 turn 180
-place edda-bench-north at 11.5 0 -5.4 turn -90
-place edda-bench-south at 11.5 0 -4.6 turn -90
+place edda-bench-north at 11.45 0 -5 turn -90
+place edda-bench-south at 11.45 0 -4.2 turn -90
 place field-east at 8.4 0 14.2 turn -90
 place field-west at 5.2 0 11.5 turn 90
 place fire-east at 6.2 0 -3 turn -90
@@ -65,7 +182,7 @@ place fire-south-east at 4.42 0 -0.8 turn 180
 place fire-stand at 4.2 0 -4.7 turn 0
 place fire-west at 1.8 0 -2.62 turn 90
 place fire-west-north at 1.8 0 -3.42 turn 90
-place herbs at 12.6 0 -8.2 turn 160
+place herbs at 13.4 0 -8 turn 180
 place nets at -7.9 0 -9.2 turn -75
 place oven at 10.4 0 -11.6 turn 180
 place shore-north at -11.3 0 -10.2 turn -85
@@ -704,25 +821,25 @@ ground -1 -1
   p 42 24 1400 9800 df00 c700 fa00 ff00 ff00 ff00 ff00 ff0000 ff0000 fe0000 ff0000 ff0000 ff0000 fe0000 ff0000 ff0000 ff0000 ff0000 d4002b ae0051 9a0065 760000 670000 480000 620000 e20000 fe0000 ff0000 ff0000 ff0000 ff0000 ff0000 ff0000 ff0000 ff0000 ff0000 ff0000 e70000
   p 43 25 1d00 6000 6700 14d500 ff00 ff00 ff00 ff0000 ff0000 ff0000 ff0000 ff0000 ff0000 ff0000 ff0000 ff0000 ff ff ff ff ff 7b0084 4000a4 bb a50000 c70000 ff0000 ff0000 ff0000 ff0000 ff0000 ff0000 ff0000 ff0000 ff0000 ff0000 ff0000 ed0000 ae0000
   p 44 26 700 1e3100 609f00 1fe00 ff00 ff0000 ff0000 ff0000 ff0000 ff0000 ff0000 ff0000 ff0000 ff0000 ff ff ff ff ff ff f7 2600d9 600f9 fc ff ff0000 ff0000 ff0000 ff0000 fe0000 ff0000 ff0000 ff0000 ff0000 ff0000 f00000 aa0000 540000
-  p 45 26 70000 740d00 b94600 7e8100 fc0000 fe0000 ff0000 ff0000 ff0000 ff0000 ff0000 ff0000 ff0000 ff ff ff ff ff ff ff ff f1 ff ff ff ff0000 ff0000 ff0000 e80000 ba0000 ad0000 bb0000 a40000 940000 9c0000 6a0000 1c0000 40000
-  p 46 26 80000 580000 ae0000 dd0000 e80000 f70000 ff0000 ff0000 ff0000 ff0000 ff0000 ff0000 ff0000 ff ff ff ff ff ff ff ff ff f5 ff ff ff0000 ff0000 e40000 970000 570000 2a0000 60000 0 0 1d0000 e0000
-  p 47 27 e0000 3c0000 8a0000 d10000 f80000 ff0000 ff0000 ff0000 ff0000 ff0000 ff0000 ff0000 ff ff ff ff ff ff ff ff ff ff ff ff0000 ff0000 ef0000 a50000 5a0000 1d0000
-  p 48 27 20000 240000 830000 de0000 ff0000 ff0000 ff0000 ff0000 ff0000 ff0000 ff0000 ff0000 ff ff ff ff ff ff ff ff ff ff ff ff0000 f80000 870000 310000 210000
-  p 49 25 40000 b0000 190000 5f0000 bf0000 f10000 ff0000 ff0000 ff0000 ff0000 ff0000 ff0000 ff0000 ff0000 ff ff ff ff ff ff ff ff ff ff ff ff ff0000 a40000 40000
-  p 50 25 20000 70000 1b0000 6c0000 ce0000 f80000 ff0000 ff0000 ff0000 ff0000 ff0000 ff0000 ff0000 ff0000 ff ff ff ff ff ff ff ff ff ff ff ff ff0000 e60000 2b0000
-  p 51 28 2b0000 a50000 f60000 ff0000 ff0000 ff0000 ff0000 ff0000 ff0000 ff0000 ff0000 ff ff ff ff ff ff ff ff ff ff ff ff0000 ff0000 ff0000 840000
-  p 52 27 240000 7b0000 b50000 ec0000 ff0000 ff0000 ff0000 ff0000 ff0000 ff0000 ff0000 ff ff ff ff ff ff ff ff ff ff ff ff ff0000 ff0000 ff0000 a20000 0 0 0 0 0 0 0 4d
-  p 53 26 c0000 a70000 f90000 ff0000 ff0000 fe0000 ff0000 ff0000 ff0000 ff0000 ff0000 ff0000 ff ff ff ff ff ff ff ff ff ff ff ff0000 ff0000 ff0000 fd0000 750000 0 0 0 0 0 0 0 c4
-  p 54 24 4 22 7f0000 fd0000 ff0000 ff0000 ff0000 ff0000 ff0000 ff0000 ff0000 ff0000 ff0000 ff0000 ff ff ff ff ff ff ff ff ff ff0000 ff0000 ff0000 ff0000 ff0000 b30000 110000 0 0 0 0 0 0 0 e 93
-  p 55 23 1a 4f a8 f7 ff ff ff0000 ff0000 ff0000 ff0000 ff0000 ff0000 ff0000 ff0000 ff0000 ff ff ff ff ff ff ff ff0000 ff0000 ff0000 ff0000 ff0000 ff0000 e90000 480000 0 0 0 0 0 0 0 0 0 93 7
-  p 56 23 2a a8 fe ff ff ff ff ff ff ff ff ff ff ff ff ff ff0000 ff0000 ff0000 ff0000 ff0000 ff0000 ff0000 ff0000 ff0000 ff0000 ff0000 fb0000 920000 90000 0 0 0 0 0 0 0 0 0 0 bd
-  p 57 24 91 ff ff ff ff ff ff ff ff ff ff ff ff ff ff0000 ff0000 ff0000 ff0000 ff0000 ff0000 ff0000 ff0000 ff0000 ff0000 ff0000 ff0000 e00000 400000 0 0 0 0 0 0 0 0 0 0 0 54
+  p 45 26 70000 740d00 b94600 7e8100 fc0000 fe0000 ff0000 ff0000 ff0000 ff0000 ff0000 ff0000 ff0000 ff ff ff ff ff ff ff ff f1 ff ff ff ff0000 ff0000 ff0000 e80000 ba0000 ad0000 bb0000 a40000 940000 9c0000 196a0000 961c0000 fa040000
+  p 46 26 80000 580000 ae0000 dd0000 e80000 f70000 ff0000 ff0000 ff0000 ff0000 ff0000 ff0000 ff0000 ff ff ff ff ff ff ff ff ff f5 ff ff ff0000 ff0000 e40000 970000 570000 2a0000 60000 0 0 1d0000 960e0000 ff000000 ff000000
+  p 47 27 e0000 3c0000 8a0000 d10000 f80000 ff0000 ff0000 ff0000 ff0000 ff0000 ff0000 ff0000 ff ff ff ff ff ff ff ff ff ff ff ff0000 ff0000 ef0000 a50000 5a0000 1d0000 0 0 50 c8 c8 fa000005 ff000000 ff000000
+  p 48 27 20000 240000 830000 de0000 ff0000 ff0000 ff0000 ff0000 ff0000 ff0000 ff0000 ff0000 ff ff ff ff ff ff ff ff ff ff ff ff0000 f80000 870000 310000 210000 0 0 50 ff ff ff 96000069 ff000000 ff000000
+  p 49 25 40000 b0000 190000 5f0000 bf0000 f10000 ff0000 ff0000 ff0000 ff0000 ff0000 ff0000 ff0000 ff0000 ff ff ff ff ff ff ff ff ff ff ff ff ff0000 a40000 40000 0 0 0 c8 ff ff ff 190000e6 96000069 fa000000
+  p 50 25 20000 70000 1b0000 6c0000 ce0000 f80000 ff0000 ff0000 ff0000 ff0000 ff0000 ff0000 ff0000 ff0000 ff ff ff ff ff ff ff ff ff ff ff ff ff0000 e60000 2b0000 0 0 0 c8 ff ff ff ff c8
+  p 51 28 2b0000 a50000 f60000 ff0000 ff0000 ff0000 ff0000 ff0000 ff0000 ff0000 ff0000 ff ff ff ff ff ff ff ff ff ff ff ff0000 ff0000 ff0000 840000 0 0 0 50 ff ff ff ff 50 50
+  p 52 27 240000 7b0000 b50000 ec0000 ff0000 ff0000 ff0000 ff0000 ff0000 ff0000 ff0000 ff ff ff ff ff ff ff ff ff ff ff ff ff0000 ff0000 ff0000 a20000 0 0 0 0 50 c8 c8 460000000050 0 aa
+  p 53 26 c0000 a70000 f90000 ff0000 ff0000 fe0000 ff0000 ff0000 ff0000 ff0000 ff0000 ff0000 ff ff ff ff ff ff ff ff ff ff ff ff0000 ff0000 ff0000 fd0000 750000 0 0 0 0 a ff 70000000000 ff0000000000 d20000000000
+  p 54 24 4 22 7f0000 fd0000 ff0000 ff0000 ff0000 ff0000 ff0000 ff0000 ff0000 ff0000 ff0000 ff0000 ff ff ff ff ff ff ff ff ff ff0000 ff0000 ff0000 ff0000 ff0000 b30000 110000 0 0 0 f7 ff 36 7 5b0000000000 ff0000000000 7e0000000000
+  p 55 23 1a 4f a8 f7 ff ff ff0000 ff0000 ff0000 ff0000 ff0000 ff0000 ff0000 ff0000 ff0000 ff ff ff ff ff ff ff ff0000 ff0000 ff0000 ff0000 ff0000 ff0000 e90000 480000 0 0 0 0 0 e 1c 46 0 af0000000000 ff0000000000
+  p 56 23 2a a8 fe ff ff ff ff ff ff ff ff ff ff ff ff ff ff0000 ff0000 ff0000 ff0000 ff0000 ff0000 ff0000 ff0000 ff0000 ff0000 ff0000 fb0000 920000 90000 0 0 0 0 0 0 0 0 0 0 fc0000000000
+  p 57 24 91 ff ff ff ff ff ff ff ff ff ff ff ff ff ff0000 ff0000 ff0000 ff0000 ff0000 ff0000 ff0000 ff0000 ff0000 ff0000 ff0000 ff0000 e00000 400000
   p 58 24 2e f8 ff ff ff ff ff ff ff ff ff ff ff ff ff0000 ff0000 ff0000 ff0000 ff0000 ff0000 ff0000 ff0000 ff0000 ff0000 ff0000 ff0000 7f0000
-  p 59 24 2 bb ff ff ff ff ff ff ff ff ff ff ff ff ff0000 ff0000 ff0000 ff0000 ff0000 ff0000 ff0000 ff0000 ff0000 ff0000 ff0000 cd0000 1e0000
-  p 60 25 83 ff ff ff ff ff ff ff ff ff ff ff ff ff0000 ff0000 ff0000 ff0000 ff0000 fc0000 f80000 fb0000 ff0000 ff0000 eb0000 770000
-  p 61 25 5b fd ff ff ff ff ff ff ff ff ff ff ff ff0000 ff0000 ff0000 ff0000 ff0000 ff0000 fe0000 fe0000 ff0000 fa0000 a40000 200000
-  p 62 25 3d e4 ff ff ff ff ff ff ff ff ff ff ff ff f90000 d60000 fe0000 ff0000 ff0000 ff0000 ff0000 ff0000 ec0000 440000
-  p 63 25 3f d5 ff ff ff ff ff ff ff ff ff ff ff fe d20000 bf0000 f90000 ff0000 ff0000 ff0000 ff0000 fa0000 850000
+  p 59 24 2 bb ff ff ff ff ff ff ff ff ff ff ff ff ff0000 ff0000 ff0000 ff0000 ff0000 ff0000 ff0000 ff0000 ff0000 ff0000 ff0000 cd0000 1e0000 0 0 19000000 96000000 fa000000 96000000 19000000
+  p 60 25 83 ff ff ff ff ff ff ff ff ff ff ff ff ff0000 ff0000 ff0000 ff0000 ff0000 fc0000 f80000 fb0000 ff0000 ff0000 eb0000 770000 0 0 0 96000000 ff000000 ff000000 ff000000 96000000
+  p 61 25 5b fd ff ff ff ff ff ff ff ff ff ff ff ff0000 ff0000 ff0000 ff0000 ff0000 ff0000 fe0000 fe0000 ff0000 fa0000 a40000 200000 0 0 0 fa000000 ff000000 ff000000 ff000000 fa000000
+  p 62 25 3d e4 ff ff ff ff ff ff ff ff ff ff ff ff f90000 d60000 fe0000 ff0000 ff0000 ff0000 ff0000 ff0000 ec0000 440000 0 0 0 0 96000000 ff000000 ff000000 ff000000 96000000
+  p 63 25 3f d5 ff ff ff ff ff ff ff ff ff ff ff fe d20000 bf0000 f90000 ff0000 ff0000 ff0000 ff0000 fa0000 850000 0 0 0 0 0 19000070 96000046 fa000000 96000000 19000000 0 0 0 0 0 e0000000000
   w 0 0 -22200 -22200 -22200 -22200 -22200 -22200 -22200 -22200 -22200 -22200 -22200 -22200 -22200 -22200 -22200 -22200 -22200 -22200
   w 1 0 -22200 -22200 -22200 -22200 -22200 -22200 -22200 -22200 -22200 -22200 -22200 -22200 -22200 -22200 -22200 -22200 -22200 -22200
   w 2 0 -22200 -22200 -22200 -22200 -22200 -22200 -22200 -22200 -22200 -22200 -22200 -22200 -22200 -22200 -22200 -22200 -22200 -22200
@@ -846,16 +963,22 @@ ground -1 0
   h 3 22 158 260 193 136 69 0 -67 -250 -408 -576 -777 -847 -809 -754 -562 -290 -75
   h 4 23 165 94 35 0 0 0 0 -121 -285 -444 -532 -529 -438 -172
   h 5 32 -61 -168 -155 -31
-  p 0 25 16 90 fc ff ff ff ff ff ff ff ff ff ff eb ca0000 d60000 e80000 ff0000 ff0000 ff0000 fd0000 b20000 160000
-  p 1 26 36 a7 e8 fa ff ff ff ff ff ff ff ff e1 d4 e40000 de0000 c90000 cd0000 d20000 c70000 5c0000
-  p 2 26 f 42 9d e6 f5 fe ff ff ff ff ff ff ea d2 cd a2 34 3e0000 5c0000 670000 1f0000
-  p 3 26 2 14 56 b5 d0 da f2 ff ff ff ff fe db a6 8b 4e 8 0 9 9
-  p 4 27 b 3d 82 87 93 be eb f8 fe ff e5 8d 42 2c 8
-  p 5 27 a 42 6e 53 78 b7 d0 df f0 e5 87 15
-  p 6 28 9 30 49 90 d4 e0 ea f2 cc 4b
-  p 7 29 90000 50 ae dd d1 cc d0 a5 3b
-  p 8 30 17 66 85 48 27 19 f 2
-  p 9 31 1 a
+  p 0 25 16 90 fc ff ff ff ff ff ff ff ff ff ff eb ca0000 d60000 e80000 ff0000 ff0000 ff0000 fd0000 b20000 160000 0 0 0 0 0 0 af 3f 0 0 0 0 0 0 460000000000 ff0000000000
+  p 1 26 36 a7 e8 fa ff ff ff ff ff ff ff ff e1 d4 e40000 de0000 c90000 cd0000 d20000 c70000 5c0000 0 0 0 0 0 0 0 0 c4 2a 0 0 0 0 a80000000000 ff0000000000 ff0000000000
+  p 2 26 f 42 9d e6 f5 fe ff ff ff ff ff ff ea d2 cd a2 34 3e0000 5c0000 670000 1f0000 0 0 0 0 0 0 0 0 0 0 b4 ff 150000000000 ff0000000000 ff0000000000 ff0000000000 ff0000000000
+  p 3 26 2 14 56 b5 d0 da f2 ff ff ff ff fe db a6 8b 4e 8 0 9 9 0 0 0 0 0 0 0 0 0 0 f0 ff 930000000000 ff0000000000 ff0000000000 ff0000000000 4d0000000000
+  p 4 27 b 3d 82 87 93 be eb f8 fe ff e5 8d 42 2c 8 0 0 0 0 0 0 0 0 0 0 0 0 0 ff ff c40000000000 ff0000000000 ff0000000000 fc0000000000 e000000000a
+  p 5 27 a 42 6e 53 78 b7 d0 df f0 e5 87 15 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 ff 500000000fa ff0000000000 ff0000000000 ff0000000000 a80000000028 ff 3c
+  p 6 28 9 30 49 90 d4 e0 ea f2 cc 4b 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 e0000000014 ff0000000000 ff0000000000 ff0000000000 540000000096 ff a
+  p 7 29 90000 50 ae dd d1 cc d0 a5 3b 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 e0000000000 ff0000000000 ff0000000000 ff0000000000 ff ff
+  p 8 30 17 66 85 48 27 19 f 2 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 d90000000000 ff0000000000 ff0000000000 ff ff
+  p 9 31 1 a 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 a80000000000 ff0000000000 ff0000000000 150032000046 7d000078 96000000 7d000000 32000000
+  p 10 51 8c0000000000 ff0000000000 ff0000000000 2a0032000000 c8000000 ff000000 ff000000 ff000000 c8000000 32000000
+  p 11 50 380000000000 ff0000000000 ff0000000000 4d0000000000 7d000000 ff000000 ff000000 ff000000 ff000000 ff000000 7d000000
+  p 12 50 310000000000 e00000000000 5b0000000000 0 96000000 ff000000 ff000000 ff000000 ff000000 ff000000 96000000
+  p 13 51 70000000000 0 0 7d000000 ff000000 ff000000 ff000000 ff000000 ff000000 7d000000
+  p 14 54 32000000 c8000000 ff000000 ff000000 ff000000 c8000000 32000000
+  p 15 55 32000000 7d000000 96000000 7d000000 32000000
   w 0 23 -11751 -11751 -11751 -11751 -11751 -11751 -11751 -11751 -11751 -11751 -11751 -11751 -11751 -11751 -11751 -11751 -11751 -11751 -11751 -11751 -11751 -11751 -11751
   w 1 24 -11751 -11751 -11751 -11751 -11751 -11751 -11751 -11751 -11751 -11751 -11751 -11751 -11751 -11751 -11751 -11751 -11751 -11751 -11751 -11751 -11751
   w 2 25 -11751 -11751 -11751 -11751 -11751 -11751 -11751 -11751 -11751 -11751 -11751 -11751 -11751 -11751 -11751 -11751 -11751
@@ -1034,18 +1157,25 @@ ground 0 -1
   p 42 0 a60000 460000
   p 43 0 5a0000 d0000
   p 44 0 120000
-  p 52 10 1e 1e
-  p 53 5 70 0 0 0 96 ff ff
-  p 54 5 ff 0 0 0 b4 ff ff 1e
-  p 55 5 fc 0 0 0 0 f1 3c
-  p 56 4 e bd 0 0 8c ff 8c
-  p 57 0 2a 0 0 0 3f 70 ff ff 93
-  p 58 0 ff 31 0 0 cb ff 3f
-  p 59 1 ff ff 5a b4 5a
-  p 60 2 84 ff ff ff 5a
-  p 61 2 b4 ff ff ff b4
-  p 62 2 5a ff ff ff 5a af ff ff ff ff 1c
-  p 63 3 5a b4 5a 0 0 0 1c
+  p 45 0 96000000 19000000
+  p 46 0 ff000000 96000000
+  p 47 0 ff000000 fa000000
+  p 48 0 ff000000 96000000 0 28 a0 f0 a0 28
+  p 49 0 96000000 19000000 0 f0 ff ff ff f0 0 0 0 4b000000 e1000000 e1000000 4b000000
+  p 50 2 28 ff ff ff ff ff 28 0 32000000 ff000000 ff000000 ff000000 ff000000 32000000
+  p 51 0 6e 0 28 ff ff ff ff ff 28 0 4b000000 ff000000 ff000000 ff000000 ff000000 4b000000
+  p 52 3 f0 ff ff ff f0 0 1e0000000000 cd0032000000 ff000000 ff000000 ff000000 ff000000 32000000
+  p 53 3 28 700000000a0 8c0000000073 700000000a0 28 0 ff0000000000 ff0000000000 b4004b000000 1e00e1000000 e1000000 4b000000
+  p 54 1 a ff fa 4d0000000000 ff0000000000 4d000000000a ff fa f00000000000 ff0000000000 ff0000000000 3c0000000000
+  p 55 0 380000000000 0 a a 620000000000 ff0000000000 770000000000 a 15000000000a 850000000000 ff0000000000 430000000000 e6 ff ff aa
+  p 56 0 ff0000000000 150000000000 0 0 850000000000 ff0000000000 ff0000000000 ff0000000000 ff0000000000 ff0000000000 ff0000000000 150000000000
+  p 57 0 ff0000000000 ff0000000000 0 280000000000 d70000000000 ff0000000000 700000000000 a80000000000 690000000000 e0000000000 0 0 0 0 0 0 32000000 7d000000 96000000 7d000000 32000000
+  p 58 0 150000000000 ff0000000000 ff0000000000 ff0000000000 ff0000000000 ff0000000000 780000000000 280000000000 0 0 0 0 14 ff ff 320000cd c8000037 ff000000 ff000000 ff000000 c8000000 32000000
+  p 59 1 da0000000000 ff0000000000 ff0000000000 ff0000000000 ff0000000000 ff0000000000 780000000000 0 0 0 0 0 0 28 7d000028 ff000000 ff000000 ff000000 ff000000 ff000000 7d000000
+  p 60 0 280000000000 ff0000000000 ff0000000000 ff0000000000 ff0000000000 ff0000000000 ff0000000000 ff0000000000 280000000000 0 0 0 28 f0 ff 96000069 ff000000 ff000000 ff000000 ff000000 ff000000 96000000
+  p 61 0 280000000000 ff0000000000 ff0000000000 ff0000000000 ff0000000000 ff0000000000 ff0000000000 ff0000000000 670000000000 1c0000000000 2a0000000000 310000000000 700000000a0 ff ff 7d000082 ff000000 ff000000 ff000000 ff000000 ff000000 7d000000
+  p 62 0 280000000000 ff0000000000 ff0000000000 ff0000000000 ff0000000000 ff0000000000 ff0000000000 ff0000000000 ff0000000000 ff0000000000 ff0000000000 ff0000000000 d90000000026 ff ff 320000cd c8000037 ff000000 ff000000 ff000000 c8000000 32000000
+  p 63 0 ff0000000000 ff0000000000 ff0000000000 ff0000000000 ff0000000000 ff0000000000 ff0000000000 8d0000000000 380000000000 6c0000000093 620000000069 460000000000 700000000a0 ff ff ff 320000cd 7d000082 96000000 7d000000 32000000
   w 0 59 -10904 -10880 -10855 -10855 -10855
   w 1 58 -10913 -10909 -10902 -10868 -10855 -10855
   w 2 57 -10916 -10915 -10912 -10907 -10893 -10855 -10855
@@ -1129,14 +1259,17 @@ ground 0 0
   h 0 11 48 57 33 5 -27 -63 -102 -93
   h 1 12 35 23 -4 -35 -71 -86
   h 2 13 3 -10 -30 -25
-  p 0 2 bd 38 0 0 0 0 0 cb
-  p 1 2 ff 0 0 0 0 0 0 77 1c
-  p 2 1 85 69 0 0 0 0 0 0 0 cb
-  p 3 1 7 0 0 0 0 0 0 0 0 8c 15
-  p 4 11 ff ff
-  p 5 11 ff ff 3c
-  p 6 11 d2 ff
-  p 10 3 38 77 77 7e 7e 77 77 77 77 7
+  p 0 0 ff0000000000 ff0000000000 ff0000000000 ff0000000000 ff0000000000 ff0000000000 780000000000 280000000000 0 7 ff dc 32 f0 ff ff f0 28
+  p 1 0 ff0000000000 ff0000000000 ff0000000000 280000000000 280000000000 2800000000d7 0 0 0 0 ff ff a 0 28 28
+  p 2 1 ff0000000000 ff0000000000 0 0 54 3f 0 0 0 5b ff
+  p 3 1 380000000000 150000000000 0 0 0 ff 0 32000000 64000000 32000000 ff
+  p 4 6 ff 32000000 ff000000 ff000000 ff000000 320000cd ff
+  p 5 6 b6 64000000 ff000000 ff000000 ff000000 6400009b ff 3c
+  p 6 6 7e 32000007 ff000000 ff000000 ff000000 320000cd ff
+  p 7 1 64000000 e1000000 64000000 0 0 4d 1c 32000000 64000000 32000000
+  p 8 0 19000000 ff000000 ff000000 ff000000 19000000 0 2a 31
+  p 9 0 19000000 ff000000 ff000000 ff000000 19000000 0 15 5b
+  p 10 1 64000000 e1000000 64000038 77 77 7e 7e 77 77 77 77 7
   p 11 3 3f 85 7e 85 85 85 85 85 85 7
   p 12 3 70 ee f5 ee ee e7 e7 e0 e0 15
   p 13 3 70 e7 e7 e0 e0 e0 d9 d9 d2 15

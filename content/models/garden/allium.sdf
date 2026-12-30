@@ -1,0 +1,9 @@
+model allium
+material stem kind=bark    color=#6b8a45 rough=0.8 scale=5
+material leaf kind=foliage color=#6a8c42 rough=0.55
+material star kind=petal   color=#a45fc4 rough=0.6
+plant stem leaf seed=8
+  trunk count=8 height=0.85 radius=0.006 wander=2 spread=0.36 lean=0.2
+  branches count=5 from=0.12 to=0.2 length=0.06 angle=40 bend=-20 thick=0.03
+  leaves count=2 length=0.30 width=0.030
+  blossoms star tips shape=star count=120 size=0.030 spread=0.062 petals=6

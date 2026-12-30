@@ -30,6 +30,7 @@ public sealed class BakedModel
     public Mesh Solid { get; }
     public Bounds Bounds { get; }
     public PointLight? Light { get; }
+    public IReadOnlyList<Vector3> Smokes { get; } = [];
     /// <summary>In kilograms: the volume of every solid part times its density.</summary>
     public float Mass { get; }
     /// <summary>Average weight of its solid parts in kg per cubic meter. Below 1000 it floats.</summary>
@@ -38,7 +39,7 @@ public sealed class BakedModel
     public BakedModel(Model model, bool levels = true)
     {
         Name = model.Name;
-        Light = model.Light;
+        (Light, Smokes) = (model.Light, model.Smokes);
         if (model.Plant is { } plant)
         {
             // A plant is only a plant: its leaves are not solid and its weight is the wood.
@@ -51,8 +52,15 @@ public sealed class BakedModel
         }
         Levels = [.. Coarseness.Take(levels ? 3 : 1).AsParallel().AsOrdered().Select(k => Bake(model.Parts, k))
             .Where(parts => parts.Count > 0)];
+        if (model.Growths.Count > 0)
+        {
+            var grown = model.Growths.AsParallel().AsOrdered().Select(g => GrowthBuilder.Build(g, levels)).ToList();
+            Levels = [.. Enumerable.Range(0, levels ? 3 : 1).Select(i => (IReadOnlyList<BakedPart>)
+                [.. i < Levels.Count ? Levels[i] : [], .. grown.Select(g => g[i]).Where(p => p.Mesh.TriangleCount > 0)])];
+            Reach = GrowthBuilder.Reach;
+        }
         if (Levels.Count == 0) throw new InvalidOperationException($"model '{model.Name}' has no visible surface");
-        Bounds = model.Parts.Select(p => p.Shape.Bounds).Where(b => !b.IsEmpty).Aggregate((a, b) => a.Union(b));
+        Bounds = model.Parts.Select(p => p.Shape.Bounds).Concat(model.Growths.Select(g => g.Form.Bounds.Grow(g.Depth + g.Length))).Where(b => !b.IsEmpty).Aggregate((a, b) => a.Union(b));
 
         var solid = model.Parts.Where(p => p.Solid).ToList();
         var coarse = Bake(solid, 2.5f);

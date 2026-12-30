@@ -14,21 +14,24 @@ Text, in meters, Y is up. `#` starts a comment. Children are indented with space
 | Line | Meaning |
 |---|---|
 | `model NAME` | Name of the model |
-| `material NAME kind= color= rough= scale= glow= density=` | Surface. Kinds: plain, metal, wood, stone, glass, leaf, cloth, rock (natural, with cracks, lichen and moss), and bark and foliage for plants. `scale` is pattern detail per meter. `density` is kg per cubic meter; each kind has a sensible default |
+| `material NAME kind= color= rough= scale= glow= density=` | Surface. Kinds: plain, metal, wood, stone, glass, leaf, cloth, rock (natural, with cracks, lichen and moss), straw (thatch), plaster, and bark, foliage and petal for plants. `scale` is pattern detail per meter. `density` is kg per cubic meter; each kind has a sensible default |
 | `light X Y Z color= power=` | One lamp in the model |
+| `smoke X Y Z` | Smoke rises here, as from a chimney. There can be several |
 | `part NAME MATERIAL cell= solid=yes/no` | A shape with one material. `cell` is mesh detail in meters. Things pass through parts that are not solid |
 
 **Shapes** (centered on the origin, axis along Y)
 
 `sphere R` · `box W H D` · `cylinder R H` · `capsule R H` (full length) · `torus RING TUBE` ·
 `cone BOTTOM_R TOP_R H` · `prism SIDES R H` (R to the flat side, first side faces +X) ·
-`pebble W H D` (a stretched ball) · `rubble W H D SEED` (a broken block; another seed from 1 to 256 gives another block)
+`pebble W H D` (a stretched ball) · `rubble W H D SEED` (a broken block; another seed from 1 to 256 gives another block) ·
+`thatch LENGTH HEIGHT WIDTH THICKNESS FLARE` (a thick roof along X with its ridge at HEIGHT; the lower edge curves outward when FLARE is more than 1)
 
 **Operators** (work on the shapes indented below)
 
 `union` · `smooth BLEND` (melt together) · `subtract` (first minus the rest) · `intersect` ·
 `ring COUNT` (copies around Y) · `shell THICKNESS` · `rough AMOUNT FREQUENCY` (noise) ·
 `chips AMOUNT SIZE` (flat broken faces) · `layers AMOUNT THICKNESS` (layers as in slate, across Y). The last two cut into the shape.
+`sag AMOUNT LENGTH` (hangs down in the middle, for something LENGTH long along X) · `crooked AMOUNT SIZE` (bends everything a little, as if built by hand).
 For natural rock: `layers`, in it `chips`, in it a few `rubble`. See rock.sdf and cliff.sdf
 
 **Placement** (after any shape or operator)
@@ -37,7 +40,7 @@ For natural rock: `layers`, in it `chips`, in it a few `rubble`. See rock.sdf an
 
 **Plants**
 
-A model is either built from parts or it is one plant. A plant is a recipe that grows: a trunk, generations of
+A model is either built from parts or it is one plant. (Things can also be overgrown, see below.) A plant is a recipe that grows: a trunk, generations of
 branches, and leaves. It sways in the wind, and only its trunk is solid.
 
     plant BARK LEAF seed=11
@@ -49,9 +52,25 @@ branches, and leaves. It sways in the wind, and only its trunk is solid.
 | Line | Settings |
 |---|---|
 | `plant BARK LEAF` | Two materials, `kind=bark` and `kind=foliage`. Another `seed` grows another tree of the same sort |
-| `trunk` | `height` `radius` `wander` (how crooked, in degrees) `count` (several trunks make a shrub) |
+| `trunk` | `height` `radius` `wander` (how crooked, in degrees) `count` (several trunks make a shrub, and up to 60 a tuft of flowers) `spread` (meters between them) `lean` (how far the outer ones lean out) |
 | `branches` | One line for each generation. `count` on each parent, `length`, `from`/`to` (place along the parent, 0 to 1), `angle` from the parent, `bend` towards the sky (negative hangs), `wander`, `thick` (radius per meter of length), `shape` even/cone/dome, `flat=yes` (left and right only) |
 | `leaves` or `needles` | `count` on each last branch, `length`, `width` |
+| `blossoms PETAL along/tips/twigs` | Flowers or fruit, `kind=petal`: up each stem, as a globe on top of it, or on the last branches. `shape` star/rose/bell/ball, `count` for each stem or twig, `size` from side to side, `spread` (meters from the stem), `from`, `petals`, `share` (how many stems carry any, 0 to 1) |
+
+**Overgrown things**
+
+Leaves and blossoms can cover any shape: ivy and roses on a house, a hedge, a cushion of flowers. The first shape is
+what they grow on. It is not drawn, so repeat the shape of the part they should cover. More shapes limit where they grow.
+
+    grow ivy green density=1500 length=0.075 width=0.06 depth=0.2 cover=0.9 patch=0.6 seed=4
+      box 5.8 5.4 4.8
+      pebble 1.9 5.2 1.2 at 2.75 1.3 2.4
+    bloom roses pink density=60 size=0.09 shape=rose depth=0.24 cover=0.7 seed=5
+      box 5.8 5.4 4.8
+      pebble 1.8 5.0 1.2 at 2.75 1.3 2.4
+
+`density` is per square meter, `depth` how thick the layer is, `cover` the share that is covered, and `patch` the size
+of its lumps and holes. Such leaves are never solid. See cottage.sdf and the models in garden/
 
 **Tips**
 

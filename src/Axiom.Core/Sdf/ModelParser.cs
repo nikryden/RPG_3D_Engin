@@ -18,6 +18,8 @@ public static partial class ModelParser
         var materials = new Dictionary<string, Material>();
         var parts = new List<ModelPart>();
         string name = "unnamed";
+        var growths = new List<Growth>();
+        var smokes = new List<Vector3>();
         PointLight? light = null;
         Plant? plant = null;
 
@@ -33,14 +35,16 @@ public static partial class ModelParser
                     materials[material.Name] = material;
                     break;
                 case "light": light = ReadLight(line); break;
+                case "smoke": smokes.Add(new(Number(line, Word(line, 1, "x y z")), Number(line, Word(line, 2, "x y z")), Number(line, Word(line, 3, "x y z")))); break;
+                case "grow" or "bloom": growths.Add(ReadGrowth(lines, ref i, line, materials)); break;
                 case "part": parts.Add(ReadPart(lines, ref i, line, materials)); break;
                 case "plant": plant = ReadPlant(lines, ref i, line, materials); break;
                 default: throw new ModelException(line.Number,
-                    $"unknown '{line.Words[0]}', expected model, material, light, part or plant");
+                    $"unknown '{line.Words[0]}', expected model, material, light, smoke, part, grow, bloom or plant");
             }
         }
-        if (parts.Count == 0 == plant is null) throw new ModelException(1, "a model needs either parts or a plant");
-        return new(name, parts, light, plant);
+        if (parts.Count + growths.Count == 0 == plant is null) throw new ModelException(1, "a model needs either parts or a plant");
+        return new(name, parts, light, plant) { Growths = growths, Smokes = smokes };
     }
 
     private static List<Line> Split(string text)
@@ -128,6 +132,7 @@ public static partial class ModelParser
             "prism" => new Prism(Count(3), Size(), Size()),
             "pebble" => new Pebble(new(Size(), Size(), Size())),
             "rubble" => new Rubble(new(Size(), Size(), Size()), Count(1)),
+            "thatch" => new Thatch(Size(), Size(), Size(), Size(), Size()),
             "union" => new Union(ReadChildren(lines, ref i, line)),
             "subtract" => new Subtract(ReadChildren(lines, ref i, line)),
             "intersect" => new Intersect(ReadChildren(lines, ref i, line)),
@@ -136,6 +141,8 @@ public static partial class ModelParser
             "shell" => new Shell(Size(), Combine(ReadChildren(lines, ref i, line))),
             "rough" => new Rough(Size(), Size(), Combine(ReadChildren(lines, ref i, line))),
             "layers" => new Layered(Size(), Size(), Combine(ReadChildren(lines, ref i, line))),
+            "sag" => new Sagging(Size(), Size(), Combine(ReadChildren(lines, ref i, line))),
+            "crooked" => new Crooked(Size(), Size(), Combine(ReadChildren(lines, ref i, line))),
             "chips" => new Chipped(Size(), Size(), Combine(ReadChildren(lines, ref i, line))),
             var other => throw new ModelException(line.Number, $"unknown shape '{other}'"),
         };
@@ -190,7 +197,7 @@ public static partial class ModelParser
     {
         MaterialKind.Metal => 7800,
         MaterialKind.Wood or MaterialKind.Bark => 650,
-        MaterialKind.Stone or MaterialKind.Rock or MaterialKind.Glass => 2500,
+        MaterialKind.Stone or MaterialKind.Plaster or MaterialKind.Rock or MaterialKind.Glass => 2500,
         MaterialKind.Leaf or MaterialKind.Cloth => 200,
         _ => 1000,
     };

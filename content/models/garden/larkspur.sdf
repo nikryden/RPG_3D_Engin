@@ -1,0 +1,9 @@
+model larkspur
+material stem kind=bark    color=#5b7a35 rough=0.8 scale=5
+material leaf kind=foliage color=#587a34 rough=0.55
+material blue kind=petal   color=#4a62c8 rough=0.6
+plant stem leaf seed=14
+  trunk count=9 height=1.05 radius=0.006 wander=3 spread=0.32 lean=0.2
+  branches count=9 from=0.12 to=0.45 length=0.12 angle=58 bend=8 thick=0.02
+  leaves count=3 length=0.09 width=0.045
+  blossoms blue along shape=star count=44 size=0.042 spread=0.014 from=0.42 petals=5

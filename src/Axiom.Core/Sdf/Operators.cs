@@ -150,3 +150,27 @@ public sealed class Placed(Vector3 position, Quaternion rotation, float scale, S
     public override float Distance(Vector3 p) =>
         part.Distance(Vector3.Transform(p - position, inverse) / scale) * scale;
 }
+
+/// <summary>Lets the middle hang down, as an old roof does. Amount is how far, over a length along X. The ends stay.</summary>
+public sealed class Sagging(float amount, float length, SdfNode part) : SdfNode
+{
+    public override Bounds Bounds => new(part.Bounds.Min - new Vector3(0, amount, 0), part.Bounds.Max);
+    public override float Slope => part.Slope * (1 + 4 * amount / length);
+    public override float Distance(Vector3 p)
+    {
+        float t = MathF.Min(MathF.Abs(p.X) * 2 / length, 1), low = 1 - t * t;
+        return part.Distance(p + new Vector3(0, amount * low * low * (1 + 2 * t * t) , 0));
+    }
+}
+
+/// <summary>Makes straight things crooked. Amount is how far places move, and size how long the bends are, both in meters.</summary>
+public sealed class Crooked(float amount, float size, SdfNode part) : SdfNode
+{
+    public override Bounds Bounds => part.Bounds.Grow(amount);
+    public override float Slope => part.Slope * (1 + 2.5f * amount / size);
+    public override float Distance(Vector3 p)
+    {
+        var q = p / size;
+        return part.Distance(p + amount * new Vector3(Noise.Gradient(q), Noise.Gradient(q + new Vector3(31.4f, 7.7f, 0)), Noise.Gradient(q + new Vector3(0, 53.1f, 19.3f))));
+    }
+}

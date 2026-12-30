@@ -3,6 +3,7 @@
 A math-based 3D engine in C#, and **Hearthlight**, an original living-world RPG being built with it.
 The land, the plants, the houses and all movements are formulas stored as text. Only the people have meshes and pictures, made in Blender.
 
+![The village road](docs/village.png)
 ![Evening in the hamlet](docs/hamlet.png)
 ![A talk with the baker](docs/talk.png)
 ![A forest made of math](docs/forest.png)
@@ -14,7 +15,7 @@ The land, the plants, the houses and all movements are formulas stored as text. 
 **Status:** milestone 3 of 7, the first half. Walk over endless hills, carry a lantern through the night, throw crates around,
 and shape the world yourself from inside the game. Trees, grass, stones, sand and mud are grown from formulas,
 and react to sun, rain, storm and snow. Lakes and rivers mirror the world, things float in them, and where the land is steep rivers become waterfalls.
-Five people live in a hamlet in the valley. They bake, hoe, chop wood, mend nets, eat by the fire and sleep, and you can talk to them. See [PLAN.md](PLAN.md).
+Five people live in a hamlet in the valley, with cobbled roads, flower beds and roses that climb over crooked cottages. They bake, hoe, chop wood, mend nets, eat by the fire and sleep, and you can talk to them. See [PLAN.md](PLAN.md).
 
 Needs Windows, a Direct3D 12 graphics card and the .NET 11 SDK.
 

@@ -85,15 +85,16 @@ internal sealed unsafe class WaterLayer(Pipelines pipelines)
     /// <summary>The mist where waterfalls land. Comes after the water, and uses the same textures.</summary>
     public void DrawMist(SDL_GPUCommandBuffer* commands, SDL_GPURenderPass* pass, Scene scene, ViewUniforms view)
     {
-        if (scene.Falls.Count == 0) return;
+        if (scene.Falls.Count + scene.Smokes.Count == 0) return;
         var eye = view.Eye.AsVector3();
         // Far ones first, as they lie behind the others.
-        var near = scene.Falls.OrderBy(f => Vector3.DistanceSquared(f.Foot, eye)).Take(MostFalls).Reverse().ToList();
+        var near = scene.Falls.Select(f => (Place: new Vector4(f.Foot, f.Height), Way: new Vector4(f.Way, 0, 0))).Concat(scene.Smokes.Select(s => (Place: new Vector4(s, 0), Way: new Vector4(0, 0, 1, 0))))
+            .OrderBy(f => Vector3.DistanceSquared(f.Place.AsVector3(), eye)).Take(MostFalls).Reverse().ToList();
         var mist = new MistUniforms();
         for (int i = 0; i < near.Count; i++)
         {
-            mist[i] = new(near[i].Foot, near[i].Height);
-            mist[MostFalls + i] = new(near[i].Way, 0, 0);
+            mist[i] = near[i].Place;
+            mist[MostFalls + i] = near[i].Way;
         }
         SDL_BindGPUGraphicsPipeline(pass, pipelines.Mist);
         SDL_PushGPUVertexUniformData(commands, 0, (nint)(&view), (uint)sizeof(ViewUniforms));

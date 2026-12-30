@@ -1,55 +1,103 @@
 model cottage
-# One room of 5.2 x 4.2 m with timber in the walls. The door side looks along +Z. The roof is a model of its own.
-material plaster kind=plain color=#b5a88c rough=0.95 scale=3
-material timber  kind=wood color=#4a3422 rough=0.8 scale=9
-material footing kind=stone color=#7d7a72 rough=0.9 scale=3
+# One room of 5.2 x 4.2 m, built by hand: nothing is straight. The door side looks along +Z. The roof is a model of its own.
+material plaster kind=plaster color=#d8cbb0 rough=0.95 scale=1.4
+material timber  kind=wood color=#5a4330 rough=0.85 scale=9
+material footing kind=stone color=#8d877a rough=0.9 scale=3
 material planks  kind=wood color=#80603f rough=0.75 scale=7
+material door    kind=wood color=#3f5a52 rough=0.7 scale=8
+material glass   kind=glass color=#ffc878 rough=0.2 glow=0.5
+material ivy     kind=foliage color=#4c6b2a rough=0.5
+material rose    kind=petal color=#d8597f rough=0.6
+material pale    kind=petal color=#f0c4c8 rough=0.6
+smoke -3.35 7.0 -0.4
 
 part walls plaster cell=0.075
   subtract
-    intersect
-      box 5.70 6.00 4.70 at 0 2.70 0
-      box 10 10 10 at 0 -1.95 0 rot 45 0 0
-    box 5.20 8.00 4.20 at 0 3.90 0
+    crooked 0.05 1.3
+      union
+        intersect
+          box 5.70 8.00 4.70 at 0 3.60 0
+          thatch 9 3.5 6.7 9 1.3 at 0 2.40 0
+        # the little gable above the window
+        intersect
+          box 1.70 3.00 1.60 at -1.55 2.9 1.60
+          thatch 5 1.45 2.30 6 1.2 at -1.55 2.75 1.8 rot 0 90 0
+    box 5.20 7.00 4.20 at 0 3.40 0
     box 1.10 2.30 1.00 at 0 0.92 2.3
-    box 6.50 0.70 0.70 at 0 1.45 0.2
-    box 0.70 0.70 1.00 at -1.6 1.45 2.3
+    box 1.00 0.70 0.70 at 2.75 1.45 0.2
+    box 0.90 0.80 1.00 at -1.55 1.45 2.3
+    cylinder 0.27 1.4 at -1.55 3.05 2.2 rot 90 0 0
 
-part frame timber cell=0.045
+part frame timber cell=0.04
+  crooked 0.045 0.8
+    union
+      ring 2
+        box 0.22 2.80 0.22 at 2.79 1.30 2.29
+        box 0.22 2.80 0.22 at 2.79 1.30 -2.29
+      ring 2
+        box 5.76 0.18 0.15 at 0 2.55 2.31
+        box 0.14 0.18 4.70 at 2.81 2.55 0
+        box 0.12 2.40 0.17 at 2.82 3.70 0
+        box 0.12 0.13 1.65 at 2.82 0.95 -1.35
+        box 0.12 2.10 0.13 at 2.82 1.70 -1.30 rot 38 0 0
+        box 0.12 1.70 0.13 at 2.82 3.40 0.75 rot 42 0 0
+        box 0.12 1.70 0.13 at 2.82 3.40 -0.75 rot -42 0 0
+      box 5.70 0.13 0.13 at 0 0.95 -2.32
+      ring 2
+        box 0.13 1.60 0.13 at 1.2 1.75 -2.32
+      box 0.13 1.70 0.13 at 1.75 1.60 2.33 rot 0 0 -28
+      # around the door, with a bent beam above it
+      box 0.17 2.20 0.34 at 0.62 1.00 2.28
+      box 0.17 2.20 0.34 at -0.62 1.00 2.28
+      box 1.66 0.22 0.38 at 0 2.16 2.28
+      # around the windows
+      box 0.36 0.10 0.90 at 2.74 1.06 0.2
+      box 0.36 0.10 0.90 at 2.74 1.84 0.2
+      box 0.20 0.70 0.05 at 2.76 1.45 0.2
+      box 0.20 0.05 0.70 at 2.76 1.45 0.2
+      box 1.10 0.10 0.36 at -1.55 1.01 2.26
+      box 1.10 0.10 0.36 at -1.55 1.89 2.26
+      box 0.05 0.80 0.16 at -1.55 1.45 2.28
+      box 0.90 0.05 0.16 at -1.55 1.45 2.28
+      box 1.85 0.13 0.13 at -1.55 2.52 2.42
+      torus 0.28 0.045 at -1.55 3.05 2.43 rot 90 0 0
+      box 0.04 0.54 0.06 at -1.55 3.05 2.41
+      box 0.54 0.04 0.06 at -1.55 3.05 2.41
+
+part glass glass cell=0.05 solid=no
   union
-    # corner posts
-    ring 2
-      box 0.20 2.80 0.20 at 2.79 1.30 2.29
-      box 0.20 2.80 0.20 at 2.79 1.30 -2.29
-    # beams under the roof and at half height
-    ring 2
-      box 5.76 0.16 0.14 at 0 2.62 2.31
-      box 0.14 0.16 4.70 at 2.81 2.62 0
-      box 0.12 1.70 0.16 at 2.82 3.45 0
-      box 0.12 0.12 1.65 at 2.82 0.95 -1.35
-      box 0.12 2.30 0.12 at 2.82 1.70 -1.10 rot 32 0 0
-    box 5.70 0.12 0.12 at 0 0.95 -2.32
-    ring 2
-      box 0.12 1.60 0.12 at 1.2 1.75 -2.32
-    # around the door
-    box 0.16 2.20 0.34 at 0.62 1.00 2.28
-    box 0.16 2.20 0.34 at -0.62 1.00 2.28
-    box 1.50 0.18 0.36 at 0 2.14 2.28
-    # around the windows
-    ring 2
-      box 0.36 0.09 0.86 at 2.74 1.06 -0.2
-      box 0.36 0.09 0.86 at 2.74 1.84 -0.2
-      box 0.30 0.70 0.07 at 2.74 1.45 -0.2
-    box 0.86 0.09 0.36 at -1.6 1.06 2.24
-    box 0.86 0.09 0.36 at -1.6 1.84 2.24
-    box 0.07 0.70 0.30 at -1.6 1.45 2.24
+    box 0.90 0.80 0.03 at -1.55 1.45 2.24
+    cylinder 0.27 0.03 at -1.55 3.05 2.34 rot 90 0 0
+    box 0.03 0.70 0.70 at 2.72 1.45 0.2
 
-part footing footing cell=0.085
+# The door stands open against the wall.
+part door door cell=0.03 solid=no
   subtract
-    chips 0.05 0.22
-      box 5.95 1.30 4.95 at 0 -0.35 0
+    box 0.98 1.98 0.07 at 1.14 1.03 2.47 rot 0 -8 0
+    box 0.02 2.2 0.03 at 0.90 1.03 2.52 rot 0 -8 0
+    box 0.02 2.2 0.03 at 1.14 1.03 2.52 rot 0 -8 0
+    box 0.02 2.2 0.03 at 1.38 1.03 2.52 rot 0 -8 0
+
+part footing footing cell=0.075
+  subtract
+    chips 0.07 0.24
+      crooked 0.05 0.7
+        box 6.05 1.36 5.05 at 0 -0.32 0
     box 5.24 3.00 4.24 at 0 1.05 0
     box 1.10 3.00 2.00 at 0 1.53 2.3
+
+part step footing cell=0.05
+  chips 0.03 0.25
+    crooked 0.05 0.6
+      pebble 1.70 0.42 1.15 at 0 -0.10 2.85
+
+part chimney footing cell=0.06
+  chips 0.06 0.2
+    crooked 0.07 0.9
+      smooth 0.35
+        box 0.95 3.4 1.35 at -3.25 0.9 -0.4
+        box 0.62 6.6 0.66 at -3.32 3.3 -0.4
+        box 0.82 0.18 0.86 at -3.35 6.35 -0.4
 
 part floor planks cell=0.08
   subtract
@@ -59,3 +107,20 @@ part floor planks cell=0.08
     box 5.4 0.05 0.015 at 0 0.04 0
     box 5.4 0.05 0.015 at 0 0.04 0.8
     box 5.4 0.05 0.015 at 0 0.04 1.6
+
+# Roses climb beside the door and around the corner.
+grow ivy ivy density=1500 length=0.075 width=0.062 depth=0.20 cover=0.92 patch=0.6 seed=4
+  box 5.78 5.4 4.78 at 0 1.9 0
+  smooth 0.3
+    pebble 1.9 5.2 1.2 at 2.75 1.3 2.4
+    pebble 3.4 1.0 0.9 at 1.6 2.55 2.45
+    pebble 1.0 3.6 3.4 at 2.85 0.9 1.6
+bloom roses rose density=62 size=0.085 shape=rose depth=0.24 cover=0.7 patch=0.5 seed=5
+  box 5.78 5.4 4.78 at 0 1.9 0
+  smooth 0.3
+    pebble 1.8 5.0 1.2 at 2.75 1.3 2.4
+    pebble 3.2 0.9 0.9 at 1.6 2.55 2.45
+    pebble 1.0 3.4 3.2 at 2.85 0.9 1.6
+bloom whites pale density=26 size=0.072 shape=rose depth=0.24 cover=0.7 patch=0.4 seed=6
+  box 5.78 5.4 4.78 at 0 1.9 0
+  pebble 1.8 5.0 3.4 at 2.75 1.3 1.6

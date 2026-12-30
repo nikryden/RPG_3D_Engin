@@ -1,0 +1,9 @@
+model lavender
+material stem kind=bark    color=#7c8f62 rough=0.8 scale=5
+material leaf kind=foliage color=#7b8f68 rough=0.6
+material head kind=petal   color=#7f68bd rough=0.7
+plant stem leaf seed=9
+  trunk count=52 height=0.55 radius=0.0025 wander=4 spread=0.26 lean=0.75
+  branches count=7 from=0.30 to=0.62 length=0.05 angle=35 bend=10 thick=0.02
+  leaves count=2 length=0.06 width=0.008
+  blossoms head along shape=star count=20 size=0.017 spread=0.004 from=0.72 petals=4

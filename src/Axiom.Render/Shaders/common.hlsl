@@ -56,4 +56,6 @@ float3 Ambient(float3 n)
 }
 
 float3 ToneMap(float3 x) { return saturate(x * (2.51 * x + 0.03) / (x * (2.43 * x + 0.59) + 0.14)); }
-float4 Finish(float3 color) { return float4(pow(ToneMap(color), 1 / 2.2), 1); }
+/// Light as it is stored until the last step (lens.hlsl): squeezed below 1, so that averages of edges look right.
+float4 Finish(float3 color) { color = min(max(color, 0), 500); return float4(color / (1 + max(color.r, max(color.g, color.b))), 1); }
+float3 Unfinish(float3 stored) { return stored / max(1 - max(stored.r, max(stored.g, stored.b)), 0.01); }

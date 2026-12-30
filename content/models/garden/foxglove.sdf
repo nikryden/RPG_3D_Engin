@@ -1,0 +1,9 @@
+model foxglove
+material stem kind=bark    color=#5b7a35 rough=0.8 scale=5
+material leaf kind=foliage color=#5f8038 rough=0.55
+material bell kind=petal   color=#b03a94 rough=0.5
+plant stem leaf seed=3
+  trunk count=7 height=1.15 radius=0.007 wander=3 spread=0.32 lean=0.22
+  branches count=8 from=0.10 to=0.34 length=0.10 angle=62 bend=-10 thick=0.02
+  leaves count=2 length=0.20 width=0.075
+  blossoms bell along shape=bell count=30 size=0.046 spread=0.012 from=0.42

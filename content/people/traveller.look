@@ -12,8 +12,12 @@ eyes green
 hair short02 #4a3222
 brows eyebrow012
 beard stubble
-wears trousers #4a4238
-wears boots #553823
-wears tunic #94866a
+wears trousers #4b4238
+wears boots #4f3220
+wears tunic #46553c trim=1
 wears belt #3f2817
-wears cape #47565c length=0.98
+wears strap #4a2f1c
+wears bracers #553720
+wears guard #573a22
+wears sword #3b2616
+wears pouch #5c3f26

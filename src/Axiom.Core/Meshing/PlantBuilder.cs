@@ -19,8 +19,8 @@ public static class PlantBuilder
         var grown = new PlantGrower(plant);
         var shade = new CrownShade(grown.Leaves, plant);
         var result = Enumerable.Range(0, levels ? Thinning.Length : 1).AsParallel().AsOrdered().Select(level =>
-            (IReadOnlyList<BakedPart>)[.. new BakedPart[] { new(plant.Bark, Branches(grown, plant, shade, level)),
-                new(plant.Leaf, LeafMesh(grown.Leaves, plant, shade, level)) }.Where(p => p.Mesh.TriangleCount > 0)]).ToList();
+            (IReadOnlyList<BakedPart>)[.. ((BakedPart[])[new(plant.Bark, Branches(grown, plant, shade, level)),
+                new(plant.Leaf, LeafMesh(grown.Leaves, plant, shade, level)), .. plant.Blossoms.Select((b, i) => new BakedPart(b.Petal, Blooms(grown, plant, b, i, level)))]).Where(p => p.Mesh.TriangleCount > 0)]).ToList();
         var trunk = new Tubes();
         foreach (var stem in grown.Stems.Where(s => s.Generation == 0)) trunk.Add(stem, 6, 3, _ => 0);
         float volume = grown.Stems.Sum(s => MathF.PI * s.Radii[0] * s.Radii[0] * s.Length * 0.4f);
@@ -28,7 +28,7 @@ public static class PlantBuilder
     }
 
     /// <summary>Eight bytes: shade, sway of the whole tree, phase, tint, along the leaf, across it, swing of the branch, flutter.</summary>
-    private static ulong Pack(float shade, float sway, float phase, float tint, float along, float across, float swing, float flutter)
+    internal static ulong Pack(float shade, float sway, float phase, float tint, float along, float across, float swing, float flutter)
     {
         static ulong Byte(float v, int at) => (ulong)(byte)(Math.Clamp(v, 0, 1) * 255 + 0.5f) << at * 8;
         return Byte(shade, 0) | Byte(sway, 1) | Byte(phase, 2) | Byte(tint, 3) | Byte(along, 4) | Byte(across, 5) | Byte(swing, 6) | Byte(flutter, 7);
@@ -88,6 +88,46 @@ public static class PlantBuilder
             }
         }
         return new([.. vertices], [.. indices]);
+    }
+
+    /// <summary>One in this many blossoms is left at each level.</summary>
+    private static readonly int[] FewerBlooms = [1, 3, 9, 40];
+
+    private static Mesh Blooms(PlantGrower grown, Plant plant, Blossoms rule, int number, int level)
+    {
+        var dice = new Dice(plant.Seed * 31 + number);
+        var mesh = new BlossomMesh();
+        int thin = FewerBlooms[level], index = 0;
+        foreach (var stem in rule.Place == BlossomPlace.Twigs ? grown.Twigs : grown.Stems.Where(s => s.Generation == 0))
+        {
+            float tint = dice.Next();
+            if (rule.Share < 1 && dice.Next() > rule.Share) continue;
+            for (int i = 0; i < rule.Count; i++)
+            {
+                float t = rule.Place == BlossomPlace.Tips ? 1 : float.Lerp(rule.From, 1, (i + dice.Next()) / rule.Count), turn = i * 2.39996f + dice.Around() * 0.4f;
+                var (point, along, radius, swing) = stem.At(t);
+                var outward = new Vector3(MathF.Cos(turn), 0, MathF.Sin(turn));
+                float size = rule.Size * (0.8f + 0.4f * dice.Next()), up = dice.Around(), own = dice.Next();
+                if (rule.Place == BlossomPlace.Tips && rule.Count > 1)
+                {
+                    // Evenly over a ball.
+                    up = 1 - 2 * (i + 0.5f) / rule.Count;
+                    outward = new Vector3(outward.X, 0, outward.Z) * MathF.Sqrt(1 - up * up) + new Vector3(0, up, 0);
+                }
+                else if (rule.Place == BlossomPlace.Tips) outward = Vector3.Normalize(along + outward * 0.35f);
+                else if (rule.Place == BlossomPlace.Along)
+                {
+                    outward = Vector3.Normalize(outward + new Vector3(0, rule.Shape == BlossomShape.Bell ? -0.55f : 0.25f, 0));
+                    size *= 1.15f - 0.75f * (t - rule.From) / MathF.Max(1 - rule.From, 0.01f); // buds at the top
+                }
+                else outward = Vector3.Normalize(outward + new Vector3(0, rule.Shape == BlossomShape.Ball ? -1.2f : 0.7f + 0.5f * up, 0));
+                float spread = rule.Place == BlossomPlace.Tips && rule.Count == 1 ? 0 : rule.Spread;
+                if (index++ % thin != 0) continue;
+                mesh.Add(point + outward * (radius + spread), outward, size * MathF.Pow(thin, 0.45f), rule.Shape, rule.Petals,
+                    new(0.1f, Sway(plant, point.Y), stem.Phase, 0.5f * tint + 0.5f * own, swing), turn, simple: level > 0);
+            }
+        }
+        return mesh.ToMesh();
     }
 
     private sealed class Tubes

@@ -1,0 +1,13 @@
+model can
+# A watering can.
+material tin kind=metal color=#b9b8b0 rough=0.45 scale=9
+part can tin cell=0.010
+  union
+    subtract
+      cone 0.13 0.11 0.24 at 0 0.12 0
+      cylinder 0.095 0.24 at 0 0.16 0
+    capsule 0.016 0.34 at 0.20 0.17 0 rot 0 0 -48
+    cone 0.02 0.05 0.05 at 0.34 0.30 0 rot 0 0 -48
+    intersect
+      torus 0.13 0.010 at 0 0.24 0 rot 90 0 0
+      box 1 0.4 1 at 0 0.44 0

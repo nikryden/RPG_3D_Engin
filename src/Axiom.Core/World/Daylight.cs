@@ -24,10 +24,10 @@ public sealed record Daylight
     {
         SunDirection = Vector3.Normalize(new(-0.6f, 0.45f, 0.5f)),
         LightDirection = Vector3.Normalize(new(-0.6f, 0.45f, 0.5f)),
-        LightColor = new(0.95f, 0.8f, 0.7f),
-        Zenith = new(0.13f, 0.17f, 0.26f),
-        Horizon = new(0.13f, 0.17f, 0.26f),
-        Ground = new(0.045f, 0.04f, 0.04f),
+        LightColor = new(2.5f, 2.2f, 1.9f),
+        Zenith = new(0.28f, 0.34f, 0.46f),
+        Horizon = new(0.28f, 0.34f, 0.46f),
+        Ground = new(0.12f, 0.11f, 0.10f),
     };
 
     /// <summary>The sun rises at 6 in the east (+X), and sets at 18.</summary>

@@ -1,0 +1,26 @@
+model pots
+# Clay pots with flowers beside a door.
+material clay kind=plaster color=#b06a44 rough=0.85 scale=6
+material leaf kind=foliage color=#4f7230 rough=0.5
+material red  kind=petal color=#d8432f rough=0.6
+material gold kind=petal color=#f2b632 rough=0.6
+part pots clay cell=0.014
+  union
+    subtract
+      union
+        cone 0.13 0.19 0.30 at 0 0.13 0
+        torus 0.185 0.022 at 0 0.28 0
+      cylinder 0.155 0.2 at 0 0.28 0
+    subtract
+      union
+        cone 0.10 0.145 0.23 at 0.36 0.095 0.12
+        torus 0.14 0.018 at 0.36 0.21 0.12
+      cylinder 0.115 0.2 at 0.36 0.24 0.12
+grow leaves leaf density=2300 length=0.05 width=0.035 depth=0.08 patch=0.2 seed=3
+  union
+    pebble 0.42 0.36 0.42 at 0 0.36 0
+    pebble 0.32 0.26 0.32 at 0.36 0.27 0.12
+bloom reds red density=260 size=0.055 shape=rose depth=0.10 cover=0.8 patch=0.2 seed=4
+  pebble 0.42 0.36 0.42 at 0 0.38 0
+bloom golds gold density=420 size=0.042 depth=0.09 cover=0.85 patch=0.2 seed=5 petals=8
+  pebble 0.32 0.26 0.32 at 0.36 0.29 0.12

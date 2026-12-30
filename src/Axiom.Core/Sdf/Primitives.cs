@@ -131,3 +131,26 @@ public sealed class Rubble : SdfNode
         return MathF.Max(d * smallest, MathF.Max(box.X, MathF.Max(box.Y, box.Z)));
     }
 }
+
+/// <summary>
+/// A thatched roof with its ridge along X and its lower edges at the origin. Flare above 1 makes the sides swing outward
+/// like a bell. The top is round, and so are the thick edges.
+/// </summary>
+public sealed class Thatch(float length, float height, float width, float thickness, float flare) : SdfNode
+{
+    private readonly float half = width / 2, soft = 0.10f;
+    public override Bounds Bounds => new(new(-length / 2, -thickness, -half), new(length / 2, height + thickness * 0.2f, half));
+
+    private float Top(float z) => height * MathF.Pow(MathF.Max(1 - (MathF.Sqrt(z * z / (half * half) + soft * soft) - soft), 0), flare);
+
+    public override float Distance(Vector3 p)
+    {
+        float z = MathF.Min(MathF.Abs(p.Z), half), top = Top(z), slope = (Top(MathF.Max(z - 0.02f, 0)) - Top(z + 0.02f)) / 0.04f;
+        float steep = MathF.Sqrt(1 + slope * slope), above = (p.Y - top) / steep;
+        // A slab below the curve, cut at the ends and the eaves, with everything rounded.
+        float round = thickness * 0.42f;
+        var q = new Vector3(MathF.Abs(p.X) - length / 2 + round, MathF.Abs(above + thickness / 2) - thickness / 2 + round, MathF.Abs(p.Z) - half + round);
+        return Vector3.Max(q, Vector3.Zero).Length() + MathF.Min(MathF.Max(q.X, MathF.Max(q.Y, q.Z)), 0) - round;
+    }
+    public override float Slope => 1.6f;
+}

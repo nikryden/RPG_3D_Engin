@@ -1,0 +1,11 @@
+model daisies
+material stem  kind=bark    color=#6b8a45 rough=0.8 scale=5
+material leaf  kind=foliage color=#5f8038 rough=0.55
+material white kind=petal   color=#f4f0e6 rough=0.6
+material heart kind=petal   color=#e8b428 rough=0.7
+plant stem leaf seed=5
+  trunk count=34 height=0.42 radius=0.003 wander=5 spread=0.42 lean=0.5
+  branches count=6 from=0.35 to=0.75 length=0.05 angle=55 bend=5 thick=0.02
+  leaves count=2 length=0.065 width=0.018
+  blossoms white tips shape=star count=1 size=0.062 petals=13
+  blossoms heart tips shape=ball count=1 size=0.017

@@ -42,6 +42,8 @@ internal sealed class PlantGrower
     public List<Stem> Stems { get; } = [];
     /// <summary>In random order, so the first part of the list is a thinner version of the whole crown.</summary>
     public GrownLeaf[] Leaves { get; }
+    /// <summary>The last generation of branches.</summary>
+    public IReadOnlyList<Stem> Twigs { get; }
 
     public PlantGrower(Plant plant)
     {
@@ -52,7 +54,10 @@ internal sealed class PlantGrower
             float turn = MathF.Tau * (i + 0.6f * dice.Next()) / plant.Trunks, tilt = plant.Trunks > 1 ? 0.25f + 0.5f * dice.Next() : 0;
             var up = new Vector3(MathF.Cos(turn) * tilt, 1, MathF.Sin(turn) * tilt);
             float height = plant.Height * (plant.Trunks > 1 ? 0.7f + 0.3f * dice.Next() : 1);
-            Stems.Add(Grow(new(0, -0.15f, 0), up, height, plant.Radius, 0.12f, 14, 6, plant.Wander, 0, 0, 0));
+            var foot = new Vector3(0, -0.15f, 0);
+            if (plant.Spread > 0) foot += new Vector3(MathF.Cos(turn), 0, MathF.Sin(turn)) * (plant.Spread * MathF.Sqrt(dice.Next()));
+            if (plant.Lean != 1) up = new(up.X * plant.Lean, 1, up.Z * plant.Lean);
+            Stems.Add(Grow(foot, up, height, plant.Radius, 0.12f, 14, 6, plant.Wander, 0, 0, 0));
         }
         var parents = Stems.ToList();
         for (int g = 0; g < plant.Branchings.Count; g++)
@@ -61,6 +66,7 @@ internal sealed class PlantGrower
             Stems.AddRange(children);
             parents = children;
         }
+        Twigs = parents;
         Leaves = GrowLeaves(parents);
     }
 

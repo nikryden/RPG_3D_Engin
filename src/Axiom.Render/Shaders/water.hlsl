@@ -33,9 +33,7 @@ float DistanceAt(float2 uv) { return min(1 / max(Nearness.SampleLevel(NearnessSa
 /// Light at a point of the picture: Finish in common.hlsl backwards.
 float3 LightAt(float2 uv)
 {
-    float3 y = min(pow(Behind.SampleLevel(BehindSampler, uv, 0).rgb, 2.2), 0.985);
-    float3 a = 2.51 - 2.43 * y, b = 0.03 - 0.59 * y;
-    return (sqrt(b * b + 0.56 * a * y) - b) / (2 * a);
+    return min(Unfinish(Behind.SampleLevel(BehindSampler, uv, 0).rgb), 12);
 }
 
 /// The sky or the world in the mirror. Follows the ray through the picture until it goes behind something.
@@ -204,7 +202,7 @@ float4 WaterFragment(WaterVaryings input) : SV_Target0
     if (LampPosition.w > 0 && lamp2 < 144)
     {
         float fade = saturate(1 - lamp2 / 144);
-        lamplight = LampColor.rgb * LampLight(p, float3(0, 1, 0)) * fade * fade / (lamp2 + 0.12);
+        lamplight = LampColor.rgb * LampLight(p, float3(0, 1, 0)) * fade * fade / (lamp2 + 0.9);
         color += Shade(m, v, toLamp * rsqrt(lamp2), lamplight) * 0.5 * (1 - fall);
     }
 
@@ -223,6 +221,6 @@ float4 WaterFragment(WaterVaryings input) : SV_Target0
     float fray = max(saturate(speed * 0.8), wild) * (1 - fall);
     color = lerp(LightAt(uv), color, smoothstep(0, 0.035 + 0.12 * fall + 0.05 * fray, shallow * upright - fray * 0.16 * Noise2(p.xz * 5.3 - flow * 0.1)));
     if (Air.x > 0) color = lerp(color, SkyColor(float3(-v.x, max(-v.y, 0), -v.z)), 1 - exp(-pow(distance / Air.x, 1.6)));
-    return Finish(color);
+    return float4(Finish(color).rgb, 0); // 0: the distance stored here is that of the bed
 }
 #endif

@@ -10,9 +10,11 @@ namespace Axiom.Render;
 internal sealed unsafe class Pipelines : IDisposable
 {
     public const SDL_GPUTextureFormat ColorFormat = SDL_GPUTextureFormat.SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM;
+    /// <summary>For light, before it becomes a picture. See Finish in common.hlsl.</summary>
+    public const SDL_GPUTextureFormat LightFormat = SDL_GPUTextureFormat.SDL_GPU_TEXTUREFORMAT_R16G16B16A16_FLOAT;
     public const SDL_GPUTextureFormat DepthFormat = SDL_GPUTextureFormat.SDL_GPU_TEXTUREFORMAT_D32_FLOAT;
     /// <summary>Holds 1 / distance next to the picture, for the water that is drawn later.</summary>
-    public const SDL_GPUTextureFormat NearnessFormat = SDL_GPUTextureFormat.SDL_GPU_TEXTUREFORMAT_R16_FLOAT;
+    public const SDL_GPUTextureFormat NearnessFormat = SDL_GPUTextureFormat.SDL_GPU_TEXTUREFORMAT_R32_FLOAT;
     public const SDL_GPUSampleCount Samples = SDL_GPUSampleCount.SDL_GPU_SAMPLECOUNT_4;
 
     private static readonly string[] SurfaceFiles = ["noise.hlsl", "common.hlsl", "light.hlsl", "rock.hlsl", "ground.hlsl", "surface.hlsl"];
@@ -114,7 +116,7 @@ internal sealed unsafe class Pipelines : IDisposable
             };
         // Everything solid also writes how near it is. The sky leaves that at 0: endlessly far.
         var targets = stackalloc SDL_GPUColorTargetDescription[2];
-        targets[0] = new() { format = ColorFormat };
+        targets[0] = new() { format = LightFormat };
         targets[1] = new() { format = NearnessFormat, blend_state = new() { enable_color_write_mask = use == Use.Sky } };
         if (use is Use.Drops or Use.Mist)
             targets[0].blend_state = new()

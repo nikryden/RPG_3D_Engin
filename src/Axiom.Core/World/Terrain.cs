@@ -98,6 +98,9 @@ public sealed class Terrain(int seed = 1)
         return null;
     }
 
+    /// <summary>Makes room for how near the water is: cobble moves up by one byte.</summary>
+    private static ulong Painted(ulong paint) => paint & 0xFF_FFFF_FFFF | (paint >> 40 & 255) << 48;
+
     /// <summary>
     /// Builds one chunk in world coordinates. Step is the triangle size in meters. The skirt hangs
     /// down along the border and hides the cracks between chunks of different detail.
@@ -113,7 +116,7 @@ public sealed class Terrain(int seed = 1)
             {
                 float x = x0 + i * step, z = z0 + j * step;
                 float height = Height(x, z);
-                vertices.Add(new(new(x, height, z), Normal(x, z), Edits.PaintAt((int)x, (int)z) | (ulong)Shore((int)x, (int)z, height) << 40));
+                vertices.Add(new(new(x, height, z), Normal(x, z), Painted(Edits.PaintAt((int)x, (int)z)) | (ulong)Shore((int)x, (int)z, height) << 40));
             }
         uint At(int i, int j) => (uint)(j * side + i);
         for (int j = 0; j < n; j++)
