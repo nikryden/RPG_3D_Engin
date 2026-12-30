@@ -5,5 +5,7 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../Axiom.Render/Axiom.Render.csproj" />
+    <ProjectReference Include="../Axiom.Sim/Axiom.Sim.csproj" />
+    <ProjectReference Include="../Axiom.Audio/Axiom.Audio.csproj" />
   </ItemGroup>
 </Project>

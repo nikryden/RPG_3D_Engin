@@ -64,9 +64,16 @@ public static class ModelParser
         if (!materials.TryGetValue(materialName, out var material))
             throw new ModelException(line.Number, $"material '{materialName}' is not defined above this part");
         float cell = 0.01f;
+        bool solid = true;
         foreach (var (key, value) in Settings(line, 3))
-            cell = key == "cell" ? Positive(line, value) : throw new ModelException(line.Number, $"unknown setting '{key}'");
-        return new(name, material, cell, Combine(ReadChildren(lines, ref i, line)));
+            switch (key, value)
+            {
+                case ("cell", _): cell = Positive(line, value); break;
+                case ("solid", "yes" or "no"): solid = value == "yes"; break;
+                case ("solid", _): throw new ModelException(line.Number, "solid must be yes or no");
+                default: throw new ModelException(line.Number, $"unknown setting '{key}'");
+            }
+        return new(name, material, cell, Combine(ReadChildren(lines, ref i, line)), solid);
     }
 
     private static List<SdfNode> ReadChildren(List<Line> lines, ref int i, Line parent)
@@ -151,6 +158,7 @@ public static class ModelParser
     private static Material ReadMaterial(Line line)
     {
         var m = new Material(Word(line, 1, "a material name"), MaterialKind.Plain, new(0.5f));
+        float? density = null;
         foreach (var (key, value) in Settings(line, 2))
             m = key switch
             {
@@ -161,11 +169,22 @@ public static class ModelParser
                 "color" => m with { Color = ReadColor(line, value) },
                 "rough" => m with { Roughness = Math.Clamp(Number(line, value), 0.05f, 1) },
                 "scale" => m with { Scale = Positive(line, value) },
+                "density" => m with { Density = (density = Positive(line, value)).Value },
                 "glow" => m with { Glow = MathF.Max(Number(line, value), 0) },
                 _ => throw new ModelException(line.Number, $"unknown setting '{key}'"),
             };
-        return m;
+        return density is null ? m with { Density = TypicalDensity(m.Kind) } : m;
     }
+
+    /// <summary>Kilograms per cubic meter.</summary>
+    private static float TypicalDensity(MaterialKind kind) => kind switch
+    {
+        MaterialKind.Metal => 7800,
+        MaterialKind.Wood => 650,
+        MaterialKind.Stone or MaterialKind.Glass => 2500,
+        MaterialKind.Leaf or MaterialKind.Cloth => 200,
+        _ => 1000,
+    };
 
     private static PointLight ReadLight(Line line)
     {

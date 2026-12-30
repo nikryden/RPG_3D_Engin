@@ -1,0 +1,121 @@
+using System.Numerics;
+using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
+using Axiom.Core;
+
+namespace Axiom.Render;
+
+[InlineArray(3)] internal struct SunMatrices { private Matrix4x4 first; }
+[InlineArray(6)] internal struct LampMatrices { private Matrix4x4 first; }
+
+/// <summary>Must match the Frame block in common.hlsl.</summary>
+[StructLayout(LayoutKind.Sequential)]
+internal struct FrameUniforms
+{
+    public Vector4 CameraPosition, SunDirection, LightDirection, LightColor, Zenith, Horizon, Glow, Ground;
+    public Vector4 LampPosition, LampColor, Air, ShadowTexel;
+    public SunMatrices SunMaps;
+    public LampMatrices LampMaps;
+}
+
+/// <summary>Must match the View block in vertex.hlsl.</summary>
+[StructLayout(LayoutKind.Sequential)]
+internal struct ViewUniforms
+{
+    public Matrix4x4 ViewProjection;
+    public Vector4 RayRight, RayUp, RayForward;
+    public uint FirstInstance;
+    private readonly uint unused1, unused2, unused3;
+}
+
+/// <summary>Works out what the camera and the lights see.</summary>
+internal static class Views
+{
+    public const int SunMapSize = 2048, LampMapSize = 1024;
+    public const float LampRange = 12;
+
+    /// <summary>Radius in meters of the area each sun shadow map covers, near to far.</summary>
+    private static readonly float[] SunRadius = [7, 28, 120];
+
+    public static FrameUniforms Describe(Scene scene, OrbitCamera camera)
+    {
+        var light = scene.Light;
+        var frame = new FrameUniforms
+        {
+            CameraPosition = new(camera.Position, 1),
+            SunDirection = new(light.SunDirection, 0),
+            LightDirection = new(light.LightDirection, 0),
+            LightColor = new(light.LightColor, 0),
+            Zenith = new(light.Zenith, 0),
+            Horizon = new(light.Horizon, 0),
+            Glow = new(light.Glow, 0),
+            Ground = new(light.Ground, 0),
+            Air = new(scene.Fog, scene.Time, light.Stars, 0),
+        };
+        var forward = Vector3.Normalize(camera.Target - camera.Position);
+        for (int i = 0; i < 3; i++)
+        {
+            float radius = SunRadius[i];
+            frame.SunMaps[i] = SunView(light.LightDirection, camera.Position + forward * radius * 0.75f, radius);
+            frame.ShadowTexel[i] = 2 * radius / SunMapSize;
+        }
+
+        // One lamp for now: the closest.
+        float closest = float.MaxValue;
+        foreach (var (model, world) in scene.Items)
+        {
+            if (model.Light is not { } lamp) continue;
+            var position = Vector3.Transform(lamp.Position, world);
+            float distance = Vector3.DistanceSquared(position, camera.Position);
+            if (distance >= closest) continue;
+            closest = distance;
+            frame.LampPosition = new(position, 1);
+            frame.LampColor = new(lamp.Color * lamp.Power, 0);
+        }
+        if (frame.LampPosition.W > 0)
+            for (int i = 0; i < 6; i++) frame.LampMaps[i] = LampView(frame.LampPosition.AsVector3(), i);
+        return frame;
+    }
+
+    private static Matrix4x4 SunView(Vector3 direction, Vector3 center, float radius)
+    {
+        var turn = Matrix4x4.CreateLookAt(Vector3.Zero, -direction, MathF.Abs(direction.Y) > 0.98f ? Vector3.UnitZ : Vector3.UnitY);
+        var c = Vector3.Transform(center, turn);
+        // Move in whole texels, or shadow edges shimmer when the camera moves.
+        float texel = 2 * radius / SunMapSize;
+        float x = MathF.Floor(c.X / texel) * texel, y = MathF.Floor(c.Y / texel) * texel;
+        return turn * Matrix4x4.CreateOrthographicOffCenter(
+            x - radius, x + radius, y - radius, y + radius, -c.Z - radius - 80, -c.Z + radius + 40);
+    }
+
+    private static Matrix4x4 LampView(Vector3 position, int face)
+    {
+        var direction = face switch
+        {
+            0 => Vector3.UnitX, 1 => -Vector3.UnitX,
+            2 => Vector3.UnitY, 3 => -Vector3.UnitY,
+            4 => Vector3.UnitZ, _ => -Vector3.UnitZ,
+        };
+        // Slightly wider than a quarter turn, so soft edges have something to read across the seams.
+        return Matrix4x4.CreateLookAt(position, position + direction, face is 2 or 3 ? Vector3.UnitZ : Vector3.UnitY)
+            * Matrix4x4.CreatePerspectiveFieldOfView(91 * MathF.PI / 180, 1, 0.03f, LampRange * 1.8f);
+    }
+
+    /// <summary>The planes around a view, pointing inwards. Sun views leave out the side facing the sun.</summary>
+    public static void Planes(in Matrix4x4 m, bool openNear, Span<Vector4> planes)
+    {
+        var w = new Vector4(m.M14, m.M24, m.M34, m.M44);
+        Vector4 x = new(m.M11, m.M21, m.M31, m.M41), y = new(m.M12, m.M22, m.M32, m.M42), z = new(m.M13, m.M23, m.M33, m.M43);
+        planes[0] = w + x; planes[1] = w - x; planes[2] = w + y; planes[3] = w - y; planes[4] = w - z;
+        planes[5] = openNear ? new(0, 0, 0, 1) : z;
+        for (int i = 0; i < 6; i++)
+            if (planes[i].AsVector3().Length() is > 1e-9f and var length) planes[i] /= length;
+    }
+
+    public static bool Sees(ReadOnlySpan<Vector4> planes, Vector3 center, float radius)
+    {
+        foreach (var p in planes)
+            if (Vector3.Dot(p.AsVector3(), center) + p.W < -radius) return false;
+        return true;
+    }
+}

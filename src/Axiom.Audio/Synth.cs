@@ -1,0 +1,122 @@
+namespace Axiom.Audio;
+
+/// <summary>Makes sounds from formulas. Every clip is mono, 48 kHz, and the same for the same seed.</summary>
+public static class Synth
+{
+    public const int Rate = 48000;
+
+    /// <summary>A soft crunch: two short puffs of filtered noise, heel then toe.</summary>
+    public static float[] Footstep(int seed)
+    {
+        var random = new Random(seed);
+        float pitch = 0.85f + 0.3f * random.NextSingle(), toe = 0.055f + 0.02f * random.NextSingle();
+        float low = 0, band = 0;
+        return Normalize(Make(0.22f, t =>
+        {
+            float noise = random.NextSingle() * 2 - 1;
+            low += 0.05f * pitch * (noise - low);
+            band += 0.35f * pitch * (noise - band);
+            float heel = MathF.Exp(-t * 55), push = t > toe ? MathF.Exp(-(t - toe) * 38) : 0;
+            return low * 3.2f * heel + (band - low) * (0.25f * heel + 0.55f * push);
+        }), 0.6f);
+    }
+
+    /// <summary>A hollow wooden knock: a few ringing tones that die out fast, and a click.</summary>
+    public static float[] Knock(int seed)
+    {
+        var random = new Random(seed);
+        float root = 105 + 35 * random.NextSingle();
+        (float Ratio, float Fade, float Level)[] tones = [(1, 16, 1), (2.32f, 24, 0.55f), (3.85f, 34, 0.35f), (6.1f, 52, 0.2f)];
+        float low = 0;
+        return Normalize(Make(0.45f, t =>
+        {
+            float sum = 0;
+            foreach (var (ratio, fade, level) in tones)
+                sum += level * MathF.Exp(-t * fade) * MathF.Sin(MathF.Tau * root * ratio * t);
+            low += 0.3f * (random.NextSingle() * 2 - 1 - low);
+            return sum + low * 1.5f * MathF.Exp(-t * 90);
+        }), 0.8f);
+    }
+
+    /// <summary>Air rushing past: noise that swells and fades while its tone rises.</summary>
+    public static float[] Whoosh(int seed)
+    {
+        var random = new Random(seed);
+        float low = 0, lower = 0;
+        return Normalize(Make(0.35f, t =>
+        {
+            float shape = MathF.Sin(MathF.PI * t / 0.35f);
+            low += (0.05f + 0.12f * shape) * (random.NextSingle() * 2 - 1 - low);
+            lower += 0.02f * (low - lower);
+            return (low - lower) * shape * shape;
+        }), 0.4f);
+    }
+
+    /// <summary>A loop of wind with slow gusts.</summary>
+    public static float[] Wind(int seed)
+    {
+        const float length = 12;
+        var random = new Random(seed);
+        float a = 0, b = 0;
+        return Normalize(Loop(length, t =>
+        {
+            // Whole numbers of gusts per loop, so the end meets the start.
+            float turn = MathF.Tau * t / length;
+            float gust = 0.55f + 0.25f * MathF.Sin(turn * 2) + 0.2f * MathF.Sin(turn * 5 + 1.3f);
+            a += (0.008f + 0.022f * gust) * (random.NextSingle() * 2 - 1 - a);
+            b += 0.05f * (a - b);
+            return b * gust;
+        }), 0.5f);
+    }
+
+    /// <summary>A loop of a few crickets, each with its own pitch and rhythm.</summary>
+    public static float[] Crickets(int seed)
+    {
+        const float length = 8;
+        var random = new Random(seed);
+        var singers = Enumerable.Range(0, 5).Select(_ => (Pitch: 3900 + 900 * random.NextSingle(),
+            Songs: random.Next(9, 15), Start: random.NextSingle(), Level: 0.3f + 0.7f * random.NextSingle())).ToArray();
+        return Normalize(Make(length, t =>
+        {
+            float sum = 0;
+            foreach (var s in singers)
+            {
+                float phase = (t / length * s.Songs + s.Start) % 1;
+                if (phase > 0.42f) continue;
+                float pulse = MathF.Max(MathF.Sin(MathF.Tau * phase / 0.42f * 4 - MathF.PI / 2), 0);
+                sum += s.Level * pulse * pulse * MathF.Sin(MathF.Tau * s.Pitch * t);
+            }
+            return sum;
+        }), 0.3f);
+    }
+
+    private static float[] Make(float seconds, Func<float, float> wave)
+    {
+        var clip = new float[(int)(seconds * Rate)];
+        for (int i = 0; i < clip.Length; i++) clip[i] = wave(i / (float)Rate);
+        int fade = Math.Min(240, clip.Length);
+        for (int i = 0; i < fade; i++) clip[^(i + 1)] *= i / (float)fade;
+        return clip;
+    }
+
+    /// <summary>Runs past the end and blends the extra part into the start.</summary>
+    private static float[] Loop(float seconds, Func<float, float> wave)
+    {
+        int length = (int)(seconds * Rate), blend = Rate / 2;
+        var longer = new float[length + blend];
+        for (int i = 0; i < longer.Length; i++) longer[i] = wave(i / (float)Rate);
+        for (int i = 0; i < blend; i++)
+        {
+            float t = i / (float)blend;
+            longer[i] = longer[i] * MathF.Sqrt(t) + longer[length + i] * MathF.Sqrt(1 - t);
+        }
+        return longer[..length];
+    }
+
+    private static float[] Normalize(float[] clip, float peak)
+    {
+        float highest = clip.Max(MathF.Abs);
+        for (int i = 0; i < clip.Length; i++) clip[i] *= peak / highest;
+        return clip;
+    }
+}

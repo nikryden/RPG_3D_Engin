@@ -16,7 +16,19 @@ public sealed class OrbitCamera
 
     public Matrix4x4 ViewProjection(float aspect) =>
         Matrix4x4.CreateLookAt(Position, Target, Vector3.UnitY)
-        * Matrix4x4.CreatePerspectiveFieldOfView(FieldOfView, aspect, Distance * 0.02f, Distance * 50);
+        * Matrix4x4.CreatePerspectiveFieldOfView(FieldOfView, aspect, Distance * 0.02f, MathF.Max(Distance * 50, MinimumRange));
+
+    /// <summary>See at least this far, in meters.</summary>
+    public float MinimumRange { get; init; }
+
+    /// <summary>Directions to the right edge, top edge and middle of the picture.</summary>
+    public (Vector3 Right, Vector3 Up, Vector3 Forward) Rays(float aspect)
+    {
+        var forward = Vector3.Normalize(Target - Position);
+        var right = Vector3.Normalize(Vector3.Cross(forward, Vector3.UnitY));
+        float slope = MathF.Tan(FieldOfView / 2);
+        return (right * slope * aspect, Vector3.Cross(right, forward) * slope, forward);
+    }
 
     /// <summary>Aims at the box and moves just close enough to keep all of it in view from this angle.</summary>
     public void Frame(Bounds bounds, float aspect)

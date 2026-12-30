@@ -14,9 +14,9 @@ Text, in meters, Y is up. `#` starts a comment. Children are indented with space
 | Line | Meaning |
 |---|---|
 | `model NAME` | Name of the model |
-| `material NAME kind= color= rough= scale= glow=` | Surface. Kinds: plain, metal, wood, stone, glass. `scale` is pattern detail per meter |
+| `material NAME kind= color= rough= scale= glow= density=` | Surface. Kinds: plain, metal, wood, stone, glass, leaf, cloth. `scale` is pattern detail per meter. `density` is kg per cubic meter; each kind has a sensible default |
 | `light X Y Z color= power=` | One lamp in the model |
-| `part NAME MATERIAL cell=` | A shape with one material. `cell` is mesh detail in meters |
+| `part NAME MATERIAL cell= solid=yes/no` | A shape with one material. `cell` is mesh detail in meters. Things pass through parts that are not solid |
 
 **Shapes** (centered on the origin, axis along Y)
 
@@ -37,4 +37,6 @@ Text, in meters, Y is up. `#` starts a comment. Children are indented with space
 - Nothing thinner than one `cell` is reliable. `round` should be 0 or at least 2 cells.
 - Sharp edges are kept sharp. Avoid surfaces that almost touch: overlap by a cell or more.
 - Triangles grow with 1/cell squared. Give small detailed parts their own small cell.
+- Weight comes from volume times density, so make crates hollow. The player can lift 45 kg.
+- Loose things collide as the hull around their solid parts: hollows are filled in.
 - Loop: `axiom check`, then `axiom render --views 4`, look, improve.

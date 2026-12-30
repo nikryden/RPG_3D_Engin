@@ -1,0 +1,100 @@
+using System.Numerics;
+using JoltPhysicsSharp;
+
+namespace Axiom.Sim;
+
+/// <summary>A person on two legs. Position is between the feet.</summary>
+public sealed class Walker : IDisposable
+{
+    public const float Height = 1.7f;
+    private const float Radius = 0.28f, JumpSpeed = 5.2f, Acceleration = 14;
+
+    private readonly Physics physics;
+    private readonly CharacterVirtual body;
+    private readonly ExtendedUpdateSettings steps = new()
+    {
+        StickToFloorStepDown = new(0, -0.4f, 0),
+        WalkStairsStepUp = new(0, 0.35f, 0),
+        WalkStairsMinStepForward = 0.02f,
+        WalkStairsStepForwardTest = 0.15f,
+        WalkStairsCosAngleForwardContact = MathF.Cos(75 * MathF.PI / 180),
+    };
+    private Vector3 before;
+    private float facingBefore, strideBefore;
+
+    public Vector3 Position => body.Position;
+    public Vector3 Velocity => body.LinearVelocity;
+    /// <summary>Turn around Y in radians. 0 looks along +Z.</summary>
+    public float Facing { get; private set; }
+    public Vector3 Forward => new(MathF.Sin(Facing), 0, MathF.Cos(Facing));
+    public bool OnGround => body.GroundState == GroundState.OnGround;
+    /// <summary>Goes up by 1 for every two steps, for moving the legs.</summary>
+    public float Stride { get; private set; }
+    /// <summary>True in the step where a foot lands.</summary>
+    public bool Footfall { get; private set; }
+    /// <summary>Downward speed at the moment of landing, else 0.</summary>
+    public float Landing { get; private set; }
+
+    internal Walker(Physics physics, Vector3 position)
+    {
+        this.physics = physics;
+        body = new(new CharacterVirtualSettings
+        {
+            Shape = new CapsuleShape(Height / 2 - Radius, Radius),
+            ShapeOffset = new(0, Height / 2, 0),
+            Mass = 75,
+            MaxStrength = 260,
+            MaxSlopeAngle = 48 * MathF.PI / 180,
+            SupportingVolume = new(Vector3.UnitY, -0.2f),
+        }, position, Quaternion.Identity, 0, physics.System);
+        before = position;
+    }
+
+    public Vector3 PositionAt(float between) => Vector3.Lerp(before, Position, between);
+    public float FacingAt(float between) => facingBefore + Turn(facingBefore, Facing) * between;
+    public float StrideAt(float between) => float.Lerp(strideBefore, Stride, between);
+
+    /// <summary>Moves one step. Wish is the wanted velocity over the ground in m/s.</summary>
+    internal void Advance(Vector3 wish, bool jump)
+    {
+        (before, facingBefore, strideBefore) = (Position, Facing, Stride);
+        bool grounded = OnGround;
+        var velocity = body.LinearVelocity;
+        var flat = velocity with { Y = 0 };
+        // Full control on the ground, a little in the air.
+        float reach = Acceleration * Physics.Step * (grounded ? 1 : 0.15f);
+        flat = Vector3.Lerp(flat, wish, MathF.Min(reach, 1));
+
+        float up = velocity.Y - Physics.Gravity * Physics.Step;
+        if (grounded && velocity.Y - body.GroundVelocity.Y < 0.1f)
+            up = body.GroundVelocity.Y + (jump ? JumpSpeed : 0);
+        body.LinearVelocity = flat with { Y = up };
+        body.ExtendedUpdate(Physics.Step, steps, Layers.Walker, physics.System, physics.Memory);
+
+        Landing = !grounded && OnGround ? MathF.Max(-velocity.Y, 0) : 0;
+        if (wish.LengthSquared() > 0.01f)
+        {
+            float turn = Turn(Facing, MathF.Atan2(wish.X, wish.Z));
+            Facing += Math.Clamp(turn, -10 * Physics.Step, 10 * Physics.Step);
+        }
+
+        var moved = (Position - before) with { Y = 0 };
+        float speed = moved.Length() / Physics.Step;
+        Footfall = false;
+        if (!OnGround || speed < 0.3f) return;
+        // Longer steps at higher speed, as people do.
+        float half = Stride * 2;
+        Stride += moved.Length() / (1.1f + 0.28f * speed);
+        Footfall = MathF.Floor(Stride * 2) > MathF.Floor(half);
+    }
+
+    internal void Face(float direction)
+    {
+        Facing += Math.Clamp(Turn(Facing, direction), -8 * Physics.Step, 8 * Physics.Step);
+    }
+
+    /// <summary>The shortest way to turn from one angle to another.</summary>
+    internal static float Turn(float from, float to) => MathF.IEEERemainder(to - from, MathF.Tau);
+
+    public void Dispose() => body.Dispose();
+}

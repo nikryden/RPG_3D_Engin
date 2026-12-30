@@ -1,0 +1,16 @@
+model pine
+# About 7 m tall. The needles are not solid, so you can brush past them.
+material bark   kind=wood color=#5d4330 rough=0.95 scale=3
+material needle kind=leaf color=#2f5a38 rough=0.9  scale=2.2
+
+part trunk bark cell=0.06
+  cone 0.20 0.05 6.2 at 0 2.9 0
+  cone 0.34 0.16 0.6 at 0 0.2 0
+
+part needles needle cell=0.11 solid=no
+  rough 0.16 2.4
+    union
+      cone 1.55 0.35 1.7 at 0 2.2 0
+      cone 1.25 0.28 1.6 at 0 3.4 0 rot 3 0 4
+      cone 0.95 0.18 1.5 at 0 4.6 0 rot -3 0 2
+      cone 0.62 0.05 1.6 at 0 5.9 0

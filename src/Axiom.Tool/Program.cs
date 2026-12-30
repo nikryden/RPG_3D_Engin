@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Numerics;
 using Axiom.Core;
 using Axiom.Core.Imaging;
 using Axiom.Core.Meshing;
@@ -42,7 +43,7 @@ static int Check(string path)
     if (empty > 0) return 1;
     var size = model.Parts.Select(p => p.Shape.Bounds).Aggregate((a, b) => a.Union(b)).Size;
     Console.WriteLine(FormattableString.Invariant(
-        $"ok {model.Name}: {model.Parts.Count} parts, {total} triangles, {size.X:0.##} x {size.Y:0.##} x {size.Z:0.##} m"));
+        $"ok {model.Name}: {model.Parts.Count} parts, {total} triangles, {size.X:0.##} x {size.Y:0.##} x {size.Z:0.##} m, {new BakedModel(model, levels: false).Mass:0.#} kg"));
     return 0;
 }
 
@@ -55,7 +56,9 @@ static void Render(string path, Dictionary<string, string> options)
 
     using var device = new GpuDevice();
     using var renderer = new Renderer(device);
-    using var model = new GpuModel(device, ModelParser.Load(path));
+    using var model = new GpuModel(device, BakedModel.Load(path, levels: false));
+    var scene = new Scene();
+    scene.Add(model, Matrix4x4.Identity);
     var camera = new OrbitCamera();
     if (options.ContainsKey("yaw")) camera.Yaw = Number(options, "yaw", 0, -360, 360) * MathF.PI / 180;
     if (options.ContainsKey("pitch")) camera.Pitch = Number(options, "pitch", 0, -85, 85) * MathF.PI / 180;
@@ -67,7 +70,7 @@ static void Render(string path, Dictionary<string, string> options)
     {
         (camera.Yaw, camera.Pitch) = (yaw, pitch);
         camera.Frame(model.Bounds, aspect: 1);
-        images.Add(renderer.Capture(model, camera, size, size));
+        images.Add(renderer.Capture(scene, camera, size, size));
     }
     (views == 1 ? images[0] : Image.Grid(images, 2)).SavePng(output);
     Console.WriteLine($"ok {output} ({model.TriangleCount} triangles, {clock.ElapsedMilliseconds} ms, {device.Backend})");

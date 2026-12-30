@@ -36,14 +36,18 @@ public class ModelTests
         Assert.True(bar.Distance(new(0.8f, 0, 0)) > 0);
     }
 
-    [Fact]
-    public void Surfaces_stay_inside_their_bounds()
+    public static TheoryData<string> AllModels => [.. Directory.GetFiles(
+            Path.GetDirectoryName(Repo.Model("lantern"))!, "*.sdf", SearchOption.AllDirectories)
+        .Select(f => Path.GetRelativePath(Path.GetDirectoryName(Repo.Model("lantern"))!, f)[..^4])];
+
+    [Theory, MemberData(nameof(AllModels))]
+    public void Surfaces_stay_inside_their_bounds(string name)
     {
-        var model = ModelParser.Load(FindLantern());
+        var model = ModelParser.Load(Repo.Model(name));
         foreach (var part in model.Parts)
         {
             var b = part.Shape.Bounds.Grow(0.0001f);
-            for (int i = 0; i < 4000; i++)
+            for (int i = 0; i < 1500; i++)
             {
                 // Points on the faces of the box must be outside the shape.
                 var random = new Random(i);
@@ -88,12 +92,5 @@ public class ModelTests
         Assert.Equal(pixels, row[1..]);
         // The CRC of an empty IEND chunk is a known constant.
         Assert.Equal([0xAE, 0x42, 0x60, 0x82], png[^4..]);
-    }
-
-    private static string FindLantern()
-    {
-        var folder = new DirectoryInfo(AppContext.BaseDirectory);
-        while (!File.Exists(Path.Combine(folder!.FullName, "Axiom.slnx"))) folder = folder.Parent;
-        return Path.Combine(folder.FullName, "content/models/lantern.sdf");
     }
 }

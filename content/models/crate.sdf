@@ -1,0 +1,23 @@
+model crate
+# A plank crate, hollow inside, with corner posts and a diagonal brace on two sides.
+material pine kind=wood color=#a07a48 rough=0.75 scale=9  density=480
+material dark kind=wood color=#6e4c2a rough=0.7  scale=12 density=480
+
+part planks pine cell=0.014
+  subtract
+    box 0.50 0.50 0.50
+    box 0.45 0.45 0.45
+    # gaps between the planks
+    box 0.6 0.012 0.44 at 0 -0.08 0
+    box 0.6 0.012 0.44 at 0 0.08 0
+    box 0.44 0.012 0.6 at 0 -0.08 0
+    box 0.44 0.012 0.6 at 0 0.08 0
+
+part posts dark cell=0.014
+  ring 4
+    box 0.06 0.54 0.06 at 0.24 0 0.24
+  ring 4
+    box 0.04 0.06 0.44 at 0.25 0.24 0
+    box 0.04 0.06 0.44 at 0.25 -0.24 0
+  ring 2
+    box 0.03 0.055 0.56 at 0.253 0 0 rot 45 0 0

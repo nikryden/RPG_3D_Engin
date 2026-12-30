@@ -1,0 +1,48 @@
+model traveller-body
+# Our own hero-to-be: a round-shouldered walker with a teal cape, a rust scarf and a felt cap.
+# Origin between the feet, facing +Z, 1.7 m tall.
+material cape  kind=cloth color=#2f6f73 rough=0.9  scale=30
+material tunic kind=cloth color=#8c7a5a rough=0.9  scale=40
+material scarf kind=cloth color=#b4552d rough=0.9  scale=45
+material felt  kind=cloth color=#4b3a4f rough=0.95 scale=50
+material skin  kind=plain color=#c08a66 rough=0.6
+material hide  kind=plain color=#5a3a22 rough=0.55
+
+part tunic tunic cell=0.016
+  smooth 0.06
+    cone 0.185 0.13 0.42 at 0 1.02 0 round 0.02
+    sphere 0.155 at 0 1.24 0
+    cone 0.225 0.19 0.2 at 0 0.79 0 round 0.01
+
+part belt hide cell=0.012
+  torus 0.178 0.022 at 0 0.92 0
+  # satchel on the right hip
+  box 0.05 0.13 0.16 at -0.24 0.82 0.02 rot 0 0 -8 round 0.024
+
+part cape cape cell=0.016
+  intersect
+    shell 0.034
+      cone 0.245 0.135 0.72 at 0 1.0 -0.03 round 0.03
+    # open in front, and no lid or floor
+    box 1 0.68 0.6 at 0 1.0 -0.27
+
+part scarf scarf cell=0.012
+  torus 0.10 0.045 at 0 1.36 0 rot 10 0 0
+  box 0.06 0.24 0.02 at 0.07 1.22 0.155 rot -8 0 6 round 0.016
+
+part head skin cell=0.012
+  smooth 0.03
+    sphere 0.112 at 0 1.51 0.01
+    sphere 0.022 at 0 1.495 0.122
+
+part cap felt cell=0.012
+  smooth 0.03
+    intersect
+      sphere 0.128 at 0 1.53 0
+      box 0.4 0.2 0.4 at 0 1.65 0
+    torus 0.115 0.022 at 0 1.555 0.012 rot 6 0 0
+    sphere 0.045 at 0.01 1.655 -0.05
+
+part eyes hide cell=0.005
+  sphere 0.013 at 0.042 1.525 0.112
+  sphere 0.013 at -0.042 1.525 0.112

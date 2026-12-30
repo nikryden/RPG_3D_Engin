@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../Axiom.Core/Axiom.Core.csproj" />
+    <PackageReference Include="JoltPhysicsSharp" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,10 @@
+model traveller-arm
+# Origin at the shoulder joint, hanging down.
+material sleeve kind=cloth color=#8c7a5a rough=0.9 scale=40
+material skin   kind=plain color=#c08a66 rough=0.6
+
+part sleeve sleeve cell=0.014
+  cone 0.056 0.062 0.46 at 0 -0.21 0 round 0.012
+
+part hand skin cell=0.012
+  sphere 0.05 at 0 -0.50 0

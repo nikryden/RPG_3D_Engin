@@ -1,0 +1,109 @@
+using System.Numerics;
+using System.Runtime.InteropServices;
+using SDL;
+using static SDL.SDL3;
+
+namespace Axiom.Render;
+
+/// <summary>
+/// Sorts what each view can see into batches, one per model and level of detail,
+/// and sends all positions to the graphics card in one go.
+/// </summary>
+internal sealed unsafe class DrawList(GpuDevice device) : IDisposable
+{
+    internal readonly record struct Batch(GpuModel Model, int Level, uint First, uint Count);
+
+    private readonly List<Batch> batches = [];
+    private readonly List<int> viewStarts = [];
+    private readonly List<GpuModel> touched = [];
+    private Matrix4x4[] places = new Matrix4x4[1024];
+    private int used;
+    private uint capacity;
+    private SDL_GPUBuffer* buffer;
+    private SDL_GPUTransferBuffer* transfer;
+
+    public SDL_GPUBuffer* Buffer => buffer;
+    public long Triangles { get; private set; }
+
+    public void Begin()
+    {
+        batches.Clear();
+        viewStarts.Clear();
+        (used, Triangles) = (0, 0);
+    }
+
+    /// <summary>Finds what one view sees. Returns the number to pass to <see cref="Batches"/>.</summary>
+    public int AddView(Scene scene, in Matrix4x4 view, Vector3 eye, bool openNear, float smallest)
+    {
+        Span<Vector4> planes = stackalloc Vector4[6];
+        Views.Planes(view, openNear, planes);
+        foreach (var (model, world) in scene.Items)
+        {
+            var center = Vector3.Transform(model.Center, world);
+            float radius = model.Radius * new Vector3(world.M11, world.M12, world.M13).Length();
+            if (radius < smallest || !Views.Sees(planes, center, radius)) continue;
+            // Detail depends on the player's eye in every view, so shadows match what is drawn.
+            float distance = MathF.Max(Vector3.Distance(center, eye) - radius, 0);
+            if (radius < distance * 0.0015f) continue;
+            int level = distance < MathF.Max(12, radius * 9) ? 0 : distance < MathF.Max(35, radius * 34) ? 1 : 2;
+            var visible = model.Visible;
+            if (Array.TrueForAll(visible, v => v.Count == 0)) touched.Add(model);
+            visible[Math.Min(level, visible.Length - 1)].Add(world);
+        }
+
+        viewStarts.Add(batches.Count);
+        foreach (var model in touched)
+            for (int level = 0; level < model.Visible.Length; level++)
+            {
+                var visible = model.Visible[level];
+                if (visible.Count == 0) continue;
+                if (used + visible.Count > places.Length) Array.Resize(ref places, Math.Max(places.Length * 2, used + visible.Count));
+                visible.CopyTo(places, used);
+                batches.Add(new(model, level, (uint)used, (uint)visible.Count));
+                foreach (var piece in model.Levels[level]) Triangles += piece.IndexCount / 3 * visible.Count;
+                used += visible.Count;
+                visible.Clear();
+            }
+        touched.Clear();
+        return viewStarts.Count - 1;
+    }
+
+    public ReadOnlySpan<Batch> Batches(int view)
+    {
+        int end = view + 1 < viewStarts.Count ? viewStarts[view + 1] : batches.Count;
+        return CollectionsMarshal.AsSpan(batches)[viewStarts[view]..end];
+    }
+
+    public void Upload(SDL_GPUCommandBuffer* commands)
+    {
+        uint size = (uint)(Math.Max(used, 1) * sizeof(Matrix4x4));
+        if (size > capacity)
+        {
+            Release();
+            capacity = Math.Max(size * 2, 64 * 1024);
+            var info = new SDL_GPUBufferCreateInfo { size = capacity, usage = SDL_GPUBufferUsageFlags.SDL_GPU_BUFFERUSAGE_GRAPHICS_STORAGE_READ };
+            buffer = SDL_CreateGPUBuffer(device.Handle, &info);
+            GpuDevice.Check(buffer != null);
+            transfer = device.CreateTransfer((int)capacity, SDL_GPUTransferBufferUsage.SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD);
+        }
+        // "Cycle" gives us fresh memory while the card still reads the last frame.
+        var mapped = (void*)SDL_MapGPUTransferBuffer(device.Handle, transfer, true);
+        GpuDevice.Check(mapped != null);
+        places.AsSpan(0, used).CopyTo(new(mapped, used));
+        SDL_UnmapGPUTransferBuffer(device.Handle, transfer);
+        var pass = SDL_BeginGPUCopyPass(commands);
+        var from = new SDL_GPUTransferBufferLocation { transfer_buffer = transfer };
+        var to = new SDL_GPUBufferRegion { buffer = buffer, size = size };
+        SDL_UploadToGPUBuffer(pass, &from, &to, true);
+        SDL_EndGPUCopyPass(pass);
+    }
+
+    private void Release()
+    {
+        if (buffer == null) return;
+        SDL_ReleaseGPUBuffer(device.Handle, buffer);
+        SDL_ReleaseGPUTransferBuffer(device.Handle, transfer);
+    }
+
+    public void Dispose() => Release();
+}

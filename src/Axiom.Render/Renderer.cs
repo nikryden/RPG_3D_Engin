@@ -2,46 +2,48 @@ using System.Numerics;
 using System.Runtime.InteropServices;
 using Axiom.Core;
 using Axiom.Core.Imaging;
-using Axiom.Core.Meshing;
+using Axiom.Core.Sdf;
 using SDL;
-using Vortice.Dxc;
 using static SDL.SDL3;
 
 namespace Axiom.Render;
 
-/// <summary>Draws models into an off-screen picture, which is then shown in a window or saved.</summary>
+/// <summary>Draws a scene into an off-screen picture, which is then shown in a window or saved.</summary>
 public sealed unsafe class Renderer : IDisposable
 {
-    private const SDL_GPUTextureFormat ColorFormat = SDL_GPUTextureFormat.SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM;
-    private const SDL_GPUTextureFormat DepthFormat = SDL_GPUTextureFormat.SDL_GPU_TEXTUREFORMAT_D32_FLOAT;
-    private const SDL_GPUSampleCount Samples = SDL_GPUSampleCount.SDL_GPU_SAMPLECOUNT_4;
+    private const SDL_GPUTextureUsageFlags ColorTarget = SDL_GPUTextureUsageFlags.SDL_GPU_TEXTUREUSAGE_COLOR_TARGET;
+    private const SDL_GPUTextureUsageFlags DepthTarget = SDL_GPUTextureUsageFlags.SDL_GPU_TEXTUREUSAGE_DEPTH_STENCIL_TARGET;
+    private const SDL_GPUTextureUsageFlags Readable = SDL_GPUTextureUsageFlags.SDL_GPU_TEXTUREUSAGE_SAMPLER;
+    private const SDL_GPUSampleCount Single = SDL_GPUSampleCount.SDL_GPU_SAMPLECOUNT_1;
 
     /// <summary>Must match the Surface block in surface.hlsl.</summary>
     [StructLayout(LayoutKind.Sequential)]
     private struct SurfaceUniforms
     {
-        public Vector4 CameraPosition, SunDirection, SunColor, SkyColor, GroundColor;
-        public Vector4 LampPosition, LampColor, BaseColor, Look;
+        public Vector4 BaseColor, Look;
     }
 
     private readonly GpuDevice device;
-    private readonly SDL_GPUGraphicsPipeline* pipeline;
+    private readonly Pipelines pipelines;
+    private readonly DrawList list;
+    private readonly SDL_GPUTexture* sunMaps, lampMaps;
     private SDL_GPUTexture* multisampled, depth;
     internal SDL_GPUTexture* Picture { get; private set; }
     public int Width { get; private set; }
     public int Height { get; private set; }
+    /// <summary>Drawn in the last frame, shadows included.</summary>
+    public long Triangles => list.Triangles;
 
-    // Dusk: low blue sky light and a faint warm sun.
-    public Vector3 SunDirection { get; set; } = Vector3.Normalize(new(-0.6f, 0.45f, 0.5f));
-    public Vector3 SunColor { get; set; } = new(0.55f, 0.42f, 0.36f);
-    public Vector3 SkyColor { get; set; } = new(0.09f, 0.13f, 0.22f);
-    public Vector3 GroundColor { get; set; } = new(0.035f, 0.03f, 0.03f);
+    /// <summary>Shown behind models when there is no sky.</summary>
     public Vector3 Background { get; set; } = new(0.075f, 0.09f, 0.13f);
 
     public Renderer(GpuDevice device)
     {
         this.device = device;
-        pipeline = CreatePipeline();
+        pipelines = new(device);
+        list = new(device);
+        sunMaps = CreateTexture(Pipelines.DepthFormat, DepthTarget | Readable, Single, Views.SunMapSize, Views.SunMapSize, 3);
+        lampMaps = CreateTexture(Pipelines.DepthFormat, DepthTarget | Readable, Single, Views.LampMapSize, Views.LampMapSize, 6);
     }
 
     public void Resize(int width, int height)
@@ -49,20 +51,18 @@ public sealed unsafe class Renderer : IDisposable
         if (width == Width && height == Height) return;
         ReleaseTargets();
         (Width, Height) = (width, height);
-        multisampled = CreateTarget(ColorFormat, SDL_GPUTextureUsageFlags.SDL_GPU_TEXTUREUSAGE_COLOR_TARGET, Samples);
-        depth = CreateTarget(DepthFormat, SDL_GPUTextureUsageFlags.SDL_GPU_TEXTUREUSAGE_DEPTH_STENCIL_TARGET, Samples);
-        Picture = CreateTarget(ColorFormat,
-            SDL_GPUTextureUsageFlags.SDL_GPU_TEXTUREUSAGE_COLOR_TARGET | SDL_GPUTextureUsageFlags.SDL_GPU_TEXTUREUSAGE_SAMPLER,
-            SDL_GPUSampleCount.SDL_GPU_SAMPLECOUNT_1);
+        multisampled = CreateTexture(Pipelines.ColorFormat, ColorTarget, Pipelines.Samples, width, height);
+        depth = CreateTexture(Pipelines.DepthFormat, DepthTarget, Pipelines.Samples, width, height);
+        Picture = CreateTexture(Pipelines.ColorFormat, ColorTarget | Readable, Single, width, height);
     }
 
     /// <summary>Renders one picture and copies it back from the graphics card.</summary>
-    public Image Capture(GpuModel model, OrbitCamera camera, int width, int height)
+    public Image Capture(Scene scene, OrbitCamera camera, int width, int height)
     {
         Resize(width, height);
         var commands = SDL_AcquireGPUCommandBuffer(device.Handle);
         GpuDevice.Check(commands != null);
-        Draw(commands, model, camera);
+        Draw(commands, scene, camera);
 
         int size = width * height * 4;
         var transfer = device.CreateTransfer(size, SDL_GPUTransferBufferUsage.SDL_GPU_TRANSFERBUFFERUSAGE_DOWNLOAD);
@@ -86,7 +86,44 @@ public sealed unsafe class Renderer : IDisposable
         return new(width, height, pixels);
     }
 
-    internal void Draw(SDL_GPUCommandBuffer* commands, GpuModel model, OrbitCamera camera)
+    internal void Draw(SDL_GPUCommandBuffer* commands, Scene scene, OrbitCamera camera)
+    {
+        var frame = Views.Describe(scene, camera);
+        var eye = camera.Position;
+        var view = camera.ViewProjection((float)Width / Height);
+        bool lamp = frame.LampPosition.W > 0;
+
+        list.Begin();
+        int main = list.AddView(scene, view, eye, openNear: false, smallest: 0);
+        // Views are numbered in order: the camera, 3 for the sun, then 6 for the lamp.
+        for (int i = 0; i < 3; i++) list.AddView(scene, frame.SunMaps[i], eye, openNear: true, smallest: frame.ShadowTexel[i] * 2);
+        for (int i = 0; lamp && i < 6; i++) list.AddView(scene, frame.LampMaps[i], eye, openNear: false, smallest: 0);
+        list.Upload(commands);
+
+        for (int i = 0; i < 3; i++) DrawShadows(commands, sunMaps, i, frame.SunMaps[i], main + 1 + i);
+        for (int i = 0; lamp && i < 6; i++) DrawShadows(commands, lampMaps, i, frame.LampMaps[i], main + 4 + i);
+        DrawPicture(commands, scene, camera, frame, view, main);
+    }
+
+    private void DrawShadows(SDL_GPUCommandBuffer* commands, SDL_GPUTexture* map, int layer, in Matrix4x4 view, int number)
+    {
+        var target = new SDL_GPUDepthStencilTargetInfo
+        {
+            texture = map,
+            layer = (byte)layer,
+            clear_depth = 1,
+            load_op = SDL_GPULoadOp.SDL_GPU_LOADOP_CLEAR,
+            store_op = SDL_GPUStoreOp.SDL_GPU_STOREOP_STORE,
+            stencil_load_op = SDL_GPULoadOp.SDL_GPU_LOADOP_DONT_CARE,
+            stencil_store_op = SDL_GPUStoreOp.SDL_GPU_STOREOP_DONT_CARE,
+        };
+        var pass = SDL_BeginGPURenderPass(commands, null, 0, &target);
+        SDL_BindGPUGraphicsPipeline(pass, pipelines.Shadow);
+        DrawBatches(commands, pass, new() { ViewProjection = view }, number, shadows: true);
+        SDL_EndGPURenderPass(pass);
+    }
+
+    private void DrawPicture(SDL_GPUCommandBuffer* commands, Scene scene, OrbitCamera camera, FrameUniforms frame, in Matrix4x4 view, int number)
     {
         var color = new SDL_GPUColorTargetInfo
         {
@@ -109,134 +146,68 @@ public sealed unsafe class Renderer : IDisposable
             cycle = true,
         };
         var pass = SDL_BeginGPURenderPass(commands, &color, 1, &depthTarget);
-        SDL_BindGPUGraphicsPipeline(pass, pipeline);
+        SDL_PushGPUFragmentUniformData(commands, 0, (nint)(&frame), (uint)sizeof(FrameUniforms));
+        SDL_BindGPUGraphicsPipeline(pass, pipelines.Surface);
+        var maps = stackalloc SDL_GPUTextureSamplerBinding[2];
+        maps[0] = new() { texture = sunMaps, sampler = pipelines.ShadowSampler };
+        maps[1] = new() { texture = lampMaps, sampler = pipelines.ShadowSampler };
+        SDL_BindGPUFragmentSamplers(pass, 0, maps, 2);
+        DrawBatches(commands, pass, new() { ViewProjection = view }, number, shadows: false);
 
-        var viewProjection = camera.ViewProjection((float)Width / Height);
-        SDL_PushGPUVertexUniformData(commands, 0, (nint)(&viewProjection), (uint)sizeof(Matrix4x4));
-
-        var vertices = new SDL_GPUBufferBinding { buffer = model.Vertices };
-        var indices = new SDL_GPUBufferBinding { buffer = model.Indices };
-        SDL_BindGPUVertexBuffers(pass, 0, &vertices, 1);
-        SDL_BindGPUIndexBuffer(pass, &indices, SDL_GPUIndexElementSize.SDL_GPU_INDEXELEMENTSIZE_32BIT);
-
-        var surface = new SurfaceUniforms
+        if (scene.Sky)
         {
-            CameraPosition = new(camera.Position, 1),
-            SunDirection = new(SunDirection, 0),
-            SunColor = new(SunColor, 0),
-            SkyColor = new(SkyColor, 0),
-            GroundColor = new(GroundColor, 0),
-            LampPosition = new(model.Light?.Position ?? Vector3.Zero, 1),
-            LampColor = new(model.Light is { } lamp ? lamp.Color * lamp.Power : Vector3.Zero, 0),
-        };
-        foreach (var draw in model.Draws)
-        {
-            var m = draw.Material;
-            surface.BaseColor = new(m.Color, 1);
-            surface.Look = new((float)m.Kind, m.Roughness, m.Scale, m.Glow);
-            SDL_PushGPUFragmentUniformData(commands, 0, (nint)(&surface), (uint)sizeof(SurfaceUniforms));
-            SDL_DrawGPUIndexedPrimitives(pass, draw.IndexCount, 1, draw.FirstIndex, draw.VertexOffset, 0);
+            var (right, up, forward) = camera.Rays((float)Width / Height);
+            var rays = new ViewUniforms { RayRight = new(right, 0), RayUp = new(up, 0), RayForward = new(forward, 0) };
+            SDL_BindGPUGraphicsPipeline(pass, pipelines.Sky);
+            SDL_PushGPUVertexUniformData(commands, 0, (nint)(&rays), (uint)sizeof(ViewUniforms));
+            SDL_DrawGPUPrimitives(pass, 3, 1, 0, 0);
         }
         SDL_EndGPURenderPass(pass);
     }
 
-    private SDL_GPUTexture* CreateTarget(SDL_GPUTextureFormat format, SDL_GPUTextureUsageFlags usage, SDL_GPUSampleCount samples)
+    private void DrawBatches(SDL_GPUCommandBuffer* commands, SDL_GPURenderPass* pass, ViewUniforms view, int number, bool shadows)
+    {
+        var places = list.Buffer;
+        SDL_BindGPUVertexStorageBuffers(pass, 0, &places, 1);
+        foreach (var (model, level, first, count) in list.Batches(number))
+        {
+            view.FirstInstance = first;
+            SDL_PushGPUVertexUniformData(commands, 0, (nint)(&view), (uint)sizeof(ViewUniforms));
+            var vertices = new SDL_GPUBufferBinding { buffer = model.Vertices };
+            var indices = new SDL_GPUBufferBinding { buffer = model.Indices };
+            SDL_BindGPUVertexBuffers(pass, 0, &vertices, 1);
+            SDL_BindGPUIndexBuffer(pass, &indices, SDL_GPUIndexElementSize.SDL_GPU_INDEXELEMENTSIZE_32BIT);
+            foreach (var piece in model.Levels[level])
+            {
+                var m = piece.Material;
+                if (shadows && m.Kind == MaterialKind.Glass) continue; // light shines through
+                if (!shadows)
+                {
+                    var surface = new SurfaceUniforms { BaseColor = new(m.Color, 1), Look = new((float)m.Kind, m.Roughness, m.Scale, m.Glow) };
+                    SDL_PushGPUFragmentUniformData(commands, 1, (nint)(&surface), (uint)sizeof(SurfaceUniforms));
+                }
+                SDL_DrawGPUIndexedPrimitives(pass, piece.IndexCount, count, piece.FirstIndex, piece.VertexOffset, 0);
+            }
+        }
+    }
+
+    private SDL_GPUTexture* CreateTexture(SDL_GPUTextureFormat format, SDL_GPUTextureUsageFlags usage,
+        SDL_GPUSampleCount samples, int width, int height, int layers = 1)
     {
         var info = new SDL_GPUTextureCreateInfo
         {
-            type = SDL_GPUTextureType.SDL_GPU_TEXTURETYPE_2D,
+            type = layers > 1 ? SDL_GPUTextureType.SDL_GPU_TEXTURETYPE_2D_ARRAY : SDL_GPUTextureType.SDL_GPU_TEXTURETYPE_2D,
             format = format,
             usage = usage,
-            width = (uint)Width,
-            height = (uint)Height,
-            layer_count_or_depth = 1,
+            width = (uint)width,
+            height = (uint)height,
+            layer_count_or_depth = (uint)layers,
             num_levels = 1,
             sample_count = samples,
         };
         var texture = SDL_CreateGPUTexture(device.Handle, &info);
         GpuDevice.Check(texture != null);
         return texture;
-    }
-
-    private SDL_GPUShader* CreateShader(DxcShaderStage stage, ReadOnlySpan<byte> entry)
-    {
-        byte[] code = ShaderCompiler.Compile("surface.hlsl", stage,
-            System.Text.Encoding.UTF8.GetString(entry), device.ShaderFormat);
-        fixed (byte* codePointer = code, entryPointer = entry)
-        {
-            var info = new SDL_GPUShaderCreateInfo
-            {
-                code = codePointer,
-                code_size = (nuint)code.Length,
-                entrypoint = entryPointer,
-                format = device.ShaderFormat,
-                stage = stage == DxcShaderStage.Vertex
-                    ? SDL_GPUShaderStage.SDL_GPU_SHADERSTAGE_VERTEX : SDL_GPUShaderStage.SDL_GPU_SHADERSTAGE_FRAGMENT,
-                num_uniform_buffers = 1,
-            };
-            var shader = SDL_CreateGPUShader(device.Handle, &info);
-            GpuDevice.Check(shader != null);
-            return shader;
-        }
-    }
-
-    private SDL_GPUGraphicsPipeline* CreatePipeline()
-    {
-        var vertex = CreateShader(DxcShaderStage.Vertex, "VertexMain"u8);
-        var fragment = CreateShader(DxcShaderStage.Pixel, "FragmentMain"u8);
-        var layout = new SDL_GPUVertexBufferDescription
-        {
-            pitch = (uint)sizeof(Vertex),
-            input_rate = SDL_GPUVertexInputRate.SDL_GPU_VERTEXINPUTRATE_VERTEX,
-        };
-        var attributes = stackalloc SDL_GPUVertexAttribute[2];
-        for (uint i = 0; i < 2; i++)
-            attributes[i] = new()
-            {
-                location = i,
-                format = SDL_GPUVertexElementFormat.SDL_GPU_VERTEXELEMENTFORMAT_FLOAT3,
-                offset = i * (uint)sizeof(Vector3),
-            };
-        var target = new SDL_GPUColorTargetDescription { format = ColorFormat };
-        var info = new SDL_GPUGraphicsPipelineCreateInfo
-        {
-            vertex_shader = vertex,
-            fragment_shader = fragment,
-            vertex_input_state = new()
-            {
-                vertex_buffer_descriptions = &layout,
-                num_vertex_buffers = 1,
-                vertex_attributes = attributes,
-                num_vertex_attributes = 2,
-            },
-            primitive_type = SDL_GPUPrimitiveType.SDL_GPU_PRIMITIVETYPE_TRIANGLELIST,
-            rasterizer_state = new()
-            {
-                fill_mode = SDL_GPUFillMode.SDL_GPU_FILLMODE_FILL,
-                cull_mode = SDL_GPUCullMode.SDL_GPU_CULLMODE_BACK,
-                front_face = SDL_GPUFrontFace.SDL_GPU_FRONTFACE_COUNTER_CLOCKWISE,
-                enable_depth_clip = true,
-            },
-            multisample_state = new() { sample_count = Samples },
-            depth_stencil_state = new()
-            {
-                compare_op = SDL_GPUCompareOp.SDL_GPU_COMPAREOP_LESS,
-                enable_depth_test = true,
-                enable_depth_write = true,
-            },
-            target_info = new()
-            {
-                color_target_descriptions = &target,
-                num_color_targets = 1,
-                depth_stencil_format = DepthFormat,
-                has_depth_stencil_target = true,
-            },
-        };
-        var result = SDL_CreateGPUGraphicsPipeline(device.Handle, &info);
-        GpuDevice.Check(result != null);
-        SDL_ReleaseGPUShader(device.Handle, vertex);
-        SDL_ReleaseGPUShader(device.Handle, fragment);
-        return result;
     }
 
     private void ReleaseTargets()
@@ -251,6 +222,9 @@ public sealed unsafe class Renderer : IDisposable
     public void Dispose()
     {
         ReleaseTargets();
-        SDL_ReleaseGPUGraphicsPipeline(device.Handle, pipeline);
+        SDL_ReleaseGPUTexture(device.Handle, sunMaps);
+        SDL_ReleaseGPUTexture(device.Handle, lampMaps);
+        list.Dispose();
+        pipelines.Dispose();
     }
 }

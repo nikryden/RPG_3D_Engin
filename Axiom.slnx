@@ -2,6 +2,8 @@
   <Folder Name="/src/">
     <Project Path="src/Axiom.Core/Axiom.Core.csproj" />
     <Project Path="src/Axiom.Render/Axiom.Render.csproj" />
+    <Project Path="src/Axiom.Sim/Axiom.Sim.csproj" />
+    <Project Path="src/Axiom.Audio/Axiom.Audio.csproj" />
     <Project Path="src/Axiom.Tool/Axiom.Tool.csproj" />
     <Project Path="src/Hearthlight/Hearthlight.csproj" />
   </Folder>

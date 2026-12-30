@@ -1,0 +1,49 @@
+using System.Numerics;
+
+namespace Axiom.Core.World;
+
+public enum SceneryKind { Pine, Birch, Rock }
+
+public readonly record struct SceneryItem(SceneryKind Kind, Matrix4x4 Transform);
+
+/// <summary>Decides where trees and rocks stand. The same chunk always gives the same result.</summary>
+public static class Scenery
+{
+    private const int Spacing = 8;
+
+    public static List<SceneryItem> ForChunk(Terrain terrain, int chunkX, int chunkZ)
+    {
+        var items = new List<SceneryItem>();
+        const int perSide = Terrain.ChunkSize / Spacing;
+        for (int j = 0; j < perSide; j++)
+            for (int i = 0; i < perSide; i++)
+            {
+                int cellX = chunkX * perSide + i, cellZ = chunkZ * perSide + j;
+                float Roll(int k) => Random(cellX, cellZ, k);
+                float x = (cellX + 0.1f + 0.8f * Roll(0)) * Spacing, z = (cellZ + 0.1f + 0.8f * Roll(1)) * Spacing;
+                if (x * x + z * z < 14 * 14) continue; // keep the starting meadow open
+
+                float forest = Noise.Gradient(new(x / 70, 3.3f, z / 70)) + 0.5f * Noise.Gradient(new(x / 23, 8.1f, z / 23));
+                float steep = 1 - terrain.Normal(x, z).Y;
+                SceneryKind? kind =
+                    steep < 0.16f && Roll(2) < 0.05f + forest * 1.5f ? forest + Roll(3) * 0.3f < 0.22f ? SceneryKind.Birch : SceneryKind.Pine
+                    : Roll(4) < 0.035f + steep * 0.35f ? SceneryKind.Rock
+                    : null;
+                if (kind is not { } k) continue;
+
+                float scale = k == SceneryKind.Rock ? 0.4f + 1.5f * Roll(5) * Roll(5) : 0.75f + 0.6f * Roll(5);
+                var ground = new Vector3(x, terrain.Height(x, z) - 0.05f * scale, z);
+                items.Add(new(k, Matrix4x4.CreateScale(scale) * Matrix4x4.CreateRotationY(Roll(6) * MathF.Tau)
+                    * Matrix4x4.CreateTranslation(ground)));
+            }
+        return items;
+    }
+
+    private static float Random(int x, int z, int k)
+    {
+        uint h = unchecked((uint)x * 0x9E3779B1u ^ (uint)z * 0x85EBCA77u ^ (uint)k * 0xC2B2AE3Du);
+        h = unchecked((h ^ (h >> 15)) * 0x2C1B3C6Du);
+        h = unchecked((h ^ (h >> 13)) * 0x297A2D39u);
+        return (h ^ (h >> 16)) / 4294967296f;
+    }
+}

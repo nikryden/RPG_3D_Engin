@@ -50,12 +50,12 @@ image files. Sound effects and music can be synthesized. All of these also accep
 or mesh shaders. We need neither to start, since procedural materials use few textures. All GPU calls stay
 inside `Axiom.Render`, so replacing the backend later touches one project.
 
-**Proven in M0:** SDL3, DXC and .NET 11 work together on Direct3D 12. Jolt is tested first thing in M1.
+**Proven in M0:** SDL3, DXC and .NET 11 work together on Direct3D 12.
 
 ## 4. Structure
 
     src/Axiom.Core      math, SDF, meshing, noise, world data   (no GPU, fully testable)
-    src/Axiom.Render    SDL3 GPU, shaders, materials, lighting
+    src/Axiom.Render    SDL3 GPU, shaders, materials, lighting, window and input
     src/Axiom.Sim       physics, entities, scripts, NPC schedules
     src/Axiom.Audio     synth, mixer, 3D sound, voice
     src/Axiom.Tool      command line and MCP: validate, bake, render to PNG, run tests
@@ -96,7 +96,7 @@ Each one ends in something you can run. We do not start the next until the curre
 | # | You can... | Contains |
 |---|---|---|
 | **M0 Spark** (done) | See a math-made lantern lit in a window, and orbit around it | Window, SDF -> mesh, shader, light, `render` to PNG, tests |
-| **M1 Walk** | Walk over hills at sunset and throw crates around | Terrain chunks, sky and day cycle, shadows, Jolt, character, first synth sounds |
+| **M1 Walk** (done) | Walk over hills at sunset and throw crates around | Terrain chunks, sky and day cycle, shadows, Jolt, character, first synth sounds |
 | **M2 Shape** | Build a small place yourself, save it, reload it | In-game editor, sculpt, paint, gizmos, undo, model hot reload |
 | **M3 Live** | Spend a full day in a hamlet of about 5 people | Scripts, schedules, doors, containers, inventory, dialogue, bread chain, save game |
 | **M4 Create** | Ask an AI for "a crooked windmill" and place it | MCP server, model and script workshop, material library, glTF import |

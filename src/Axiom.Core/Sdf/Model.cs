@@ -2,7 +2,7 @@ using System.Numerics;
 
 namespace Axiom.Core.Sdf;
 
-public enum MaterialKind { Plain, Metal, Wood, Stone, Glass }
+public enum MaterialKind { Plain, Metal, Wood, Stone, Glass, Ground, Leaf, Cloth }
 
 /// <summary>A surface described by numbers; the shader turns them into a pattern.</summary>
 public sealed record Material(
@@ -11,10 +11,11 @@ public sealed record Material(
     Vector3 Color,
     float Roughness = 0.7f,
     float Scale = 1,
-    float Glow = 0);
+    float Glow = 0,
+    float Density = 1000);
 
-/// <summary>One shape with one material. Cell is the mesh detail in meters.</summary>
-public sealed record ModelPart(string Name, Material Material, float Cell, SdfNode Shape);
+/// <summary>One shape with one material. Cell is the mesh detail in meters. Things pass through parts that are not solid.</summary>
+public sealed record ModelPart(string Name, Material Material, float Cell, SdfNode Shape, bool Solid = true);
 
 public sealed record PointLight(Vector3 Position, Vector3 Color, float Power);
 

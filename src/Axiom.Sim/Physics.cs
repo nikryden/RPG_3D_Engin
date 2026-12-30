@@ -1,0 +1,127 @@
+using System.Numerics;
+using Axiom.Core.Meshing;
+using JoltPhysicsSharp;
+using JoltMesh = JoltPhysicsSharp.MeshShapeSettings;
+using Mesh = Axiom.Core.Meshing.Mesh;
+
+namespace Axiom.Sim;
+
+/// <summary>Which things can touch each other.</summary>
+internal static class Layers
+{
+    public static readonly ObjectLayer Ground = 0, Loose = 1, Carried = 2, Walker = 3;
+    public const int Count = 4;
+}
+
+/// <summary>Wraps the Jolt physics library. The rest of the engine never sees Jolt types.</summary>
+public sealed class Physics : IDisposable
+{
+    public const float Step = 1 / 60f;
+    public const float Gravity = 14; // a little above real, which feels less floaty in third person
+
+    private static readonly Lock StartLock = new();
+    private static bool started;
+
+    internal PhysicsSystem System { get; }
+    internal TempAllocator Memory { get; }
+    private readonly JobSystemThreadPool jobs;
+    private readonly List<LooseBody> loose = [];
+
+    public IReadOnlyList<LooseBody> Loose => loose;
+
+    public Physics()
+    {
+        lock (StartLock)
+            if (!started) started = Foundation.Init(false) ? true : throw new InvalidOperationException("Jolt did not start");
+
+        // Nothing from Jolt may be created before the start above, so no field initializers here.
+        Memory = TempAllocator.CreateImplWithMallocFallback(16 * 1024 * 1024);
+        var pairs = new ObjectLayerPairFilterTable(Layers.Count);
+        pairs.EnableCollision(Layers.Loose, Layers.Ground);
+        pairs.EnableCollision(Layers.Loose, Layers.Loose);
+        pairs.EnableCollision(Layers.Loose, Layers.Carried);
+        pairs.EnableCollision(Layers.Loose, Layers.Walker);
+        pairs.EnableCollision(Layers.Carried, Layers.Ground);
+        pairs.EnableCollision(Layers.Walker, Layers.Ground);
+        BroadPhaseLayer still = 0, moving = 1;
+        var broad = new BroadPhaseLayerInterfaceTable(Layers.Count, 2);
+        broad.MapObjectToBroadPhaseLayer(Layers.Ground, still);
+        broad.MapObjectToBroadPhaseLayer(Layers.Loose, moving);
+        broad.MapObjectToBroadPhaseLayer(Layers.Carried, moving);
+        broad.MapObjectToBroadPhaseLayer(Layers.Walker, moving);
+
+        jobs = new JobSystemThreadPool();
+        System = new PhysicsSystem(new PhysicsSystemSettings
+        {
+            MaxBodies = 16384,
+            MaxBodyPairs = 16384,
+            MaxContactConstraints = 8192,
+            ObjectLayerPairFilter = pairs,
+            BroadPhaseLayerInterface = broad,
+            ObjectVsBroadPhaseLayerFilter = new ObjectVsBroadPhaseLayerFilterTable(broad, 2, pairs, Layers.Count),
+        })
+        { Gravity = new(0, -Gravity, 0) };
+    }
+
+    /// <summary>Prepares solid ground. Slow, and safe to call from any thread.</summary>
+    public static GroundShape PrepareGround(Mesh mesh)
+    {
+        Vector3[] points = [.. mesh.Vertices.Select(v => v.Position)];
+        var triangles = new IndexedTriangle[mesh.TriangleCount];
+        for (int i = 0; i < triangles.Length; i++)
+            triangles[i] = new(mesh.Indices[i * 3], mesh.Indices[i * 3 + 1], mesh.Indices[i * 3 + 2]);
+        using var settings = new JoltMesh(points, triangles);
+        return new(new MeshShape(settings));
+    }
+
+    public void AddGround(GroundShape ground)
+    {
+        using var settings = new BodyCreationSettings(ground.Shape, Vector3.Zero, Quaternion.Identity, MotionType.Static, Layers.Ground)
+        { Friction = 0.8f };
+        System.BodyInterface.CreateAndAddBody(settings, Activation.DontActivate);
+    }
+
+    /// <summary>Adds a thing that can be pushed, carried and thrown. It collides as the hull around the model.</summary>
+    public LooseBody AddLoose(BakedModel model, Vector3 position, Quaternion rotation)
+    {
+        // Rounded to 2 mm, so flat sides are exactly flat. Otherwise things rest on tiny facets and tip over.
+        static float Round(float v) => MathF.Round(v * 500) / 500;
+        Vector3[] points = [.. model.Solid.Vertices
+            .Select(v => new Vector3(Round(v.Position.X), Round(v.Position.Y), Round(v.Position.Z))).Distinct()];
+        var shape = new ConvexHullShape(new ConvexHullShapeSettings(points, 0.01f));
+        using var settings = new BodyCreationSettings(shape, position, rotation, MotionType.Dynamic, Layers.Loose)
+        {
+            Friction = 0.6f,
+            Restitution = 0.12f,
+            AngularDamping = 0.15f,
+            MotionQuality = MotionQuality.LinearCast, // fast throws must not pass through the ground
+            OverrideMassProperties = OverrideMassProperties.CalculateInertia,
+            MassPropertiesOverride = new() { Mass = model.Mass },
+        };
+        var body = new LooseBody(this, System.BodyInterface.CreateAndAddBody(settings, Activation.Activate), model, position, rotation);
+        loose.Add(body);
+        return body;
+    }
+
+    internal void Advance()
+    {
+        foreach (var body in loose) body.BeforeStep();
+        var error = System.Update(Step, 1, Memory, jobs);
+        if (error != PhysicsUpdateError.None) throw new InvalidOperationException($"physics: {error}");
+        foreach (var body in loose) body.AfterStep();
+    }
+
+    public void Dispose()
+    {
+        System.Dispose();
+        jobs.Dispose();
+        Memory.Dispose();
+    }
+}
+
+/// <summary>Ground that is ready to be added to the world.</summary>
+public sealed class GroundShape
+{
+    internal Shape Shape { get; }
+    internal GroundShape(Shape shape) => Shape = shape;
+}

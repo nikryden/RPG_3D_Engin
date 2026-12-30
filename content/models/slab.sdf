@@ -1,0 +1,7 @@
+model slab
+# A flat eight-sided stone, a good place for a lantern.
+material stone kind=stone color=#7d7a74 rough=0.9 scale=9
+
+part base stone cell=0.012
+  rough 0.01 9
+    prism 8 0.42 0.05 at 0 0 0 round 0.03

@@ -26,7 +26,7 @@ public class MesherTests
     {
         var mesh = Build(shape, 0.025f);
         Assert.True(IsClosed(mesh));
-        Assert.InRange(Volume(mesh) / volume, 0.985, 1.015);
+        Assert.InRange(mesh.Volume() / volume, 0.985, 1.015);
     }
 
     [Fact]
@@ -86,18 +86,5 @@ public class MesherTests
             edges[(b, a)] = edges.GetValueOrDefault((b, a)) - 1;
         }
         return edges.Count > 0 && edges.Values.All(v => v == 0);
-    }
-
-    private static double Volume(Mesh mesh)
-    {
-        // Measured from a vertex, to keep precision for shapes far from the origin.
-        var origin = mesh.Vertices[0].Position;
-        double sum = 0;
-        for (int i = 0; i < mesh.Indices.Length; i += 3)
-        {
-            Vector3 P(int k) => mesh.Vertices[mesh.Indices[i + k]].Position - origin;
-            sum += Vector3.Dot(P(0), Vector3.Cross(P(1), P(2))) / 6.0;
-        }
-        return sum;
     }
 }
