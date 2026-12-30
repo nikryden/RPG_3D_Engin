@@ -2,30 +2,18 @@ using System.Numerics;
 
 namespace Axiom.Core.World;
 
-public enum SceneryKind { Pine, Birch, Oak, Shrub, Rock, Boulder, Stones, Cliff, Scree, Cobbles, Riverstone }
+public enum SceneryKind { Pine, Birch, Oak, Shrub, Rock, Boulder, Stones, Cliff, Riverstone }
 
 /// <summary>A tree or rock that grows by itself. Turn is in degrees. Its cell identifies it.</summary>
 public readonly record struct SceneryItem(SceneryKind Kind, (int X, int Z) Cell, Vector3 Position, float Turn, float Scale)
 {
     /// <summary>How deep its foot is in the ground.</summary>
     public float Depth => 0.05f * Scale;
-    /// <summary>Which way its top points. Loose stones lie on the slope.</summary>
-    public Vector3 Up { get; init; } = Vector3.UnitY;
     /// <summary>The level of water close by. Stones are wet up to there.</summary>
     public float? Water { get; init; }
     public string Model => Kind.ToString().ToLowerInvariant();
-    public Matrix4x4 Transform => Matrix4x4.CreateScale(Scale) * Matrix4x4.CreateRotationY(Turn * MathF.PI / 180) * Lean
+    public Matrix4x4 Transform => Matrix4x4.CreateScale(Scale) * Matrix4x4.CreateRotationY(Turn * MathF.PI / 180)
         * Matrix4x4.CreateTranslation(Position);
-
-    private Matrix4x4 Lean
-    {
-        get
-        {
-            var axis = Vector3.Cross(Vector3.UnitY, Up);
-            return axis.LengthSquared() < 1e-6f ? Matrix4x4.Identity
-                : Matrix4x4.CreateFromAxisAngle(Vector3.Normalize(axis), MathF.Acos(Math.Clamp(Up.Y, -1, 1)));
-        }
-    }
 }
 
 /// <summary>Decides where trees and rocks stand. The same chunk always gives the same result.</summary>
@@ -65,10 +53,22 @@ public static class Scenery
                     SceneryKind.Boulder => 0.7f + 0.8f * Roll(5) * Roll(5),
                     _ => 0.75f + 0.55f * Roll(5),
                 };
-                var ground = new Vector3(x, terrain.Height(x, z) - 0.05f * scale, z);
+                var ground = new Vector3(x, (k >= SceneryKind.Rock ? Rest(terrain, x, z, scale) : terrain.Height(x, z)) - 0.05f * scale, z);
                 items.Add(new(k, (cellX, cellZ), ground, Roll(6) * 360, scale));
             }
         return items;
+    }
+
+    /// <summary>The height where a wide stone rests: low enough that no side hangs in the air on a slope.</summary>
+    internal static float Rest(Terrain terrain, float x, float z, float reach)
+    {
+        float lowest = terrain.Height(x, z), sum = lowest;
+        for (int i = 0; i < 4; i++)
+        {
+            float h = terrain.Height(x + (i < 2 ? (i * 2 - 1) * reach * 0.7f : 0), z + (i < 2 ? 0 : (i * 2 - 5) * reach * 0.7f));
+            (lowest, sum) = (MathF.Min(lowest, h), sum + h);
+        }
+        return (lowest + sum / 5) / 2;
     }
 
     internal static float Random(int x, int z, int k)

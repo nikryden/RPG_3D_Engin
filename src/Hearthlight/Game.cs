@@ -57,7 +57,7 @@ internal sealed class Game : IDisposable
             if (!thing.Loose) Draw(thing);
         foreach (var body in World.Physics.Loose) Scene.Add(Models[body.Name], body.Pose(between));
         PressGrass(playing: true);
-        StirWater();
+        foreach (var r in World.Wake.Ripples) Scene.Ripples.Add((new(r.Position, r.Strength), r.Age + between * Physics.Step));
         traveller.AddTo(Scene, World.Player, World.Carrying is not null, between, seconds);
     }
 
@@ -112,21 +112,6 @@ internal sealed class Game : IDisposable
         if (playing) foreach (var body in World.Physics.Loose) PressModel(body.Name, body.Pose(1).Translation, body.Scale);
         Scene.Pressed.Sort((a, b) => Vector3.DistanceSquared(a.AsVector3(), eye).CompareTo(Vector3.DistanceSquared(b.AsVector3(), eye)));
         Scene.Pressed.Insert(0, new(World.Player.Position, 0.2f));
-    }
-
-    /// <summary>Rings around everything that moves in the water.</summary>
-    private void StirWater()
-    {
-        var player = World.Player;
-        if (player.Depth > 0.03f)
-            Scene.Stirred.Add(new(player.Position + new Vector3(0, player.Depth, 0), Math.Clamp(0.15f + player.Velocity.Length() * 0.3f, 0, 1)));
-        foreach (var body in World.Physics.Loose)
-        {
-            if (!body.InWater || Scene.Stirred.Count == 8) continue;
-            var center = body.Center;
-            float level = Map.Terrain.WaterAt(center.X, center.Z)?.Level ?? center.Y, speed = body.Velocity.Length();
-            if (level - center.Y < body.Radius && speed > 0.05f) Scene.Stirred.Add(new(center.X, level, center.Z, Math.Clamp(speed * 0.35f, 0, 0.8f)));
-        }
     }
 
     /// <summary>Above the water as well.</summary>

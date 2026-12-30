@@ -10,7 +10,9 @@ namespace Axiom.Render;
 /// <summary>Draws lakes and rivers over the finished world. How water looks is decided in water.hlsl.</summary>
 internal sealed unsafe class WaterLayer(Pipelines pipelines)
 {
-    [InlineArray(8)] private struct Spots { private Vector4 first; }
+    private const int MostRipples = 48;
+    [InlineArray(MostRipples)] private struct Places { private Vector4 first; }
+    [InlineArray(MostRipples / 4)] private struct Packed { private Vector4 first; }
 
     /// <summary>Must match the Water block in waves.hlsl.</summary>
     [StructLayout(LayoutKind.Sequential)]
@@ -18,7 +20,8 @@ internal sealed unsafe class WaterLayer(Pipelines pipelines)
     {
         public Matrix4x4 View;
         public Vector4 Breeze, Screen;
-        public Spots Stirred;
+        public Places Ripples;
+        public Packed Ages;
     }
 
     /// <summary>Must match the Mist block in mist.hlsl.</summary>
@@ -48,7 +51,14 @@ internal sealed unsafe class WaterLayer(Pipelines pipelines)
             Breeze = new(Weather.WindDirection, scene.Weather.Wind, scene.WaterTime),
             Screen = new(1f / width, 1f / height, 0, 0),
         };
-        for (int i = 0; i < Math.Min(scene.Stirred.Count, 8); i++) water.Stirred[i] = scene.Stirred[i];
+        int count = Math.Min(scene.Ripples.Count, MostRipples);
+        for (int i = 0; i < count; i++)
+        {
+            // Newest first, so the shader can stop at the first empty one.
+            var (place, age) = scene.Ripples[^(i + 1)];
+            water.Ripples[i] = place;
+            water.Ages[i / 4][i % 4] = age;
+        }
 
         SDL_BindGPUGraphicsPipeline(pass, pipelines.Water);
         SDL_PushGPUVertexUniformData(commands, 0, (nint)(&view), (uint)sizeof(ViewUniforms));

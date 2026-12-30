@@ -4,7 +4,7 @@ namespace Axiom.Core.World;
 
 /// <summary>
 /// Rock that follows from the shape of the land and the water: walls where the ground is almost upright, broken
-/// pieces below them, and stones along streams. The same ground always gives the same stones.
+/// pieces below them, and boulders along streams. The same ground always gives the same stones.
 /// </summary>
 public static class Rocks
 {
@@ -40,11 +40,9 @@ public static class Rocks
         float turn = MathF.Atan2(down.X, down.Y) * 180 / MathF.PI;
 
         var (near, speed, fall) = Water(terrain, x, z);
-        SceneryItem Item(SceneryKind kind, float scale, float sink, float turned, bool lies = false)
+        SceneryItem Item(SceneryKind kind, float scale, float sink, float turned)
         {
-            // Loose stones lie on the slope. Walls stand upright.
-            var up = lies ? Vector3.Normalize(new(-rise.X, 1, -rise.Y)) : Vector3.UnitY;
-            return new(kind, (cellX + Shift, cellZ), new Vector3(x, ground, z) - up * sink * scale, turned, scale) { Up = up, Water = near };
+            return new(kind, (cellX + Shift, cellZ), new Vector3(x, Scenery.Rest(terrain, x, z, scale) - sink * scale, z), turned, scale) { Water = near };
         }
 
         float depth = terrain.WaterAt(x, z) is { } water ? water.Level - ground : -9;
@@ -57,20 +55,36 @@ public static class Rocks
         }
         if (steep > 0.75f) return Roll(2) < 0.16f && !Current(terrain, x, z, 1.8f) ? Item(SceneryKind.Rock, 0.7f + 0.8f * Roll(3), 0.15f, turn) : null;
 
-        // Below a wall: the ground two to five meters uphill is much higher.
-        for (int k = 2; k <= 5; k += 3)
-            if (terrain.Height(x - down.X * k, z - down.Y * k) - ground > 1.4f * k && depth < 0.4f && Roll(5) < 0.65f)
-                return Roll(6) < 0.22f && !Current(terrain, x, z, 1.5f) ? Item(SceneryKind.Boulder, 0.25f + 0.35f * Roll(7) * Roll(7), 0.1f, Roll(8) * 360)
-                    : Item(SceneryKind.Scree, 0.8f + 0.5f * Roll(7), 0, Roll(8) * 360, lies: true);
+        if (BelowWall(terrain, x, z, down, ground) && depth < 0.4f)
+            return Roll(5) < 0.14f && !Current(terrain, x, z, 1.5f) ? Item(SceneryKind.Boulder, 0.25f + 0.35f * Roll(7) * Roll(7), 0.1f, Roll(8) * 360) : null;
+        if (near is not { } level || ground - level < -0.55f || Roll(6) > 0.24f || Roll(5) > Along(x, z, ground - level, speed)) return null;
+        return Current(terrain, x, z, 1.2f) ? null : Item(SceneryKind.Riverstone, 0.35f + 0.95f * Roll(7) * Roll(7), 0.05f, Roll(8) * 360);
+    }
 
-        if (near is not { } level) return null;
-        // Along streams there are stones everywhere, along lakes only on some shores.
-        float above = ground - level, stony = Noise.Gradient(new(x / 9f, 41.5f, z / 9f)) + MathF.Min(speed, 1.6f) * 0.45f - 0.20f;
-        if (above > 1.3f || above < -0.75f || stony < 0) return null;
-        float chance = MathF.Min(stony * 1.6f, 0.75f) * (1 - Terrain.Smooth(0.5f, 1.3f, above));
-        if (Roll(5) > chance) return null;
-        if (Roll(6) < 0.24f && above > -0.55f && !Current(terrain, x, z, 1.2f)) return Item(SceneryKind.Riverstone, 0.35f + 0.95f * Roll(7) * Roll(7), 0.05f, Roll(8) * 360);
-        return Item(SceneryKind.Cobbles, 0.75f + 0.45f * Roll(7), 0.02f, Roll(8) * 360, lies: true);
+    /// <summary>The ground two to five meters uphill is much higher.</summary>
+    private static bool BelowWall(Terrain terrain, float x, float z, Vector2 down, float ground)
+    {
+        for (int k = 2; k <= 5; k += 3)
+            if (terrain.Height(x - down.X * k, z - down.Y * k) - ground > 1.4f * k) return true;
+        return false;
+    }
+
+    /// <summary>How many stones lie along water, 0 to 1. Along streams they are everywhere, along lakes only on some shores.</summary>
+    private static float Along(float x, float z, float above, float speed)
+    {
+        float stony = Noise.Gradient(new(x / 9f, 41.5f, z / 9f)) + MathF.Min(speed, 1.6f) * 0.45f - 0.20f;
+        return above is > 1.3f or < -1.6f || stony < 0 ? 0 : MathF.Min(stony * 1.7f, 0.9f) * (1 - Terrain.Smooth(0.4f, 1.3f, above));
+    }
+
+    /// <summary>For <see cref="StoneField"/>: how many round and sharp small stones lie at a place, 0 to 1, and the water nearby.</summary>
+    internal static (float Round, float Sharp, float? Water) LooseAt(Terrain terrain, float x, float z)
+    {
+        var (near, speed, _) = Water(terrain, x, z);
+        float ground = terrain.Height(x, z);
+        const float d = 1.5f;
+        var down = new Vector2(terrain.Height(x - d, z) - terrain.Height(x + d, z), terrain.Height(x, z - d) - terrain.Height(x, z + d));
+        float sharp = down.LengthSquared() > 0.01f && BelowWall(terrain, x, z, Vector2.Normalize(down), ground) ? 0.35f + 0.6f * Noise.Gradient(new(x / 4f, 51.5f, z / 4f)) : 0;
+        return (near is { } level ? Along(x, z, ground - level, speed) : 0, MathF.Max(sharp, 0), near);
     }
 
     /// <summary>Is there a current this close? Large stones keep out of it, so that things can drift by.</summary>

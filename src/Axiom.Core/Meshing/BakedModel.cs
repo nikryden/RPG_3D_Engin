@@ -16,6 +16,8 @@ public sealed class BakedModel
     public bool IsPlant { get; }
     /// <summary>False for shrubs, whose stems give way when somebody walks through them, and for models without solid parts.</summary>
     public bool Blocks { get; } = true;
+    /// <summary>Distances in meters where coarser levels start, or null to decide by size.</summary>
+    public float[]? Reach { get; }
     /// <summary>Levels of detail, finest first.</summary>
     public IReadOnlyList<IReadOnlyList<BakedPart>> Levels { get; }
     /// <summary>A light mesh of only the solid parts, for collisions.</summary>
@@ -61,6 +63,14 @@ public sealed class BakedModel
         Levels = [[new(material, mesh)]];
         Solid = mesh;
         Bounds = Around(mesh.Vertices);
+    }
+
+    /// <summary>For looks only, made elsewhere: one mesh per level of detail. Reach is the distance where each next one starts.</summary>
+    public BakedModel(string name, Material material, IReadOnlyList<Mesh> levels, float[] reach)
+    {
+        (Name, Reach, Blocks, Solid) = (name, reach, false, new([], []));
+        Levels = [.. levels.Select(mesh => (IReadOnlyList<BakedPart>)[new(material, mesh)])];
+        Bounds = Around(levels[0].Vertices);
     }
 
     private static Bounds Around(IEnumerable<Vertex> vertices)

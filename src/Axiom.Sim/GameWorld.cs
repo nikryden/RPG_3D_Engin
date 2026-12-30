@@ -63,6 +63,7 @@ public sealed class GameWorld : IDisposable
         added.Clear();
         Physics.Clear();
         sounds.Clear();
+        Wake.Clear();
         Carrying = InReach = thrown = null;
 
         var at = player ?? new(Player.Position.X, Player.Position.Z);
@@ -86,6 +87,9 @@ public sealed class GameWorld : IDisposable
         return Physics.AddLoose(model, position, Quaternion.CreateFromAxisAngle(Vector3.UnitY, turn));
     }
 
+    /// <summary>The waves that things leave behind in water.</summary>
+    public Wake Wake { get; } = new();
+
     /// <summary>Moves the world forward by 1/60 second.</summary>
     public void Advance(Wishes wishes)
     {
@@ -103,9 +107,25 @@ public sealed class GameWorld : IDisposable
         foreach (var body in Physics.Loose)
             if (body != Carrying && Floating.Push(body, Terrain, Player.Position, Time, Wind) is > 0.8f and var hit)
                 sounds.Add(new(SoundKind.Splash, body.Center, Math.Clamp(hit / 7, 0.15f, 1), body.Mass));
+        StirWater();
         Physics.Advance();
         if (thrown is not null && --thrownSteps == 0) { thrown.Carried = false; thrown = null; }
         Listen();
+    }
+
+    /// <summary>Everything at the surface that moves through the water leaves a wake.</summary>
+    private void StirWater()
+    {
+        Wake.Advance(Terrain);
+        void Stir(object who, Vector3 at, Vector3 velocity, float size, float level)
+        {
+            var flow = Terrain.WaterAt(at.X, at.Z)?.Flow ?? default;
+            Wake.Stir(who, at with { Y = level }, new Vector2(velocity.X - flow.X, velocity.Z - flow.Y).Length(), size, Time);
+        }
+        if (Player.Depth > 0.05f) Stir(Player, Player.Position, Player.Velocity, 1, Player.Position.Y + Player.Depth);
+        foreach (var body in Physics.Loose)
+            if (body.InWater && body.Awake && body.Velocity.Length() > 0.08f && Terrain.WaterAt(body.Center.X, body.Center.Z) is { } water && MathF.Abs(water.Level - body.Center.Y) < body.Radius)
+                Stir(body, body.Center, body.Velocity, 0.7f, water.Level);
     }
 
     /// <summary>Finds the best thing to pick up: close by, and near the middle of the view.</summary>

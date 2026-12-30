@@ -136,8 +136,9 @@ public static class WaterShaper
                 var bed = steep > 0 || Mix(speeds) > 1.5f ? Paint.Rock : Noise.Gradient(new(x / 15f, 7.5f, z / 15f)) > 0.15f ? Paint.Sand : Paint.Earth;
                 float deep = (MathF.Min(depth, size * 0.5f) * Mix(depths) + pool) * MathF.Max(1 - Mix(away) / 6, 0);
                 // Rocks stick out of a fall and split it. The middle stays open, so things can drift over the edge.
-                float rock = steep > 0 && distance > size * 0.40f ? Noise.Gradient(new(x / 2.4f, 27.5f, z / 2.4f)) - 0.10f : 0;
-                if (rock > 0) deep = -MathF.Min(rock * 2.2f, 0.7f);
+                float rock = steep > 0 && distance > size * 0.62f ? Noise.Gradient(new(x / 4.6f, 27.5f, z / 4.6f)) - 0.04f : 0;
+                // Gradually, or a single grid point would become a sharp pyramid.
+                if (rock > 0) deep = float.Lerp(deep, -0.45f, Terrain.Smooth(0, 0.28f, rock));
                 // Next to a high fall the rock stands upright.
                 float wall = Terrain.Smooth(2, 6, drops[Math.Max(i - 6, 0)..Math.Min(i + 3, path.Length)].Max());
                 points.Add(Shape(terrain, x, z, beyond, level, deep, size, flow, bed, keep: true, wall));

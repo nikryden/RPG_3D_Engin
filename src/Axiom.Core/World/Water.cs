@@ -47,7 +47,8 @@ public static class Waters
     /// <summary>
     /// The surface of the water in one chunk, or null when it is dry. Data holds the flow (offset 128, 32 per m/s)
     /// the depth (0 to 255 is 0 to 5.1 m), how wild the water is below a fall,
-    /// and how far it has fallen (two bytes, 1/2048 m).
+    /// how far it has fallen (two bytes, 1/2048 m), in which layer of the fall it is, and how rough
+    /// rapids are.
     /// </summary>
     public static Mesh? Build(Terrain terrain, int chunkX, int chunkZ)
     {
@@ -76,6 +77,8 @@ public static class Waters
                     if (level < fall.Foot.Y + 0.5f)
                         wild = MathF.Max(wild, MathF.Min(fall.Height / 2.5f, 1) * (1 - Vector3.Distance(fall.Foot, new(x, level, z)) / MathF.Min(2.5f + fall.Height, far)));
                 data |= (ulong)(wild * 255) << 24;
+                // Not in shallow water, where waves would lift the hidden part of the surface out of the bank.
+                if (!spot.Falls) data |= (ulong)(Math.Clamp((WaterSpot.Unpack(flow).Length() - Rapid) / 1.9f, 0, 1) * Terrain.Smooth(0.05f, 0.5f, depth) * 255) << 56;
                 vertices[j * side + i] = new(new(x, level, z), spot.Falls ? Vector3.UnitY : Vector3.Normalize(new(At(-1, 0) - At(1, 0), 2, At(0, -1) - At(0, 1))), data);
                 above[j * side + i] = depth > -0.3f;
             }
@@ -96,9 +99,40 @@ public static class Waters
                 int a = j * side + i, b = a + 1, c = a + side, d = c + 1;
                 if (!(above[a] || above[b] || above[c] || above[d])) continue;
                 if (vertices[a].Normal == default || vertices[b].Normal == default || vertices[c].Normal == default || vertices[d].Normal == default) continue;
-                if (!falling.Add(x0 + i, z0 + j, vertices[a].Data, points, indices)) indices.AddRange([Use(a), Use(c), Use(d), Use(a), Use(d), Use(b)]);
+                if (falling.Add(x0 + i, z0 + j, [vertices[a].Data, vertices[c].Data, vertices[d].Data, vertices[b].Data], points, indices)) continue;
+                if ((vertices[a].Data | vertices[b].Data | vertices[c].Data | vertices[d].Data) >> 56 != 0) AddFine(vertices[a], vertices[b], vertices[c], vertices[d], points, indices);
+                else indices.AddRange([Use(a), Use(c), Use(d), Use(a), Use(d), Use(b)]);
             }
         return indices.Count == 0 ? null : new([.. points], [.. indices]);
+    }
+
+    /// <summary>Faster water than this, in m/s, stands in waves.</summary>
+    private const float Rapid = 1.1f;
+
+    /// <summary>A cell with 4 x 4 parts, so that the waves of rapids have room. Corners along X first, then along Z.</summary>
+    private static void AddFine(Vertex a, Vertex b, Vertex c, Vertex d, List<Vertex> points, List<uint> indices)
+    {
+        const int n = 4;
+        uint first = (uint)points.Count;
+        for (int j = 0; j <= n; j++)
+            for (int i = 0; i <= n; i++)
+            {
+                float u = i / (float)n, v = j / (float)n;
+                // The same two triangles as an ordinary cell, so neighbors fit.
+                Vector3 weights = v > u ? new(1 - v, u, v - u) : new(1 - u, v, u - v);
+                var other = v > u ? c : b;
+                ulong data = 0;
+                for (int shift = 0; shift < 64; shift += shift == 24 ? 32 : 8)
+                    data |= (ulong)MathF.Round((a.Data >> shift & 255) * weights.X + (d.Data >> shift & 255) * weights.Y + (other.Data >> shift & 255) * weights.Z) << shift;
+                points.Add(new(a.Position * weights.X + d.Position * weights.Y + other.Position * weights.Z,
+                    Vector3.Normalize(a.Normal * weights.X + d.Normal * weights.Y + other.Normal * weights.Z), data));
+            }
+        for (uint j = 0; j < n; j++)
+            for (uint i = 0; i < n; i++)
+            {
+                uint p = first + j * (n + 1) + i, q = p + 1, r = p + n + 1, s = r + 1;
+                indices.AddRange([p, r, s, p, s, q]);
+            }
     }
 
     /// <summary>How loud flowing water and lapping lakes are at a place, each from 0 to 1.</summary>

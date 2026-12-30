@@ -8,7 +8,8 @@ cbuffer Water : register(b1, space3)
     row_major float4x4 View; // the camera
     float4 Breeze;           // wind direction x and z, strength, seconds
     float4 Screen;           // size of a pixel, 0 to 1
-    float4 Stirred[8];       // where something moves in the water: x, height, z, strength
+    float4 Ripples[48];      // where something moved in the water: x, height, z, strength. Newest first
+    float4 Ages[12];         // how long ago, in seconds, four in each
 };
 
 /// Long waves: height, then slopes along x and z. Must match Swell in Water.cs.
@@ -27,7 +28,6 @@ float3 Swell(float2 xz, float depth)
     return sum * (0.012 + 0.10 * Breeze.z * Breeze.z) * saturate(depth / 1.6);
 }
 
-#ifndef VERTEX
 /// Smooth noise and its slopes.
 float3 NoiseSlope(float2 x)
 {
@@ -37,6 +37,49 @@ float3 NoiseSlope(float2 x)
     return float3(a + (b - a) * u.x + (c - a) * u.y + across * u.x * u.y, d * (float2(b - a, c - a) + across * u.yx));
 }
 
+/// Waves of fast water over a rough bed. They almost stand still while the water runs through them. Height, then slopes.
+float3 Chop(float2 xz, float2 flow, float rapid)
+{
+    float turn = Breeze.w * 0.45 + Noise2(xz * 0.35);
+    float3 sum = 0;
+    for (int k = 0; k < 2; k++)
+    {
+        float phase = frac(turn + k * 0.5);
+        float2 p = xz - flow * (phase - 0.5) * 0.75 + k * 31.7;
+        float3 a = NoiseSlope(p * 0.8), b = NoiseSlope(p * 1.9 + 7);
+        sum += (1 - abs(phase * 2 - 1)) * (float3(a.x - 0.5, a.yz * 0.8) + 0.45 * float3(b.x - 0.5, b.yz * 1.9));
+    }
+    return sum * rapid * 0.62;
+}
+
+/// Falling water: long white threads, as thin or full as the place. What we see at a place left the ledge some time
+/// ago, longer the further it fell. So the threads stretch as they speed up, and never tear.
+float Threads(float3 p, float3 normal, float fallen, float layer)
+{
+    float2 facing = normal.xz * normal.xz / max(dot(normal.xz, normal.xz), 1e-4);
+    float left = Breeze.w - sqrt(fallen / 4.9 + 0.01) + layer * 3.7, sum = 0;
+    for (int i = 0; i < 2; i++)
+    {
+        float weight = i == 0 ? facing.x : facing.y;
+        if (weight < 0.02) continue;
+        // Threads wander sideways a little, and split up on the way down.
+        float across = (i == 0 ? p.z : p.x) + layer * 7.3 + 0.10 * (Noise2(float2(left * 1.3, i * 5 + 0.5)) - 0.5) * min(fallen, 3);
+        sum += weight * (Noise2(float2(across * 1.3, left * 1.5) + i * 9) * 0.38 + Noise2(float2(across * 3.9, left * 3.4) + 5) * 0.28
+            + Noise2(float2(across * 11, left * 6.5) + 11) * 0.20 + Noise2(float2(across * 29, left * 13) + 23) * 0.14);
+    }
+    return sum;
+}
+
+/// Water leaves the ledge in clumps, so the curtain swells and thins on its way down. In meters, outwards.
+float Swelling(float3 p, float3 normal, float fallen, float layer)
+{
+    float left = Breeze.w - sqrt(fallen / 4.9 + 0.01) + layer * 3.7;
+    float2 side = normalize(float2(-normal.z, normal.x) + 1e-5);
+    float lumps = Noise2(float2(dot(p.xz, side) * 1.5 + layer * 5, left * 2.2)) * 0.65 + Noise2(float2(dot(p.xz, side) * 3.7, left * 4.6 + layer * 9)) * 0.35;
+    return (lumps - 0.4) * min(0.03 + fallen * 0.16, 0.75);
+}
+
+#ifndef VERTEX
 /// Hides detail that is smaller than a pixel. What it hides makes the surface rougher instead.
 float Visible(float2 at, float slope, inout float hidden)
 {
@@ -95,24 +138,6 @@ float2 FlowRipples(float2 xz, float2 flow, float speed, inout float hidden, out 
     return slope;
 }
 
-/// Falling water: long white threads, as thin or full as the place. What we see at a place left the ledge some time
-/// ago, longer the further it fell. So the threads stretch as they speed up, and never tear.
-float Threads(float3 p, float3 normal, float fallen)
-{
-    float2 facing = normal.xz * normal.xz / max(dot(normal.xz, normal.xz), 1e-4);
-    float left = Breeze.w - sqrt(fallen / 4.9 + 0.01), sum = 0;
-    for (int i = 0; i < 2; i++)
-    {
-        float weight = i == 0 ? facing.x : facing.y;
-        if (weight < 0.02) continue;
-        // Threads wander sideways a little, and split up on the way down.
-        float across = (i == 0 ? p.z : p.x) + 0.10 * (Noise2(float2(left * 1.3, i * 5 + 0.5)) - 0.5) * min(fallen, 3);
-        sum += weight * (Noise2(float2(across * 1.5, left * 0.8) + i * 9) * 0.36 + Noise2(float2(across * 4.7, left * 2.6) + 5) * 0.28
-            + Noise2(float2(across * 13, left * 5.5) + 11) * 0.22 + Noise2(float2(across * 31, left * 11) + 23) * 0.14);
-    }
-    return sum;
-}
-
 /// Small patches of foam that drift with the current, in the same two turns as the ripples. The drift must start over:
 /// the current differs from place to place, so a pattern that is carried on forever is torn into grains.
 float Froth(float2 xz, float2 flow)
@@ -124,6 +149,22 @@ float Froth(float2 xz, float2 flow)
         sum += (1 - abs(phase * 2 - 1)) * Fbm2(xz * 3.1 - flow * (phase - 0.5) * 1.2 + k * 31.7 + Breeze.w * 0.06);
     }
     return sum;
+}
+
+/// Foam as it lies on wild water: a white web with holes, that closes where there is more of it. Amount is 0 to 1.
+float Web(float2 xz, float2 flow, float amount)
+{
+    float turn = Breeze.w * 0.7 + Noise2(xz * 0.35), sum = 0;
+    for (int k = 0; k < 2; k++)
+    {
+        float phase = frac(turn + k * 0.5);
+        float2 p = xz - flow * (phase - 0.5) / 0.7 + k * 31.7;
+        p += (float2(Noise2(p * 1.9), Noise2(p * 1.9 + 40)) - 0.5) * 0.55;
+        float a = 1 - abs(Noise2(p * 1.7) * 2 - 1), b = 1 - abs(Noise2(p * 4.1 + 9) * 2 - 1), c = 1 - abs(Noise2(p * 9.7 + 3) * 2 - 1);
+        sum += (1 - abs(phase * 2 - 1)) * (a * 0.42 + b * 0.36 + c * 0.22);
+    }
+    float edge = lerp(0.95, 0.30, amount);
+    return smoothstep(edge, edge + 0.20, sum);
 }
 
 /// Bright moving lines where waves gather the sunlight on the bed.

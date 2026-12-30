@@ -27,7 +27,7 @@ float3 Bump(float3 n, float3 p, float height, float steepest)
 }
 
 /// Mixes the layers of the ground. Strengths come from steepness and hand-made paint.
-void MixGround(inout Material m, inout float height, inout float3 tilt, out float water, float3 p, float3 n, float distance, float pixel, float4 paint, float mud)
+void MixGround(inout Material m, inout float height, inout float3 tilt, out float water, float3 p, float3 n, float distance, float pixel, float4 paint, float mud, float shore)
 {
     float2 xz = p.xz;
     float3 natural = NaturalGround(1 - n.y, xz);
@@ -54,8 +54,14 @@ void MixGround(inout Material m, inout float height, inout float3 tilt, out floa
     layers[0].color = lerp(layers[0].color, dot(layers[0].color, float3(0.3, 0.55, 0.15)) * float3(1.15, 1.1, 0.7), 0.35 * (1 - blades));
     layers[0].height = 0.035 * thatch + 0.02;
     layers[0].roughness = 0.95;
+    layers[0].tilt = 0;
     layers[1] = layers[2] = layers[3] = layers[4] = layers[0];
-    [branch] if (earth > 0.01) layers[1] = Earthy(xz, detail);
+    [branch] if (earth > 0.01) 
+    {
+        // Gravel along water, and in patches elsewhere.
+        float gravel = max(smoothstep(0.02, 0.35, shore + (Noise2(xz * 0.9) - 0.5) * 0.3) * 0.95, smoothstep(0.52, 0.72, Fbm2(xz * 0.33 + 44)) * 0.8);
+        layers[1] = Earthy(xz, detail, gravel, pixel + 1 - smoothstep(0.62, 0.80, n.y)); // seen from above, so not on steep slopes
+    }
     float3 rockTilt = 0;
     [branch] if (rock > 0.01)
     {
@@ -66,14 +72,15 @@ void MixGround(inout Material m, inout float height, inout float3 tilt, out floa
         layers[2].height = stone.height * 0.5;
         layers[2].roughness = lerp(0.82, 0.95, moss);
         rockTilt = stone.tilt * lerp(1, 0.45, moss);
-        Layer loose = Earthy(xz + 50, detail);
+        layers[2].tilt = 0;
+        Layer loose = Earthy(xz + 50, detail, 0.75, pixel);
         float gather = smoothstep(0.80, 0.97, n.y) * smoothstep(0.42, 0.62, Fbm2(xz * 0.8 + 20));
         layers[2].color = lerp(layers[2].color, loose.color * 1.2, gather);
         layers[2].height = lerp(layers[2].height, loose.height, gather);
-        rockTilt *= 1 - gather;
+        rockTilt = lerp(rockTilt, loose.tilt, gather);
     }
     [branch] if (sand > 0.01) layers[3] = Sandy(xz, detail);
-    [branch] if (mud > 0.01) layers[4] = Muddy(xz);
+    [branch] if (mud > 0.01) layers[4] = Muddy(xz, detail);
 
     float weights[5] = { grass, earth, rock, sand, mud };
     float top = 0;
@@ -83,13 +90,14 @@ void MixGround(inout Material m, inout float height, inout float3 tilt, out floa
     for (int k = 0; k < 5; k++)
     {
         float w = weights[k] > 0.01 ? max(weights[k] + layers[k].height * 5 - top + 0.22, 0) : 0;
-        m.color += layers[k].color * w; height += k == 2 ? 0 : layers[k].height * w; m.roughness += layers[k].roughness * w;
-        if (k == 2) tilt = rockTilt * w;
+        m.color += layers[k].color * w; height += k == 2 || k == 1 ? 0 : layers[k].height * w; m.roughness += layers[k].roughness * w;
+        tilt += (k == 2 ? rockTilt : layers[k].tilt) * w;
         sum += w;
     }
     m.color /= sum; height /= sum; tilt /= sum; m.roughness /= sum;
     m.open = lerp(1, 0.78, grass * blades);
-    water = Puddle(xz, n.y, Weather.x * (1 - 0.65 * grass) * (1 - 0.8 * sand), mud);
+    height -= 0.066 * mud; // zero where the pools in it begin, so they have no steep rim
+    water = Puddle(xz, n.y, Weather.x * (1 - 0.65 * grass) * (1 - 0.8 * sand), mud, detail);
 }
 
 Material Evaluate(float3 p, float3 local, float3 n, float3 v, float distance, float4 data, float4 more)
@@ -140,7 +148,7 @@ Material Evaluate(float3 p, float3 local, float3 n, float3 v, float distance, fl
     }
     else if (kind == 5)
     {
-        MixGround(m, height, tilt, water, p, n, distance, pixel, data, more.x);
+        MixGround(m, height, tilt, water, p, n, distance, pixel, data, more.x, more.y);
         thirst = 0.5;
     }
     else if (kind == 6) // leaves: clumps of lighter and darker green that let light through
@@ -187,7 +195,10 @@ Material Evaluate(float3 p, float3 local, float3 n, float3 v, float distance, fl
     }
     else if (kind == 10) // natural rock, with moss on top. Look.z is small for cliffs and large for small stones
     {
-        Stone stone = NaturalStone(p, n, m.color, 1 / Look.z, pixel);
+        // Loose stones each have a tone of their own, and are worn smoother than rock.
+        bool loose = data.x > 0.5;
+        Stone stone = NaturalStone(p, n, loose ? PebbleColor(data.y) * 1.45 : m.color, 1 / Look.z, pixel);
+        if (loose) { stone.tilt *= 0.30; stone.hollow *= 0.5; }
         float moss = Moss(p + 31, Tilt(n, stone.tilt * 0.5), Weather.x * 0.4, stone.hollow) * (1 - smoothstep(2, 4, Look.z));
         m.color = lerp(stone.color, MossColor(p, exp(-distance / 12)), moss);
         m.roughness = lerp(m.roughness, 0.95, moss);
@@ -216,7 +227,7 @@ Material Evaluate(float3 p, float3 local, float3 n, float3 v, float distance, fl
     }
     else if (kind == 10 && more.x > 0)
     {
-        above = more.y;
+        above = more.z > 0 ? more.y * 4 - 2 : more.y; // loose stones carry it in a byte
         wet = max(wet, smoothstep(0.20, 0.05, above + (Noise2(p.xz * 2.7) - 0.5) * 0.16));
     }
     if (wet > 0)
@@ -229,7 +240,9 @@ Material Evaluate(float3 p, float3 local, float3 n, float3 v, float distance, fl
     {
         height *= 1 - water;
         if (Weather.w > 0) height += Rings(p.xz, Air.y) * 0.0012 * Weather.w * water;
-        m.color = lerp(m.color, m.color * 0.35, water);
+        // Clear water darkens the ground below it. Water between clods of mud is brown.
+        float stirred = kind == 5 ? smoothstep(0.3, 0.8, more.x) : 0;
+        m.color = lerp(m.color, lerp(m.color * 0.35, float3(0.078, 0.055, 0.032), stirred), water);
         m.roughness = lerp(m.roughness, 0.03, water);
         m.metal = 0;
     }

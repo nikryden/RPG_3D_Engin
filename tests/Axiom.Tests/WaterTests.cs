@@ -146,7 +146,7 @@ public class WaterTests
 
     private static readonly Dictionary<string, BakedModel> Models = new() { ["crate"] = Repo.Crate, ["lantern"] = Repo.Lantern };
 
-    private static GameWorld LakeWorld(out float level)
+    internal static GameWorld LakeWorld(out float level)
     {
         var world = new GameWorld(WithLake(out level).Map, Models);
         world.Restart(new Vector2(18, -45));
@@ -301,7 +301,7 @@ public class WaterTests
         var map = WithFalls();
         var fall = FallsOf(map).MaxBy(f => f.Height);
         var (x, z) = WorldMap.ChunkOf(fall.Foot.X, fall.Foot.Z);
-        var falling = Waters.Build(map.Terrain, x, z)!.Vertices.Where(v => (v.Data >> 32) > 0).ToList(); // it has fallen some way
+        var falling = Waters.Build(map.Terrain, x, z)!.Vertices.Where(v => (v.Data >> 32 & 0xFFFF) > 0 && v.Data >> 48 == 1).ToList(); // it has fallen some way
         Assert.NotEmpty(falling);
         Assert.Contains(falling, v => MathF.Abs(v.Position.Y - fall.Foot.Y) < 0.6f && Vector2.Distance(new(v.Position.X, v.Position.Z), new(fall.Foot.X, fall.Foot.Z)) < 4);
         Assert.All(falling, v => Assert.InRange(v.Normal.Length(), 0.99f, 1.01f));
@@ -320,7 +320,7 @@ public class WaterTests
                 Assert.All(here, s => Assert.Equal((x, z), Scenery.ChunkOf(s.Cell)));
                 stones.AddRange(here);
             }
-        Assert.Contains(stones, s => s.Kind == SceneryKind.Cobbles);
+        Assert.Contains(stones, s => s.Kind == SceneryKind.Riverstone);
         Assert.All(stones.Where(s => s.Kind is SceneryKind.Cliff or SceneryKind.Boulder or SceneryKind.Riverstone),
             s => Assert.False(map.Terrain.WaterAt(s.Position.X, s.Position.Z) is { } w && w.Flow.Length() > 1 && w.Level > map.Terrain.Height(s.Position.X, s.Position.Z) + 0.4f));
     }

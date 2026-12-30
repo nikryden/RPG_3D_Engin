@@ -5,7 +5,7 @@ struct WaterVaryings
     float3 position : TEXCOORD0;
     float3 normal : TEXCOORD1;
     float4 data : TEXCOORD2; // flow x and z, depth, how wild it is below a fall
-    float fallen : TEXCOORD3; // meters below the ledge
+    float3 fall : TEXCOORD3; // meters below the ledge, layer of the fall or 0, and how rough rapids are
 };
 
 #ifdef VERTEX
@@ -13,10 +13,11 @@ WaterVaryings WaterVertex(float3 position : TEXCOORD0, float3 normal : TEXCOORD1
 {
     WaterVaryings o;
     o.position = position;
-    o.position.y += Swell(position.xz, data.z * 5.1).x;
+    o.fall = float3((more.x + more.y * 256) * 255 / 2048, round(more.z * 255), more.w);
+    o.position.y += Swell(position.xz, data.z * 5.1).x + (more.w > 0 ? Chop(position.xz, (data.xy * 255 - 128) / 32, more.w).x : 0);
+    if (more.z > 0) o.position.xz += normalize(normal.xz + 1e-5) * Swelling(position, normal, o.fall.x, o.fall.y);
     o.normal = normal;
     o.data = data;
-    o.fallen = (more.x + more.y * 256) * 255 / 2048;
     o.clip = mul(float4(o.position, 1), ViewProjection);
     return o;
 }
@@ -103,13 +104,34 @@ float4 WaterFragment(WaterVaryings input) : SV_Target0
     [branch] if (current > 0)
     {
         slope += FlowRipples(p.xz, flow, speed, hidden, foam) * current;
-        foam *= smoothstep(1.0, 2.8, speed);
+        foam *= smoothstep(0.7, 1.4, speed) * 0.6;
     }
     float upright = input.normal.y / length(input.normal), fall = 1 - smoothstep(0.62, 0.90, upright), wild = input.data.w * (1 - fall), threads = 0;
+    float layer = round(input.fall.y), fallen = input.fall.x, rapid = input.fall.z, relief = 1, clump = 1;
+    if (layer > 1.5) fall = 1;
     [branch] if (fall > 0)
     {
-        threads = Threads(p, input.normal, input.fallen);
-        slope *= lerp(1, 0.8 + 0.5 * threads, fall);
+        threads = Threads(p, input.normal, fallen, layer);
+        // The layers in front are only clumps and drops. Further down there are more of them.
+        [branch] if (layer > 1.5)
+        {
+            // Their edges break up into drops, finer than the threads, and near drops are round.
+            float drops = (Noise2(float2(dot(p.xz, normalize(float2(-input.normal.z, input.normal.x) + 1e-5)) * 46, (Breeze.w - sqrt(fallen / 4.9 + 0.01)) * 30 + layer * 9)) - 0.5) * 0.17;
+            float thin = threads + drops - lerp(0.72, layer > 2.5 ? 0.60 : 0.555, saturate(fallen / 2.2));
+            clip(thin);
+            clump = smoothstep(0, 0.10, thin);
+        }
+        // Threads are round, so one side of each is brighter.
+        float2 side = normalize(float2(-input.normal.z, input.normal.x) + 1e-5);
+        float beside = Threads(p + float3(side.x, 0, side.y) * 0.035, input.normal, fallen, layer);
+        float3 round_ = normalize(normalize(input.normal) * float3(1, 0.4, 1) - float3(side.x, 0, side.y) * clamp((beside - threads) * 9, -1.1, 1.1));
+        relief = 0.45 + 0.75 * saturate(dot(round_, LightDirection.xyz) * 0.6 + 0.4);
+    }
+    float3 chop = 0;
+    [branch] if (rapid > 0)
+    {
+        chop = Chop(p.xz, flow, rapid);
+        slope += chop.yz;
     }
     [branch] if (wild > 0)
     {
@@ -117,12 +139,16 @@ float4 WaterFragment(WaterVaryings input) : SV_Target0
         float t = Breeze.w;
         slope += (NoiseSlope(p.xz * 1.6 + float2(t * 0.9, -t * 0.7)).yz + NoiseSlope(p.xz * 3.4 + float2(-t * 1.3, t * 1.1) + 9).yz * 0.8) * 0.28 * wild;
     }
-    for (int i = 0; i < 8 && Stirred[i].w > 0; i++)
+    // Rings that were left behind and grow. Where many of them touch they add up to a wake.
+    float wash = 0;
+    for (int i = 0; i < 48 && Ripples[i].w > 0; i++)
     {
-        float2 away = p.xz - Stirred[i].xz;
-        float r = length(away);
-        if (r > 4 || abs(p.y - Stirred[i].y) > 1) continue;
-        slope += away / max(r, 0.05) * cos(r * 9 - Breeze.w * 11) * Stirred[i].w * exp(-r * 0.9) * smoothstep(0.05, 0.4, r) * 0.55;
+        float2 away = p.xz - Ripples[i].xz;
+        float age = Ages[i / 4][i % 4], r = length(away), off = r - 0.12 - 0.85 * age, wide = 0.10 + 0.17 * age;
+        if (r > 4.5 || abs(p.y - Ripples[i].y) > 0.8) continue;
+        float left = saturate(1 - age / 3.6);
+        slope += away / max(r, 0.05) * cos(off * 2 * PI / (0.34 + 0.20 * age)) * exp(-off * off / (2 * wide * wide)) * Ripples[i].w * left * left * smoothstep(0, 0.12, age + 0.05) * 0.85 / (0.7 + r * 0.5);
+        wash = max(wash, smoothstep(0.42 + 0.25 * age, 0.05, r) * saturate(Ripples[i].w * 1.5 - 0.25) * exp(-age * 1.5));
     }
     [branch] if (Weather.w > 0 && distance < 40)
     {
@@ -151,7 +177,7 @@ float4 WaterFragment(WaterVaryings input) : SV_Target0
 
     // Red light goes first. What floats in the water sends some light back.
     float3 color = below * exp(-path * float3(0.60, 0.14, 0.19));
-    float3 murk = float3(0.011, 0.042, 0.036) * (skylight * 1.1 + sunlight * (0.10 + 0.22 * saturate(LightDirection.y)));
+    float3 murk = lerp(float3(0.011, 0.042, 0.036), float3(0.030, 0.040, 0.038), fall) * (skylight * 1.1 + sunlight * (0.10 + 0.22 * saturate(LightDirection.y)));
     color += murk * (1 - exp(-path * 0.55));
 
     // The mirror. Seen from above water is clear, seen flat it reflects everything.
@@ -159,13 +185,13 @@ float4 WaterFragment(WaterVaryings input) : SV_Target0
     mirrored.y = abs(mirrored.y) + 0.01;
     mirrored = normalize(mirrored);
     float facing = saturate(dot(n, v));
-    float shine = (0.02 + 0.98 * pow(1 - facing, 5) / (1 + 14 * hidden)) * (1 - 0.8 * fall);
+    float shine = (0.02 + 0.98 * pow(1 - facing, 5) / (1 + 14 * hidden)) * (1 - fall);
     // Two rays, spread a little as real ripples would, and different in each pixel of a block. Without this, reflected
     // leaves and reeds turn into grains.
     float2 pixel = floor(input.clip.xy) % 2;
     float2 spread = (float2(pixel.x + pixel.y * 0.5, pixel.y + pixel.x * 0.5) - 0.75) * (0.012 + 0.05 * sqrt(hidden));
     float3 one = normalize(mirrored + float3(spread.x, 0, spread.y)), two = normalize(mirrored - float3(spread.y, 0, -spread.x) * 0.7);
-    color = lerp(color, Share((Mirror(p, one) + Mirror(p, two)) / 2, input.clip.xy), shine);
+    color = lerp(color, Share(fall > 0.95 ? 0 : (Mirror(p, one) + Mirror(p, two)) / 2, input.clip.xy), shine);
 
     Material m = (Material)0;
     m.normal = n;
@@ -185,14 +211,17 @@ float4 WaterFragment(WaterVaryings input) : SV_Target0
     // Foam: in rapids, along the shore and around things, and on the crests of a storm.
     float froth = Froth(p.xz, flow), lap = 0.05 + 0.035 * sin(Breeze.w * 1.3 + Noise2(p.xz * 0.6) * 9);
     foam = max(foam, smoothstep(lap * (1 + 2 * wind + 4 * speed), 0, shallow) * smoothstep(0.42, 0.62, froth) * (0.35 + 0.4 * min(wind + speed, 1)));
-    foam = max(foam, fall * lerp(0.12, 1, smoothstep(0.36, 0.58, threads)) * smoothstep(0.0, 0.12, here * upright) * smoothstep(0, 0.35, input.fallen + 0.1));
-    foam = max(foam, smoothstep(0.30, 0.62, froth - (1 - wild) * 0.4) * smoothstep(0, 0.35, wild));
+    foam = max(foam, fall * lerp(0.12, 1, smoothstep(0.36, 0.58, threads)) * smoothstep(0.0, 0.12, here * upright) * smoothstep(0, 0.35, fallen + 0.1));
+    if (layer > 1.5) foam = 1;
+    float churned = max(saturate(rapid * 0.95 + chop.x * 1.6) * smoothstep(0, 0.15, rapid), max(wild, wash * 0.75));
+    [branch] if (churned > 0.01) foam = max(foam, Web(p.xz, flow, saturate(churned)) * smoothstep(0, 0.2, churned));
     float crest = Swell(p.xz, input.data.z * 5.1).x / max(0.012 + 0.10 * wind * wind, 0.001);
     foam = max(foam, smoothstep(0.9, 1.4, wind) * smoothstep(0.35, 0.75, crest + (froth - 0.5) * 1.6) * smoothstep(0.45, 0.65, Fbm2(p.xz * 1.7 - Breeze.xy * Breeze.w * 0.9)) * 0.8);
-    color = lerp(color, float3(0.72, 0.76, 0.77) * (lerp(skylight, dot(skylight, 1.0 / 3), 0.6 * fall) + (sunlight * saturate(LightDirection.y + 0.15) + lamplight) / PI) * lerp(1, 0.28 + 1.25 * threads, fall), saturate(foam) * lerp(0.85, 0.93, fall));
+    color = lerp(color, float3(0.72, 0.76, 0.77) * (lerp(skylight, dot(skylight, 1.0 / 3), 0.6 * fall) + (sunlight * lerp(saturate(dot(n, LightDirection.xyz) * 0.8 + 0.2), saturate(LightDirection.y + 0.15), max(fall, 0.35)) + lamplight) / PI) * lerp(1, (0.30 + 1.15 * threads) * relief * lerp(0.74, 1.10, clump * (layer > 1.5 ? 1 : 0.35)), fall), saturate(foam) * lerp(0.85, 0.93, fall));
 
-    // A thin film at the very edge, so the shore has no hard line.
-    color = lerp(LightAt(uv), color, smoothstep(0, 0.035 + 0.12 * fall, shallow * upright));
+    // A thin film at the very edge, so the shore has no hard line. Fast water has a frayed edge.
+    float fray = max(saturate(speed * 0.8), wild) * (1 - fall);
+    color = lerp(LightAt(uv), color, smoothstep(0, 0.035 + 0.12 * fall + 0.05 * fray, shallow * upright - fray * 0.16 * Noise2(p.xz * 5.3 - flow * 0.1)));
     if (Air.x > 0) color = lerp(color, SkyColor(float3(-v.x, max(-v.y, 0), -v.z)), 1 - exp(-pow(distance / Air.x, 1.6)));
     return Finish(color);
 }

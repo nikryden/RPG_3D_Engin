@@ -1,37 +1,74 @@
 // The ground: grass floor, earth, rock, sand and mud. Each layer has a color and a height in meters.
 // Where layers meet, the higher one shows, so sand fills the gaps between stones.
-struct Layer { float3 color; float height; float roughness; };
+struct Layer { float3 color; float height; float roughness; float3 tilt; }; // tilt: a slope that is known exactly
 
-/// Round pebbles on a grid. Returns their height and a random number for each.
-float2 Pebbles(float2 p, float amount)
+/// Colors of stones that a river mixes: greys, and now and then a brown, reddish or almost white one.
+float3 PebbleColor(float own)
 {
-    float2 cell = floor(p), best = 0;
+    float pick = frac(own * 7.31), light = 0.55 + 0.75 * frac(own * 23.7);
+    float3 c = pick < 0.50 ? float3(0.215, 0.215, 0.210) : pick < 0.70 ? float3(0.235, 0.215, 0.180) : pick < 0.82 ? float3(0.150, 0.160, 0.165)
+        : pick < 0.90 ? float3(0.250, 0.180, 0.125) : pick < 0.95 ? float3(0.170, 0.185, 0.150) : float3(0.40, 0.39, 0.365);
+    return c * light;
+}
+
+/// One size of pebbles laid over what is there. Size is the distance between them in meters. They are round on top, shade the
+/// ground beside them, and hide what lies below.
+void Pebbles(inout Layer l, float2 xz, float size, float amount, float pixel)
+{
+    float show = 1 - smoothstep(0.22, 0.60, pixel / size);
+    // Too small to see one by one: only the uneven tone that many of them give together.
+    float3 mean = float3(0.215, 0.198, 0.165) * (0.35 + 1.0 * Noise2(xz / (size * 1.7) + 5) * (0.5 + Noise2(xz * 2.3)));
+    l.color = lerp(l.color, mean, amount * 0.7 * (1 - show));
+    [branch] if (show <= 0) return;
+    float2 p = xz / size, cell = floor(p), slope = 0;
+    float best = 0, own = 0, near = 9, speck = 0;
     for (int y = -1; y <= 1; y++)
         for (int x = -1; x <= 1; x++)
         {
             float2 c = cell + float2(x, y);
-            float pick = Hash2(c + 3.7);
+            float pick = Hash2(c + size * 91);
             if (pick > amount) continue;
-            float2 middle = c + 0.25 + 0.5 * float2(Hash2(c), Hash2(c + 11.3)), d = p - middle;
-            float turn = pick * 60, size = 0.16 + 0.32 * frac(pick * 91.7);
-            d = float2(d.x * cos(turn) - d.y * sin(turn), (d.x * sin(turn) + d.y * cos(turn)) * 1.45);
-            float dome = 1 - dot(d, d) / (size * size);
-            if (dome > 0 && sqrt(dome) * size > best.x) best = float2(sqrt(dome) * size, frac(pick * 37.1));
+            float a = Hash2(c + 3.1), b = Hash2(c + 11.3), turn = b * 6.28, sine, cosine;
+            sincos(turn, sine, cosine);
+            float2 d = p - c - 0.5 - (float2(a, b) - 0.5) * 0.62;
+            float2 radius = (0.30 + 0.27 * frac(pick * 91.7)) * float2(1, 0.62 + 0.30 * a);
+            float2 q = float2(d.x * cosine + d.y * sine, -d.x * sine + d.y * cosine) / radius;
+            // A little uneven, so none is a perfect egg.
+            float r2 = dot(q, q) * (1 + 0.16 * sin(atan2(q.y, q.x) * 3 + a * 20)), high = 0.55 + 0.35 * b;
+            near = min(near, (sqrt(r2) - 1) * radius.y);
+            if (r2 >= 1) continue;
+            float dome = pow(1 - r2, 0.42), height = dome * radius.y * high;
+            if (height <= best) continue;
+            best = height;
+            own = frac(pick * 37.1 + a);
+            float2 g = q / radius * (-0.84 * radius.y * high * dome / max(1 - r2, 0.10));
+            slope = float2(g.x * cosine - g.y * sine, g.x * sine + g.y * cosine);
         }
-    return best;
+    if (best > 0)
+    {
+        float grain = Noise2(xz * 260 + own * 40) * 0.5 + Noise2(xz * 95 + own * 70) * 0.5;
+        float3 stone = PebbleColor(own) * (0.72 + 0.56 * grain) * lerp(0.55, 1.08, smoothstep(0, 0.22, best));
+        float edge = smoothstep(0, 0.05, best) * show;
+        l.color = lerp(l.color, stone, edge);
+        l.height = lerp(l.height, best * size, edge);
+        l.tilt = lerp(l.tilt, float3(slope.x, 0, slope.y), edge);
+        l.roughness = lerp(l.roughness, 0.72, edge);
+    }
+    else l.color *= lerp(1, lerp(0.42, 1, smoothstep(0, 0.22, near)), show);
 }
 
-Layer Earthy(float2 xz, float detail)
+/// Dirt with gravel in it, from a few stones to nothing but stones.
+Layer Earthy(float2 xz, float detail, float gravel, float pixel)
 {
-    float rough = Fbm2(xz * 2.1), fine = lerp(0.5, Fbm2(xz * 17), detail);
-    float2 stones = 0, grit = 0;
-    [branch] if (detail > 0.02) { stones = Pebbles(xz * 6.5, 0.30) * detail; grit = Pebbles(xz * 21, 0.50) * detail; }
+    float rough = Fbm2(xz * 2.1), fine = lerp(0.5, Fbm2(xz * 17), detail), crumbs = lerp(0.5, Noise2(xz * 61), detail);
     Layer l;
-    l.color = float3(0.128, 0.086, 0.042) * (0.55 + 0.55 * rough + 0.35 * fine);
-    l.color = lerp(l.color, lerp(float3(0.20, 0.17, 0.14), float3(0.30, 0.28, 0.25), grit.y), smoothstep(0, 0.12, grit.x) * 0.6);
-    l.color = lerp(l.color, lerp(float3(0.19, 0.16, 0.13), float3(0.34, 0.32, 0.29), stones.y) * (0.8 + 0.4 * fine), smoothstep(0, 0.06, stones.x));
-    l.height = 0.03 * rough + 0.010 * fine + max(stones.x * 0.11, grit.x * 0.03);
+    l.color = lerp(float3(0.128, 0.088, 0.050), float3(0.150, 0.132, 0.105), gravel) * (0.42 + 0.50 * rough + 0.40 * fine + 0.30 * crumbs);
+    l.height = 0.03 * rough + 0.014 * fine + 0.004 * crumbs;
     l.roughness = 0.92;
+    l.tilt = 0;
+    Pebbles(l, xz, 0.021, 0.30 + 0.65 * gravel, pixel);
+    Pebbles(l, xz + 3.7, 0.048, 0.10 + 0.70 * gravel, pixel);
+    Pebbles(l, xz + 9.1, 0.115, 0.03 + 0.50 * gravel * smoothstep(0.35, 0.6, rough), pixel);
     return l;
 }
 
@@ -47,26 +84,42 @@ Layer Sandy(float2 xz, float detail)
     l.color *= 0.80 + 0.40 * grain;
     l.height = 0.030 * ripple * strength + 0.04 * soft + 0.0015 * grain;
     l.roughness = 0.9;
+    l.tilt = 0;
     return l;
 }
 
-Layer Muddy(float2 xz)
+/// The surface of trodden mud, 0 to 1: clods of earth, and hollows that fill with water.
+float Clods(float2 xz, float detail)
 {
-    float lumps = Fbm2(xz * 1.6), fine = Fbm2(xz * 9);
-    float prints = smoothstep(0.52, 0.30, Noise2(xz * 2.7 + 4)); // trodden hollows
+    float2 bent = xz + (float2(Noise2(xz * 3.1), Noise2(xz * 3.1 + 20)) - 0.5) * 0.35;
+    float wide = Fbm2(xz * 0.9), lumps = 1 - abs(Noise2(bent * 3.4) * 2 - 1), small = 1 - abs(Noise2(bent * 8.5 + 7) * 2 - 1);
+    return wide * 0.50 + lumps * 0.26 + small * 0.14 * detail + lerp(0.5, Noise2(xz * 23), detail) * 0.10;
+}
+
+Layer Muddy(float2 xz, float detail)
+{
+    float high = Clods(xz, detail), fine = lerp(0.5, Fbm2(xz * 19), detail);
     Layer l;
-    l.color = float3(0.074, 0.047, 0.024) * (0.55 + 0.6 * lumps + 0.4 * fine);
-    l.height = 0.055 * lumps + 0.014 * fine - 0.03 * prints;
-    l.roughness = lerp(0.75, 0.45, smoothstep(0.55, 0.40, lumps));
+    // Wet and dark below, drier and lighter on top of the clods.
+    l.color = lerp(float3(0.040, 0.027, 0.015), float3(0.150, 0.108, 0.066), smoothstep(0.34, 0.72, high)) * (0.55 + 0.9 * fine);
+    l.height = 0.15 * high + 0.012 * fine;
+    l.roughness = lerp(0.36, 0.88, smoothstep(0.38, 0.60, high));
+    l.tilt = 0;
     return l;
 }
 
-/// Water stands in the low parts of flat ground. Returns how much water there is, 0 to 1.
-float Puddle(float2 xz, float flatness, float wet, float mud)
+/// Water stands in the low parts of flat ground. Returns how much there is, 0 to 1.
+float Puddle(float2 xz, float flatness, float wet, float mud, float detail)
 {
-    float low = Fbm2(xz * 0.42 + 90) * 0.7 + Noise2(xz * 1.6) * 0.3;
-    float level = max(lerp(0.16, 0.47, wet) * step(0.01, wet), mud > 0 ? lerp(0.45, 0.58, wet) * smoothstep(0.3, 0.8, mud) : 0);
-    return smoothstep(level, level - 0.07, low) * smoothstep(0.965, 0.99, flatness);
+    float low = Fbm2(xz * 0.42 + 90) * 0.7 + Noise2(xz * 1.6) * 0.3, level = lerp(0.16, 0.47, wet) * step(0.01, wet);
+    float rain = smoothstep(level, level - 0.07, low), flat = smoothstep(0.955, 0.985, flatness);
+    [branch] if (mud > 0)
+    {
+        // Between the clods, so every pool has a ragged edge.
+        float edge = lerp(0.40, 0.52, wet) * smoothstep(0.3, 0.8, mud);
+        rain = max(rain, smoothstep(edge, edge - 0.045, Clods(xz, detail)));
+    }
+    return rain * flat;
 }
 
 /// Small rings where drops hit the water.
