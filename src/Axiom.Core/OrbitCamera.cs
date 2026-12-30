@@ -30,6 +30,20 @@ public sealed class OrbitCamera
         return (right * slope * aspect, Vector3.Cross(right, forward) * slope, forward);
     }
 
+    /// <summary>The direction seen at a point of the picture. (0, 0) is the top left corner and (1, 1) the bottom right.</summary>
+    public Vector3 RayAt(Vector2 point, float aspect)
+    {
+        var (right, up, forward) = Rays(aspect);
+        return Vector3.Normalize(forward + right * (point.X * 2 - 1) + up * (1 - point.Y * 2));
+    }
+
+    /// <summary>Where a place in the world appears in the picture, or null when it is behind the camera.</summary>
+    public Vector2? Project(Vector3 place, float aspect)
+    {
+        var clip = Vector4.Transform(new Vector4(place, 1), ViewProjection(aspect));
+        return clip.W > 0.01f ? new(clip.X / clip.W * 0.5f + 0.5f, 0.5f - clip.Y / clip.W * 0.5f) : null;
+    }
+
     /// <summary>Aims at the box and moves just close enough to keep all of it in view from this angle.</summary>
     public void Frame(Bounds bounds, float aspect)
     {

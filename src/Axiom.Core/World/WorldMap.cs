@@ -1,0 +1,40 @@
+using System.Numerics;
+
+namespace Axiom.Core.World;
+
+/// <summary>
+/// Something placed by hand. Above is the height of its origin over the ground, so it follows the
+/// ground when that is reshaped. Loose things can be pushed and carried. Turn is in degrees.
+/// </summary>
+public sealed record Thing(string Model, float X, float Z, float Above = 0, float Turn = 0, float Scale = 1, bool Loose = false);
+
+/// <summary>A world as it is when the game starts: the height formula plus everything done by hand.</summary>
+public sealed class WorldMap
+{
+    public string Name { get; set; } = "untitled";
+    /// <summary>Hour of the day at the start.</summary>
+    public float Hour { get; set; } = 17.2f;
+    public Vector2 Start { get; set; }
+    public Terrain Terrain { get; } = new();
+    public SortedDictionary<int, Thing> Things { get; } = [];
+    /// <summary>Cells where the tree or rock that would grow there has been removed.</summary>
+    public HashSet<(int X, int Z)> Cleared { get; } = [];
+
+    public int NextId => Things.Count == 0 ? 1 : Things.Keys.Last() + 1;
+
+    public Vector3 PositionOf(Thing t) => new(t.X, Terrain.Height(t.X, t.Z) + t.Above, t.Z);
+
+    public Matrix4x4 PlaceOf(Thing t) => Matrix4x4.CreateScale(t.Scale)
+        * Matrix4x4.CreateRotationY(t.Turn * MathF.PI / 180) * Matrix4x4.CreateTranslation(PositionOf(t));
+
+    /// <summary>The trees and rocks that grow in a chunk by themselves.</summary>
+    public List<SceneryItem> SceneryIn(int chunkX, int chunkZ)
+    {
+        var items = Scenery.ForChunk(Terrain, chunkX, chunkZ);
+        items.RemoveAll(i => Cleared.Contains(i.Cell));
+        return items;
+    }
+
+    public static (int X, int Z) ChunkOf(float x, float z) =>
+        ((int)MathF.Floor(x / Terrain.ChunkSize), (int)MathF.Floor(z / Terrain.ChunkSize));
+}

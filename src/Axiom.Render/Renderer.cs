@@ -34,6 +34,9 @@ public sealed unsafe class Renderer : IDisposable
     /// <summary>Drawn in the last frame, shadows included.</summary>
     public long Triangles => list.Triangles;
 
+    /// <summary>Panels and text drawn over the picture, if any.</summary>
+    public Gui? Gui { get; set; }
+
     /// <summary>Shown behind models when there is no sky.</summary>
     public Vector3 Background { get; set; } = new(0.075f, 0.09f, 0.13f);
 
@@ -103,6 +106,7 @@ public sealed unsafe class Renderer : IDisposable
         for (int i = 0; i < 3; i++) DrawShadows(commands, sunMaps, i, frame.SunMaps[i], main + 1 + i);
         for (int i = 0; lamp && i < 6; i++) DrawShadows(commands, lampMaps, i, frame.LampMaps[i], main + 4 + i);
         DrawPicture(commands, scene, camera, frame, view, main);
+        Gui?.Draw(commands, Picture, Width, Height);
     }
 
     private void DrawShadows(SDL_GPUCommandBuffer* commands, SDL_GPUTexture* map, int layer, in Matrix4x4 view, int number)

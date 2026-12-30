@@ -20,28 +20,60 @@ public sealed class GameWorld : IDisposable
 
     private readonly Dictionary<(int, int), Task<GroundShape>> ground = [];
     private readonly HashSet<(int, int)> added = [];
-    private readonly IReadOnlyDictionary<SceneryKind, BakedModel> scenery;
+    private readonly IReadOnlyDictionary<string, BakedModel> models;
     private readonly List<SoundEvent> sounds = [];
     private LooseBody? thrown;
     private int thrownSteps;
 
     public Physics Physics { get; } = new();
-    public Terrain Terrain { get; }
+    public WorldMap Map { get; }
+    public Terrain Terrain => Map.Terrain;
     public Walker Player { get; }
     public LooseBody? Carrying { get; private set; }
+    /// <summary>What "use" would pick up now.</summary>
+    public LooseBody? InReach { get; private set; }
     /// <summary>Hours, 0 to 24.</summary>
-    public float Hour { get; set; } = 17.2f;
+    public float Hour { get; set; }
     public float HoursPerSecond { get; set; } = 1 / 60f;
     /// <summary>Sounds made in the last step.</summary>
     public IReadOnlyList<SoundEvent> Sounds => sounds;
 
-    public GameWorld(Terrain terrain, IReadOnlyDictionary<SceneryKind, BakedModel> scenery, Vector2 start = default)
+    /// <summary>Models are looked up by name. Names that are missing are skipped.</summary>
+    public GameWorld(WorldMap map, IReadOnlyDictionary<string, BakedModel> models)
     {
-        (Terrain, this.scenery) = (terrain, scenery);
-        var position = new Vector3(start.X, terrain.Height(start.X, start.Y) + 0.05f, start.Y);
-        NeedGround(position, wait: true);
-        Player = new(Physics, position);
+        (Map, this.models) = (map, models);
+        Player = new(Physics, OnGround(map.Start.X, map.Start.Y));
+        Restart();
+        Hour = map.Hour;
     }
+
+    /// <summary>
+    /// Puts everything back as it is on the map, and reads the ground again. The player stays
+    /// at the same spot, or moves to the given one.
+    /// </summary>
+    public void Restart(Vector2? player = null)
+    {
+        // Ground still being prepared may be from before an edit.
+        Task.WaitAll(ground.Values);
+        ground.Clear();
+        added.Clear();
+        Physics.Clear();
+        sounds.Clear();
+        Carrying = InReach = thrown = null;
+
+        var at = player ?? new(Player.Position.X, Player.Position.Z);
+        Player.MoveTo(OnGround(at.X, at.Y));
+        NeedGround(Player.Position, wait: true);
+        foreach (var thing in Map.Things.Values)
+        {
+            if (!thing.Loose || !models.TryGetValue(thing.Model, out var model)) continue;
+            var position = Map.PositionOf(thing);
+            NeedGround(position, wait: true, around: 0);
+            Physics.AddLoose(model, position, Quaternion.CreateFromAxisAngle(Vector3.UnitY, thing.Turn * MathF.PI / 180), thing.Scale, thing.Model);
+        }
+    }
+
+    private Vector3 OnGround(float x, float z) => new(x, Terrain.Height(x, z) + 0.05f, z);
 
     public LooseBody Place(BakedModel model, float x, float z, float above = 0, float turn = 0)
     {
@@ -60,6 +92,7 @@ public sealed class GameWorld : IDisposable
             if (body.Awake) NeedGround(body.Position, wait: true, around: 0);
 
         Player.Advance(wishes.Move, wishes.Jump);
+        InReach = Carrying is null ? FindInReach(wishes.Aim) : null;
         if (wishes.Use) { if (Carrying is null) PickUp(); else Release(); }
         if (Carrying is not null) Carry(wishes);
         Physics.Advance();
@@ -67,25 +100,35 @@ public sealed class GameWorld : IDisposable
         Listen();
     }
 
-    private void PickUp()
+    /// <summary>Finds the best thing to pick up: close by, and near the middle of the view.</summary>
+    private LooseBody? FindInReach(Vector3 aim)
     {
         var chest = Player.Position + new Vector3(0, 0.8f, 0);
+        var ahead = aim with { Y = 0 };
+        ahead = ahead.LengthSquared() > 1e-4f ? Vector3.Normalize(ahead) : Player.Forward;
         LooseBody? best = null;
         float bestScore = float.MaxValue;
         foreach (var body in Physics.Loose)
         {
             var to = body.Center - chest;
             float distance = MathF.Max(to.Length() - body.Radius * 0.6f, 0);
-            float ahead = Vector3.Dot(Vector3.Normalize(to with { Y = 0 } + new Vector3(1e-5f)), Player.Forward);
-            if (distance > Reach || ahead < 0.2f || body.Model.Mass > MaxCarryMass) continue;
-            float score = distance - ahead * 0.6f;
+            if (distance > Reach || body.Mass > MaxCarryMass) continue;
+            var flat = to with { Y = 0 };
+            float towards = flat.Length() < 0.2f ? 1 : Vector3.Dot(Vector3.Normalize(flat), ahead);
+            if (towards < -0.2f) continue; // behind the back
+            float score = distance - towards * 1.5f;
             if (score < bestScore) (best, bestScore) = (body, score);
         }
-        if (best is null) return;
-        if (best == thrown) thrown = null;
-        Carrying = best;
-        best.Carried = true;
-        sounds.Add(new(SoundKind.PickUp, best.Center, 0.4f, best.Model.Mass));
+        return best;
+    }
+
+    private void PickUp()
+    {
+        if (InReach is not { } body) return;
+        if (body == thrown) thrown = null;
+        (Carrying, InReach) = (body, null);
+        body.Carried = true;
+        sounds.Add(new(SoundKind.PickUp, body.Center, 0.4f, body.Mass));
     }
 
     private void Release()
@@ -101,19 +144,19 @@ public sealed class GameWorld : IDisposable
         {
             var aim = wishes.Aim == default ? Player.Forward + new Vector3(0, 0.35f, 0) : wishes.Aim;
             // The same push moves a lantern fast and a crate slowly.
-            float speed = MathF.Min(ThrowImpulse / body.Model.Mass, 12);
+            float speed = MathF.Min(ThrowImpulse / body.Mass, 12);
             Release();
             body.Carried = true; // still passes the thrower for a moment
             body.Velocity = Player.Velocity * 0.7f + Vector3.Normalize(aim) * speed;
             body.Spin = Vector3.Cross(Vector3.UnitY, aim) * MathF.Min(speed * 0.5f, 4);
             (thrown, thrownSteps) = (body, 15);
-            sounds.Add(new(SoundKind.Throw, body.Center, 0.6f, body.Model.Mass));
+            sounds.Add(new(SoundKind.Throw, body.Center, 0.6f, body.Mass));
             return;
         }
         if (wishes.Aim != default && wishes.Move == default) Player.Face(MathF.Atan2(wishes.Aim.X, wishes.Aim.Z));
 
         // Pull the thing towards the hands with real velocities, so walls and other things can stop it.
-        float size = body.Model.Bounds.Size.Z / 2;
+        float size = body.Model.Bounds.Size.Z / 2 * body.Scale;
         var hands = Player.Position + new Vector3(0, 0.98f, 0) + Player.Forward * (0.40f + size);
         var gap = hands - body.Center;
         if (gap.Length() > Reach * 1.2f) { Release(); return; }
@@ -132,7 +175,7 @@ public sealed class GameWorld : IDisposable
         if (Player.Landing > 1.5f) sounds.Add(new(SoundKind.Land, Player.Position, Math.Clamp(Player.Landing / 8, 0.3f, 1)));
         foreach (var body in Physics.Loose)
             if (body != Carrying && body.Impact > 0.5f)
-                sounds.Add(new(SoundKind.Knock, body.Center, Math.Clamp(body.Impact / 6, 0.05f, 1), body.Model.Mass));
+                sounds.Add(new(SoundKind.Knock, body.Center, Math.Clamp(body.Impact / 6, 0.05f, 1), body.Mass));
     }
 
     /// <summary>Makes sure there is solid ground around a place. Neighbors are prepared in the background.</summary>
@@ -145,8 +188,7 @@ public sealed class GameWorld : IDisposable
                 if (added.Contains((x, z))) continue;
                 if (!ground.TryGetValue((x, z), out var task))
                 {
-                    var (chunkX, chunkZ) = (x, z);
-                    ground[(x, z)] = task = Task.Run(() => Physics.PrepareGround(SolidChunk(chunkX, chunkZ)));
+                    ground[(x, z)] = task = PrepareChunk(x, z);
                 }
                 // Never let anything fall through a chunk that is still being made.
                 bool underFeet = x == cx && z == cz;
@@ -157,9 +199,18 @@ public sealed class GameWorld : IDisposable
             }
     }
 
-    private Mesh SolidChunk(int x, int z) => Mesh.Join([Terrain.BuildChunk(x, z, 1, skirt: false),
-        .. Scenery.ForChunk(Terrain, x, z).Where(s => scenery.ContainsKey(s.Kind))
-            .Select(s => scenery[s.Kind].Solid.Transform(s.Transform))]);
+    /// <summary>Joins the ground with everything that stands fixed on it. The map is read here, the slow work runs elsewhere.</summary>
+    private Task<GroundShape> PrepareChunk(int x, int z)
+    {
+        var solids = new List<(Mesh Mesh, Matrix4x4 Place)>();
+        foreach (var item in Map.SceneryIn(x, z))
+            if (models.TryGetValue(item.Model, out var model)) solids.Add((model.Solid, item.Transform));
+        foreach (var thing in Map.Things.Values)
+            if (!thing.Loose && WorldMap.ChunkOf(thing.X, thing.Z) == (x, z) && models.TryGetValue(thing.Model, out var model))
+                solids.Add((model.Solid, Map.PlaceOf(thing)));
+        return Task.Run(() => Physics.PrepareGround(
+            Mesh.Join([Terrain.BuildChunk(x, z, 1, skirt: false), .. solids.Select(s => s.Mesh.Transform(s.Place))])));
+    }
 
     public void Dispose()
     {

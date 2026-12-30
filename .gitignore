@@ -5,4 +5,6 @@ obj/
 *.user
 out/
 cache/
+*.world.unsaved
+*.world.new
 TestResults/

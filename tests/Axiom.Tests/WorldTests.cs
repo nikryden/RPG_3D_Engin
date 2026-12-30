@@ -5,7 +5,7 @@ using Xunit;
 
 public class WorldTests
 {
-    private static GameWorld NewWorld(Vector2 start = default) => new(new Terrain(), new Dictionary<SceneryKind, Axiom.Core.Meshing.BakedModel>(), start);
+    private static GameWorld NewWorld(Vector2 start = default) => new(new WorldMap { Start = start }, new Dictionary<string, Axiom.Core.Meshing.BakedModel>());
 
     private static void Run(GameWorld world, float seconds, Wishes wishes = default)
     {

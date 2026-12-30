@@ -88,6 +88,12 @@ public sealed class Walker : IDisposable
         Footfall = MathF.Floor(Stride * 2) > MathF.Floor(half);
     }
 
+    internal void MoveTo(Vector3 position)
+    {
+        body.Position = before = position;
+        body.LinearVelocity = Vector3.Zero;
+    }
+
     internal void Face(float direction)
     {
         Facing += Math.Clamp(Turn(Facing, direction), -8 * Physics.Step, 8 * Physics.Step);

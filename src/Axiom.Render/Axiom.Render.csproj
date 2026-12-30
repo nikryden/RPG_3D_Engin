@@ -5,6 +5,7 @@
   <ItemGroup>
     <ProjectReference Include="../Axiom.Core/Axiom.Core.csproj" />
     <PackageReference Include="ppy.SDL3-CS" />
+    <PackageReference Include="ImGui.NET" />
     <PackageReference Include="Vortice.Dxc" />
     <EmbeddedResource Include="Shaders/*.hlsl" LogicalName="%(Filename)%(Extension)" />
   </ItemGroup>

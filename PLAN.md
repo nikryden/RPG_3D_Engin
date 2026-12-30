@@ -74,7 +74,7 @@ Target: 1440p at 120 fps on your RTX 5060 Ti, and 1080p at 60 fps on much older 
 
 ## 5. How each requirement is met
 
-- **Edit the world by hand.** The editor runs inside the live game. Sculpt, paint, place, move, undo, save.
+- **Edit the world by hand.** The editor runs inside the live game (F1). Sculpt, paint, place, move, undo, save.
   Terrain is a math function plus your saved edits, so regenerating never destroys manual work.
 - **No assets needed, but possible.** Any model, material or sound can be a formula *or* a file, referenced by
   the same id. Replace one with the other at any time.
@@ -97,7 +97,7 @@ Each one ends in something you can run. We do not start the next until the curre
 |---|---|---|
 | **M0 Spark** (done) | See a math-made lantern lit in a window, and orbit around it | Window, SDF -> mesh, shader, light, `render` to PNG, tests |
 | **M1 Walk** (done) | Walk over hills at sunset and throw crates around | Terrain chunks, sky and day cycle, shadows, Jolt, character, first synth sounds |
-| **M2 Shape** | Build a small place yourself, save it, reload it | In-game editor, sculpt, paint, gizmos, undo, model hot reload |
+| **M2 Shape** (done) | Build a small place yourself, save it, reload it | In-game editor, sculpt, paint, gizmos, undo, model hot reload |
 | **M3 Live** | Spend a full day in a hamlet of about 5 people | Scripts, schedules, doors, containers, inventory, dialogue, bread chain, save game |
 | **M4 Create** | Ask an AI for "a crooked windmill" and place it | MCP server, model and script workshop, material library, glTF import |
 | **M5 Sound** | Hear the place: voices, wind, layered music | Mixer, 3D sound, music system, voice lines, TTS plug-in |

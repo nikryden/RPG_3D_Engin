@@ -1,0 +1,9 @@
+world home
+hour 17.2
+start 0 0
+thing slab at -2.6 0.03 0.9 turn 0 scale 1 fixed
+thing lantern at -2.6 0.12 0.9 turn 23 scale 1 loose
+thing crate at -3.9 0.29 -1.2 turn 11.5 scale 1 loose
+thing crate at -4.6 0.29 -1 turn -5.7 scale 1 loose
+thing crate at -4.2 0.85 -1.1 turn 28.6 scale 1 loose
+thing crate at -1.4 0.29 -2.1 turn 51.6 scale 1 loose

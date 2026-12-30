@@ -5,7 +5,8 @@ Every shape and surface is a formula stored as text. No model or texture files a
 
 ![Sunset over hills made of math](docs/sunset.png)
 
-**Status:** milestone 1 of 7. Walk over endless hills, carry a lantern through the night and throw crates around. See [PLAN.md](PLAN.md).
+**Status:** milestone 2 of 7. Walk over endless hills, carry a lantern through the night, throw crates around,
+and shape the world yourself from inside the game. See [PLAN.md](PLAN.md).
 
 Needs Windows, a Direct3D 12 graphics card and the .NET 11 SDK.
 
@@ -13,5 +14,10 @@ Needs Windows, a Direct3D 12 graphics card and the .NET 11 SDK.
 
 Click to look around, WASD to walk, Shift to run, Space to jump, E to pick up or put down, left click to throw,
 wheel to zoom, hold T to pass time. Esc lets go of the mouse, Esc again quits.
+
+**World editor:** press F1. Raise, smooth and paint the ground, and place, move, turn and scale things. Ctrl+Z undoes,
+Ctrl+S saves, F1 plays from where you are. Models in `content/models` reload as soon as you save them.
+
+![The world editor](docs/editor.png)
 
 To make your own model, see [docs/sdf-format.md](docs/sdf-format.md).

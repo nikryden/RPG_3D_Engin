@@ -1,0 +1,28 @@
+# The .world format
+
+A world is the height formula plus everything done by hand. The file holds only the handmade part, as text.
+The editor (F1 in the game) writes it. You can also edit it by hand or let an AI write it.
+
+    world home
+    hour 17.2
+    start 0 0
+    thing lantern at -2.6 0.12 0.9 turn 23 scale 1 loose
+    cleared 12 -5
+    ground 0 -1
+      h 12 30 150 420 150
+      p 12 30 ff ff0000
+
+| Line | Meaning |
+|---|---|
+| `world NAME` | Name of the world |
+| `hour H` | Hour of the day at the start, 0 to 24 |
+| `start X Z` | Where the player starts, in meters |
+| `thing MODEL at X ABOVE Z turn DEGREES scale S loose/fixed` | A model from `content/models`. `ABOVE` is the height of its origin over the ground, so it follows the ground. Loose things can be pushed and carried |
+| `cleared X Z` | The tree or rock that grows by itself in this 8 m cell is removed |
+| `ground X Z` | Starts the changes to one 64 m chunk |
+| `h ROW COLUMN values...` | Millimeters added to the height formula, one value per meter |
+| `p ROW COLUMN values...` | Paint in hex, two digits each for meadow, sand, rock, earth: `ff` is earth, `ff0000` is sand |
+
+Run another world with `Hearthlight.exe --world NAME`. A new name starts an empty one.
+
+If the game closes with unsaved changes, they are kept in `NAME.world.unsaved`. Rename it to `NAME.world` to use it.

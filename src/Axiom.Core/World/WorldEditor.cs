@@ -1,0 +1,178 @@
+using System.Numerics;
+
+namespace Axiom.Core.World;
+
+public enum Brush { Raise, Lower, Smooth, Flatten, Paint, Unpaint }
+
+/// <summary>Changes a world, remembers every step for undo, and keeps track of what must be rebuilt.</summary>
+public sealed class WorldEditor(WorldMap map)
+{
+    private const int MaxSteps = 200;
+
+    /// <summary>What one undo takes back: for everything touched, how it was and how it became.</summary>
+    private sealed class Step
+    {
+        public readonly Dictionary<(int, int), (GroundTile? Before, GroundTile? After)> Tiles = [];
+        public readonly Dictionary<int, (Thing? Before, Thing? After)> Things = [];
+        public readonly Dictionary<(int, int), (bool Before, bool After)> Cleared = [];
+        public bool IsEmpty => Tiles.Count + Things.Count + Cleared.Count == 0;
+    }
+
+    private readonly List<Step> done = [], undone = [];
+    private Step? open, saved;
+
+    public WorldMap Map => map;
+    /// <summary>Chunks that look different now. Whoever rebuilds them empties this.</summary>
+    public HashSet<(int X, int Z)> Changed { get; } = [];
+    public bool CanUndo => done.Count > 0;
+    public bool CanRedo => undone.Count > 0;
+    public bool Unsaved => done.LastOrDefault() != saved || open is { IsEmpty: false };
+
+    public void MarkSaved() => saved = done.LastOrDefault();
+
+    /// <summary>Everything until <see cref="End"/> is undone together, such as one stroke of a brush.</summary>
+    public void Begin() => open ??= new();
+
+    public void End()
+    {
+        if (open is { IsEmpty: false })
+        {
+            done.Add(open);
+            if (done.Count > MaxSteps) done.RemoveAt(0);
+            undone.Clear();
+        }
+        open = null;
+    }
+
+    public void Undo() => Travel(done, undone, before: true);
+    public void Redo() => Travel(undone, done, before: false);
+
+    private void Travel(List<Step> from, List<Step> to, bool before)
+    {
+        End();
+        if (from.Count == 0) return;
+        var step = from[^1];
+        from.RemoveAt(from.Count - 1);
+        to.Add(step);
+        foreach (var (key, change) in step.Tiles) PutTile(key, before ? change.Before : change.After);
+        foreach (var (id, change) in step.Things) PutThing(id, before ? change.Before : change.After);
+        foreach (var (cell, change) in step.Cleared) PutCleared(cell, before ? change.Before : change.After);
+    }
+
+    public int Add(Thing thing)
+    {
+        int id = map.NextId;
+        Set(id, thing);
+        return id;
+    }
+
+    /// <summary>Replaces a thing, or removes it with null.</summary>
+    public void Set(int id, Thing? thing) => Record(() =>
+    {
+        var now = map.Things.GetValueOrDefault(id);
+        if (now == thing) return;
+        open!.Things[id] = (open.Things.TryGetValue(id, out var first) ? first.Before : now, thing);
+        PutThing(id, thing);
+    });
+
+    /// <summary>
+    /// Turns a tree or rock that grows by itself into a placed thing. Joins the step that is open, if any,
+    /// so taking it over and dragging it is one undo.
+    /// </summary>
+    public int TakeOver((int X, int Z) cell, Thing thing)
+    {
+        int id = 0;
+        Record(() =>
+        {
+            Clear(cell);
+            id = Add(thing);
+        });
+        return id;
+    }
+
+    /// <summary>Removes the tree or rock that grows in a cell by itself.</summary>
+    public void Clear((int X, int Z) cell) => Record(() =>
+    {
+        if (map.Cleared.Contains(cell)) return;
+        open!.Cleared[cell] = (false, true);
+        PutCleared(cell, true);
+    });
+
+    /// <summary>Works the ground for one moment. Strength 1 is a comfortable speed. Target is for flattening.</summary>
+    public void Stroke(Brush brush, Vector2 center, float radius, float strength, float seconds, float target = 0, Paint paint = default) => Record(() =>
+    {
+        var terrain = map.Terrain;
+        var copies = new Dictionary<(int, int), GroundTile>();
+        int x0 = (int)MathF.Ceiling(center.X - radius), x1 = (int)MathF.Floor(center.X + radius);
+        int z0 = (int)MathF.Ceiling(center.Y - radius), z1 = (int)MathF.Floor(center.Y + radius);
+        for (int z = z0; z <= z1; z++)
+            for (int x = x0; x <= x1; x++)
+            {
+                float edge = 1 - Vector2.DistanceSquared(center, new(x, z)) / (radius * radius);
+                if (edge <= 0) continue;
+                float force = edge * edge * strength * seconds;
+                var (key, i) = GroundEdits.Locate(x, z);
+                if (!copies.TryGetValue(key, out var tile)) copies[key] = tile = new(terrain.Edits[key]);
+                // Reads the old ground and writes the new, so the order of points does not matter.
+                switch (brush)
+                {
+                    case Brush.Raise: tile.Height[i] += force * 5; break;
+                    case Brush.Lower: tile.Height[i] -= force * 5; break;
+                    case Brush.Flatten: tile.Height[i] += (target - terrain.Height(x, z)) * MathF.Min(force * 6, 1); break;
+                    case Brush.Smooth:
+                        float around = (terrain.Height(x - 1, z) + terrain.Height(x + 1, z) + terrain.Height(x, z - 1) + terrain.Height(x, z + 1)) / 4;
+                        tile.Height[i] += (around - terrain.Height(x, z)) * MathF.Min(force * 25, 1);
+                        break;
+                    default: tile.Paint[i] = Mix(tile.Paint[i], brush == Brush.Paint ? (int)paint : -1, (int)MathF.Ceiling(force * 900)); break;
+                }
+            }
+        foreach (var (key, tile) in copies)
+        {
+            open!.Tiles[key] = (open.Tiles.TryGetValue(key, out var first) ? first.Before : terrain.Edits[key], tile);
+            PutTile(key, tile);
+        }
+    });
+
+    /// <summary>Strengthens one paint and weakens the others, keeping the sum at 255 or less.</summary>
+    private static uint Mix(uint now, int channel, int amount)
+    {
+        Span<int> parts = [(int)(now & 255), (int)(now >> 8 & 255), (int)(now >> 16 & 255), (int)(now >> 24)];
+        if (channel >= 0) parts[channel] = Math.Min(parts[channel] + amount, 255);
+        int excess = channel >= 0 ? parts[0] + parts[1] + parts[2] + parts[3] - 255 : amount;
+        for (int i = 0; i < 4 && excess > 0; i++)
+        {
+            if (i == channel) continue;
+            int cut = channel >= 0 ? Math.Min(parts[i], excess) : Math.Min(parts[i], amount);
+            parts[i] -= cut;
+            if (channel >= 0) excess -= cut;
+        }
+        return (uint)(parts[0] | parts[1] << 8 | parts[2] << 16 | parts[3] << 24);
+    }
+
+    private void Record(Action change)
+    {
+        bool single = open is null;
+        Begin();
+        change();
+        if (single) End();
+    }
+
+    private void PutThing(int id, Thing? thing)
+    {
+        if (thing is null) map.Things.Remove(id); else map.Things[id] = thing;
+    }
+
+    private void PutCleared((int X, int Z) cell, bool cleared)
+    {
+        if (cleared) map.Cleared.Add(cell); else map.Cleared.Remove(cell);
+        Changed.Add(Scenery.ChunkOf(cell));
+    }
+
+    private void PutTile((int X, int Z) key, GroundTile? tile)
+    {
+        map.Terrain.Edits[key] = tile;
+        // Borders are shared: the neighbors use this tile's first row and column too.
+        for (int z = -1; z <= 1; z++)
+            for (int x = -1; x <= 1; x++) Changed.Add((key.X + x, key.Z + z));
+    }
+}

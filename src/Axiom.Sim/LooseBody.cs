@@ -8,38 +8,43 @@ namespace Axiom.Sim;
 public sealed class LooseBody
 {
     private readonly Physics physics;
-    private readonly BodyID id;
     private Vector3 before, velocityBefore;
     private Quaternion turnedBefore;
 
+    internal BodyID Id { get; }
+    /// <summary>The name of its model file.</summary>
+    public string Name { get; }
     public BakedModel Model { get; }
+    public float Scale { get; }
+    /// <summary>In kilograms. Twice as large means eight times as heavy.</summary>
+    public float Mass => Model.Mass * Scale * Scale * Scale;
     public Vector3 Position { get; private set; }
     public Quaternion Rotation { get; private set; }
     /// <summary>How hard it hit something in the last step, as a change of speed in m/s.</summary>
     public float Impact { get; private set; }
-    public float Radius => Model.Bounds.Size.Length() / 2;
+    public float Radius => Model.Bounds.Size.Length() / 2 * Scale;
 
-    internal LooseBody(Physics physics, BodyID id, BakedModel model, Vector3 position, Quaternion rotation)
+    internal LooseBody(Physics physics, BodyID id, string name, BakedModel model, Vector3 position, Quaternion rotation, float scale)
     {
-        (this.physics, this.id, Model) = (physics, id, model);
+        (this.physics, Id, Name, Model, Scale) = (physics, id, name, model, scale);
         (Position, before) = (position, position);
         (Rotation, turnedBefore) = (rotation, rotation);
     }
 
     private BodyInterface Bodies => physics.System.BodyInterface;
-    public bool Awake => Bodies.IsActive(id);
-    public Vector3 Center => Vector3.Transform(Model.Bounds.Center, Rotation) + Position;
+    public bool Awake => Bodies.IsActive(Id);
+    public Vector3 Center => Vector3.Transform(Model.Bounds.Center * Scale, Rotation) + Position;
 
     public Vector3 Velocity
     {
-        get => Bodies.GetLinearVelocity(id);
-        internal set { Bodies.ActivateBody(id); Bodies.SetLinearVelocity(id, value); }
+        get => Bodies.GetLinearVelocity(Id);
+        internal set { Bodies.ActivateBody(Id); Bodies.SetLinearVelocity(Id, value); }
     }
 
     public Vector3 Spin
     {
-        get => Bodies.GetAngularVelocity(id);
-        internal set => Bodies.SetAngularVelocity(id, value);
+        get => Bodies.GetAngularVelocity(Id);
+        internal set => Bodies.SetAngularVelocity(Id, value);
     }
 
     /// <summary>A carried thing does not bump into the one carrying it.</summary>
@@ -47,15 +52,15 @@ public sealed class LooseBody
     {
         set
         {
-            Bodies.SetObjectLayer(id, value ? Layers.Carried : Layers.Loose);
-            Bodies.SetGravityFactor(id, value ? 0 : 1);
-            Bodies.ActivateBody(id);
+            Bodies.SetObjectLayer(Id, value ? Layers.Carried : Layers.Loose);
+            Bodies.SetGravityFactor(Id, value ? 0 : 1);
+            Bodies.ActivateBody(Id);
         }
     }
 
     /// <summary>The place to draw it at, between the last two steps (0 to 1).</summary>
     public Matrix4x4 Pose(float between) =>
-        Matrix4x4.CreateFromQuaternion(Quaternion.Slerp(turnedBefore, Rotation, between))
+        Matrix4x4.CreateScale(Scale) * Matrix4x4.CreateFromQuaternion(Quaternion.Slerp(turnedBefore, Rotation, between))
         * Matrix4x4.CreateTranslation(Vector3.Lerp(before, Position, between));
 
     internal void BeforeStep()
@@ -68,7 +73,7 @@ public sealed class LooseBody
     {
         Impact = 0;
         if (!Awake) return;
-        (Position, Rotation) = (Bodies.GetPosition(id), Bodies.GetRotation(id));
+        (Position, Rotation) = (Bodies.GetPosition(Id), Bodies.GetRotation(Id));
         Impact = MathF.Max((Velocity - velocityBefore).Length() - Physics.Gravity * Physics.Step * 1.5f, 0);
     }
 }

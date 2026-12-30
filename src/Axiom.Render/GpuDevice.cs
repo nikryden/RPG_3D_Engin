@@ -59,6 +59,38 @@ public sealed unsafe class GpuDevice : IDisposable
         return buffer;
     }
 
+    /// <summary>Copies RGBA pixels into a new texture.</summary>
+    internal SDL_GPUTexture* CreatePicture(ReadOnlySpan<byte> rgba, int width, int height)
+    {
+        var info = new SDL_GPUTextureCreateInfo
+        {
+            type = SDL_GPUTextureType.SDL_GPU_TEXTURETYPE_2D,
+            format = SDL_GPUTextureFormat.SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM,
+            usage = SDL_GPUTextureUsageFlags.SDL_GPU_TEXTUREUSAGE_SAMPLER,
+            width = (uint)width,
+            height = (uint)height,
+            layer_count_or_depth = 1,
+            num_levels = 1,
+        };
+        var texture = SDL_CreateGPUTexture(Handle, &info);
+        Check(texture != null);
+        var transfer = CreateTransfer(rgba.Length, SDL_GPUTransferBufferUsage.SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD);
+        var mapped = (void*)SDL_MapGPUTransferBuffer(Handle, transfer, false);
+        Check(mapped != null);
+        rgba.CopyTo(new(mapped, rgba.Length));
+        SDL_UnmapGPUTransferBuffer(Handle, transfer);
+        var commands = SDL_AcquireGPUCommandBuffer(Handle);
+        Check(commands != null);
+        var pass = SDL_BeginGPUCopyPass(commands);
+        var from = new SDL_GPUTextureTransferInfo { transfer_buffer = transfer };
+        var to = new SDL_GPUTextureRegion { texture = texture, w = (uint)width, h = (uint)height, d = 1 };
+        SDL_UploadToGPUTexture(pass, &from, &to, false);
+        SDL_EndGPUCopyPass(pass);
+        Check(SDL_SubmitGPUCommandBuffer(commands));
+        SDL_ReleaseGPUTransferBuffer(Handle, transfer);
+        return texture;
+    }
+
     public void Dispose()
     {
         SDL_WaitForGPUIdle(Handle);

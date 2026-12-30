@@ -26,6 +26,7 @@ public sealed class Physics : IDisposable
     internal TempAllocator Memory { get; }
     private readonly JobSystemThreadPool jobs;
     private readonly List<LooseBody> loose = [];
+    private readonly List<BodyID> ground = [];
 
     public IReadOnlyList<LooseBody> Loose => loose;
 
@@ -74,20 +75,20 @@ public sealed class Physics : IDisposable
         return new(new MeshShape(settings));
     }
 
-    public void AddGround(GroundShape ground)
+    public void AddGround(GroundShape shape)
     {
-        using var settings = new BodyCreationSettings(ground.Shape, Vector3.Zero, Quaternion.Identity, MotionType.Static, Layers.Ground)
+        using var settings = new BodyCreationSettings(shape.Shape, Vector3.Zero, Quaternion.Identity, MotionType.Static, Layers.Ground)
         { Friction = 0.8f };
-        System.BodyInterface.CreateAndAddBody(settings, Activation.DontActivate);
+        ground.Add(System.BodyInterface.CreateAndAddBody(settings, Activation.DontActivate));
     }
 
     /// <summary>Adds a thing that can be pushed, carried and thrown. It collides as the hull around the model.</summary>
-    public LooseBody AddLoose(BakedModel model, Vector3 position, Quaternion rotation)
+    public LooseBody AddLoose(BakedModel model, Vector3 position, Quaternion rotation, float scale = 1, string? name = null)
     {
         // Rounded to 2 mm, so flat sides are exactly flat. Otherwise things rest on tiny facets and tip over.
         static float Round(float v) => MathF.Round(v * 500) / 500;
         Vector3[] points = [.. model.Solid.Vertices
-            .Select(v => new Vector3(Round(v.Position.X), Round(v.Position.Y), Round(v.Position.Z))).Distinct()];
+            .Select(v => v.Position * scale).Select(p => new Vector3(Round(p.X), Round(p.Y), Round(p.Z))).Distinct()];
         var shape = new ConvexHullShape(new ConvexHullShapeSettings(points, 0.01f));
         using var settings = new BodyCreationSettings(shape, position, rotation, MotionType.Dynamic, Layers.Loose)
         {
@@ -96,11 +97,20 @@ public sealed class Physics : IDisposable
             AngularDamping = 0.15f,
             MotionQuality = MotionQuality.LinearCast, // fast throws must not pass through the ground
             OverrideMassProperties = OverrideMassProperties.CalculateInertia,
-            MassPropertiesOverride = new() { Mass = model.Mass },
+            MassPropertiesOverride = new() { Mass = model.Mass * scale * scale * scale },
         };
-        var body = new LooseBody(this, System.BodyInterface.CreateAndAddBody(settings, Activation.Activate), model, position, rotation);
+        var body = new LooseBody(this, System.BodyInterface.CreateAndAddBody(settings, Activation.Activate), name ?? model.Name, model, position, rotation, scale);
         loose.Add(body);
         return body;
+    }
+
+    /// <summary>Removes everything except the walkers.</summary>
+    internal void Clear()
+    {
+        foreach (var body in loose) System.BodyInterface.RemoveAndDestroyBody(body.Id);
+        foreach (var id in ground) System.BodyInterface.RemoveAndDestroyBody(id);
+        loose.Clear();
+        ground.Clear();
     }
 
     internal void Advance()

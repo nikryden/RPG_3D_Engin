@@ -5,9 +5,12 @@ using static SDL.SDL3;
 
 namespace Axiom.Render;
 
-public enum Key { Forward, Back, Left, Right, Run, Jump, Use, PassTime, Escape }
+public enum Key { Forward, Back, Left, Right, Run, Jump, Use, PassTime, Escape, Edit, TurnLeft, Delete, Control, Undo, Redo, Save, Copy }
 
-/// <summary>A window with keyboard and mouse. Clicking in it lets the mouse turn the camera; Esc lets go.</summary>
+/// <summary>
+/// A window with keyboard and mouse. While playing, a click captures the mouse to turn the camera and Esc
+/// lets go. While editing, the mouse stays free and turns the camera only with the right button held.
+/// </summary>
 public sealed unsafe class GameWindow : IDisposable
 {
     private static readonly (SDL_Scancode Code, Key Key)[] Keys =
@@ -18,16 +21,43 @@ public sealed unsafe class GameWindow : IDisposable
         (SDL_Scancode.SDL_SCANCODE_D, Key.Right), (SDL_Scancode.SDL_SCANCODE_RIGHT, Key.Right),
         (SDL_Scancode.SDL_SCANCODE_LSHIFT, Key.Run), (SDL_Scancode.SDL_SCANCODE_SPACE, Key.Jump),
         (SDL_Scancode.SDL_SCANCODE_E, Key.Use), (SDL_Scancode.SDL_SCANCODE_T, Key.PassTime),
-        (SDL_Scancode.SDL_SCANCODE_ESCAPE, Key.Escape),
+        (SDL_Scancode.SDL_SCANCODE_ESCAPE, Key.Escape), (SDL_Scancode.SDL_SCANCODE_F1, Key.Edit),
+        (SDL_Scancode.SDL_SCANCODE_Q, Key.TurnLeft), (SDL_Scancode.SDL_SCANCODE_DELETE, Key.Delete),
+        (SDL_Scancode.SDL_SCANCODE_LCTRL, Key.Control),
     ];
+
+    /// <summary>With Ctrl held, these replace what the key does alone.</summary>
+    private static readonly Dictionary<SDL_Scancode, Key> ControlKeys = new()
+    {
+        [SDL_Scancode.SDL_SCANCODE_Z] = Key.Undo, [SDL_Scancode.SDL_SCANCODE_Y] = Key.Redo,
+        [SDL_Scancode.SDL_SCANCODE_S] = Key.Save, [SDL_Scancode.SDL_SCANCODE_D] = Key.Copy,
+    };
 
     private readonly GpuDevice device;
     private readonly SDL_Window* window;
     private readonly HashSet<SDL_Scancode> down = [];
     private readonly HashSet<Key> pressed = [];
 
+    /// <summary>The mouse stays visible, for working with panels and tools.</summary>
+    public bool Editing { get => field; set { field = value; Capture(false); } }
     /// <summary>The mouse controls the camera and is hidden.</summary>
     public bool Captured { get; private set; }
+    /// <summary>Where the mouse is, from (0, 0) in the top left corner to (1, 1).</summary>
+    public Vector2 Mouse { get; private set; }
+    public bool LeftDown { get; private set; }
+    public bool LeftPressed { get; private set; }
+    public bool LeftReleased { get; private set; }
+    /// <summary>Panels are sharper and larger on screens with a high scale.</summary>
+    public float Scale => SDL_GetWindowDisplayScale(window) is > 0 and var s ? s : 1;
+    public (int Width, int Height) Pixels
+    {
+        get
+        {
+            int w, h;
+            SDL_GetWindowSizeInPixels(window, &w, &h);
+            return (w, h);
+        }
+    }
     /// <summary>Mouse movement since the last update, while captured.</summary>
     public Vector2 Look { get; private set; }
     public float Wheel { get; private set; }
@@ -52,7 +82,7 @@ public sealed unsafe class GameWindow : IDisposable
     public bool IsDown(Key key)
     {
         foreach (var (code, k) in Keys)
-            if (k == key && down.Contains(code)) return true;
+            if (k == key && down.Contains(code)) return !ControlKeys.ContainsKey(code) || !down.Contains(SDL_Scancode.SDL_SCANCODE_LCTRL);
         return false;
     }
 
@@ -62,7 +92,7 @@ public sealed unsafe class GameWindow : IDisposable
     /// <summary>Reads input. Returns false when the window should close.</summary>
     public bool Update()
     {
-        (Look, Wheel, Clicked) = (default, 0, false);
+        (Look, Wheel, Clicked, LeftPressed, LeftReleased) = (default, 0, false, false, false);
         pressed.Clear();
         SDL_Event e;
         while (SDL_PollEvent(&e))
@@ -71,18 +101,33 @@ public sealed unsafe class GameWindow : IDisposable
                 case SDL_EventType.SDL_EVENT_QUIT: return false;
                 case SDL_EventType.SDL_EVENT_KEY_DOWN when !e.key.repeat:
                     down.Add(e.key.scancode);
-                    foreach (var (code, key) in Keys)
+                    if (down.Contains(SDL_Scancode.SDL_SCANCODE_LCTRL) && ControlKeys.TryGetValue(e.key.scancode, out var special)) pressed.Add(special);
+                    else foreach (var (code, key) in Keys)
                         if (code == e.key.scancode) pressed.Add(key);
                     break;
                 case SDL_EventType.SDL_EVENT_KEY_UP: down.Remove(e.key.scancode); break;
-                case SDL_EventType.SDL_EVENT_WINDOW_FOCUS_LOST: down.Clear(); Capture(false); break;
+                case SDL_EventType.SDL_EVENT_WINDOW_FOCUS_LOST: down.Clear(); (LeftReleased, LeftDown) = (LeftDown, false); Capture(false); break;
                 case SDL_EventType.SDL_EVENT_MOUSE_MOTION when Captured: Look += new Vector2(e.motion.xrel, e.motion.yrel); break;
                 case SDL_EventType.SDL_EVENT_MOUSE_WHEEL: Wheel += e.wheel.y; break;
                 case SDL_EventType.SDL_EVENT_MOUSE_BUTTON_DOWN:
-                    if (Captured) Clicked = true; else Capture(true);
+                    bool left = e.button.button != 3;
+                    if (Editing)
+                    {
+                        if (left) LeftDown = LeftPressed = true; else Capture(true);
+                    }
+                    else if (Captured) Clicked = left;
+                    else Capture(true);
+                    break;
+                case SDL_EventType.SDL_EVENT_MOUSE_BUTTON_UP when Editing:
+                    if (e.button.button == 3) Capture(false); else (LeftReleased, LeftDown) = (LeftDown, false);
                     break;
             }
-        if (!WasPressed(Key.Escape)) return true;
+        float mouseX, mouseY;
+        int width, height;
+        SDL_GetMouseState(&mouseX, &mouseY);
+        SDL_GetWindowSize(window, &width, &height);
+        Mouse = new(mouseX / Math.Max(width, 1), mouseY / Math.Max(height, 1));
+        if (!WasPressed(Key.Escape) || Editing) return true;
         if (!Captured) return false;
         Capture(false);
         return true;

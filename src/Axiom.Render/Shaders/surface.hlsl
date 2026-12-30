@@ -16,6 +16,7 @@ struct Varyings
     float3 position : TEXCOORD0;
     float3 normal : TEXCOORD1;
     float3 local : TEXCOORD2;
+    float4 paint : TEXCOORD3;
 };
 
 struct Material { float3 color; float roughness; float metal; float3 glow; float soft; float3 normal; };
@@ -30,7 +31,7 @@ float3 Bump(float3 n, float3 p, float strength)
     return normalize(n - slope / e * strength);
 }
 
-Material Evaluate(float3 p, float3 local, float3 n, float3 v, float distance)
+Material Evaluate(float3 p, float3 local, float3 n, float3 v, float distance, float4 paint)
 {
     Material m;
     m.color = BaseColor.rgb;
@@ -81,6 +82,18 @@ Material Evaluate(float3 p, float3 local, float3 n, float3 v, float distance)
         float steep = 1 - n.y + (small - 0.5) * 0.10;
         m.color = lerp(grass, earth, smoothstep(0.12, 0.19, steep));
         m.color = lerp(m.color, rock, smoothstep(0.20, 0.29, steep));
+        // Paint made by hand goes on top. The noise gives it ragged edges instead of soft ones.
+        float total = dot(paint, 1);
+        if (total > 0)
+        {
+            float3 sand = float3(0.42, 0.33, 0.19) * (0.78 + 0.35 * small + 0.12 * (blades - 0.5));
+            float flower = step(0.80, ValueNoise(p * float3(9, 0, 9))) * near;
+            float3 petals = lerp(float3(0.75, 0.62, 0.12), float3(0.55, 0.30, 0.62), step(0.5, ValueNoise(p * float3(1.3, 0, 1.3))));
+            float3 meadow = lerp(float3(0.085, 0.175, 0.035) * (0.62 + 0.45 * small + 0.5 * (blades - 0.5)), petals, flower * 0.8);
+            float3 path = earth * (0.85 + 0.3 * blades);
+            float3 painted = (paint.x * path + paint.y * rock + paint.z * sand + paint.w * meadow) / total;
+            m.color = lerp(m.color, painted, smoothstep(0.25, 0.60, total + (small - 0.5) * 0.45));
+        }
         m.roughness = 0.95;
         m.normal = Bump(n, p * 7, 0.10 * near);
     }
@@ -160,7 +173,7 @@ float4 SurfaceFragment(Varyings input) : SV_Target0
     float3 toCamera = CameraPosition.xyz - p;
     float distance = length(toCamera);
     float3 v = toCamera / distance;
-    Material m = Evaluate(p, input.local, n, v, distance);
+    Material m = Evaluate(p, input.local, n, v, distance, input.paint);
 
     float3 color = m.glow;
     color += Shade(m, v, LightDirection.xyz, LightColor.rgb * SunLight(p, n));

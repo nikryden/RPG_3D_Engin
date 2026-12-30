@@ -1,0 +1,95 @@
+using System.Numerics;
+using Axiom.Core.World;
+using Axiom.Render;
+using Axiom.Sim;
+
+/// <summary>Plays short scenes without a window and saves a picture, to check changes.</summary>
+internal static class Scripts
+{
+    public static void TakePicture(Game game, Renderer renderer, GpuDevice device, string path, string? play, Func<string, float, float> value)
+    {
+        int width = (int)value("--width", 1280), height = (int)value("--height", 720);
+        float aspect = width / (float)height;
+        var (world, camera) = (game.World, game.Camera);
+        using var gui = new Gui(device);
+        renderer.Gui = gui;
+        var editor = new Editor(game, "unused");
+        if (play == "edit") Edit(game, editor);
+        else Walk(game, play, (int)(value("--seconds", 1.5f) * 60));
+
+        for (int i = 0; i < 20; i++)
+        {
+            gui.Begin(width, height, 1 / 60f);
+            if (play == "edit")
+            {
+                (camera.Target, camera.Yaw, camera.Pitch, camera.Distance) = (new(-1, game.Map.Terrain.Height(-1, -1) + 1, -1), 0.7f, 0.6f, 24);
+                game.ComposeEdit(1 / 60f, wait: true);
+                EditorPanel.Show(editor, aspect, 1);
+            }
+            else
+            {
+                game.ComposePlay(1, 1 / 60f, wait: true);
+                if (play is not null && Hints.For(world, playing: true) is { } hint) EditorPanel.Hint(hint, 1);
+            }
+            gui.End();
+        }
+        renderer.Capture(game.Scene, camera, width, height).SavePng(path);
+        renderer.Gui = null;
+        Console.WriteLine($"ok {path} (hour {world.Hour:0.0}, {renderer.Triangles / 1000} k triangles with shadows)");
+    }
+
+    private static void Walk(Game game, string? play, int steps)
+    {
+        var world = game.World;
+        for (int i = 0; i < steps; i++)
+        {
+            // The scripts turn towards the single crate, pick it up and maybe throw it.
+            var toCrate = Vector3.Normalize(new Vector3(-1.4f, 0, -2.1f) - world.Player.Position with { Y = 0 });
+            world.Advance(play switch
+            {
+                "walk" => new(game.FromCamera(0, 1) * 3),
+                "carry" or "throw" when world.Carrying is null && i < 100 => new(i < 45 ? toCrate * 2 : default, Use: i == 60, Aim: toCrate),
+                "carry" => new(game.FromCamera(0, 1) * 2),
+                "throw" => new(default, Throw: i == steps - 28, Aim: game.Aim),
+                _ => default,
+            });
+        }
+    }
+
+    /// <summary>Uses every kind of tool once, with the same calls the mouse makes.</summary>
+    private static void Edit(Game game, Editor editor)
+    {
+        var camera = game.Camera;
+        void Use(Tool tool, Vector3 from, Vector3 to, float seconds)
+        {
+            editor.Tool = tool;
+            int steps = Math.Max((int)(seconds * 60), 1);
+            for (int i = 0; i <= steps; i++)
+            {
+                var at = Vector3.Lerp(from, to, i / (float)steps);
+                at.Y = game.Map.Terrain.Height(at.X, at.Z);
+                camera.Target = at;
+                (camera.Pitch, camera.Distance) = (1.2f, 30);
+                var ray = Vector3.Normalize(at - camera.Position);
+                editor.Point(ray, true, pressed: i == 0, down: i < steps, released: i == steps, new(0.5f), 1.6f, 1 / 60f);
+            }
+            game.Landscape.Refresh(editor.Changes.Changed);
+        }
+        editor.Radius = 7;
+        Use(Tool.Raise, new(8, 0, -9), new(8, 0, -9), 1.0f);
+        Use(Tool.Raise, new(1, 0, -13), new(1, 0, -13), 0.7f);
+        Use(Tool.Smooth, new(8, 0, -9), new(1, 0, -13), 0.5f);
+        editor.Radius = 2.2f;
+        (editor.Paint, editor.Strength) = (Paint.Earth, 2);
+        Use(Tool.Paint, new(-12, 0, 5), new(6, 0, 3), 2.5f);
+        (editor.Paint, editor.Radius) = (Paint.Meadow, 4);
+        Use(Tool.Paint, new(-9, 0, -7), new(-7, 0, -8), 0.8f);
+        editor.Paint = Paint.Sand;
+        Use(Tool.Paint, new(4, 0, 9), new(6, 0, 10), 0.6f);
+        editor.Model = "birch";
+        Use(Tool.Place, new(-6, 0, -4), new(-6, 0, -4), 0);
+        editor.Model = "crate";
+        Use(Tool.Place, new(2, 0, 0), new(2, 0, 0), 0);
+        Use(Tool.Select, new(2, 0, 0), new(3, 0, -1), 0.3f);
+    }
+}

@@ -22,8 +22,33 @@ internal static class ShaderCompiler
             ShaderModel = DxcShaderModel.Model6_0,
             GenerateSpirv = format == SDL_GPUShaderFormat.SDL_GPU_SHADERFORMAT_SPIRV,
         };
-        using var result = DxcCompiler.Compile(stage, source.ToString(), entry, options, files[^1], null, null, null);
+        using var result = DxcCompiler.Compile(stage, source.ToString(), entry, options, files[^1],
+            [new() { Name = stage == DxcShaderStage.Vertex ? "VERTEX" : "FRAGMENT", Value = "1" }], null, null);
         if (result.GetStatus().Failure) throw new InvalidOperationException($"shader {entry}: {result.GetErrors()}");
         return result.GetObjectBytecodeArray();
+    }
+
+    /// <summary>Compiles a shader and hands it to the graphics card.</summary>
+    public static unsafe SDL_GPUShader* Create(GpuDevice device, DxcShaderStage stage, string entry, string[] files, uint uniforms, uint textures, uint storage)
+    {
+        byte[] code = Compile(stage, entry, device.ShaderFormat, files);
+        fixed (byte* codePointer = code, entryPointer = Encoding.UTF8.GetBytes(entry + "\0"))
+        {
+            var info = new SDL_GPUShaderCreateInfo
+            {
+                code = codePointer,
+                code_size = (nuint)code.Length,
+                entrypoint = entryPointer,
+                format = device.ShaderFormat,
+                stage = stage == DxcShaderStage.Vertex
+                    ? SDL_GPUShaderStage.SDL_GPU_SHADERSTAGE_VERTEX : SDL_GPUShaderStage.SDL_GPU_SHADERSTAGE_FRAGMENT,
+                num_uniform_buffers = uniforms,
+                num_samplers = textures,
+                num_storage_buffers = storage,
+            };
+            var shader = SDL3.SDL_CreateGPUShader(device.Handle, &info);
+            GpuDevice.Check(shader != null);
+            return shader;
+        }
     }
 }

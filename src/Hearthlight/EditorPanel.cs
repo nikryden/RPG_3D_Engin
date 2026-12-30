@@ -1,0 +1,179 @@
+using System.Numerics;
+using Axiom.Core.World;
+using ImGuiNET;
+
+/// <summary>Everything the editor shows on screen: the panel, the brush circle and the handles.</summary>
+internal static class EditorPanel
+{
+    private const uint Orange = 0xFF479EF2, White = 0xE0FFFFFF; // alpha, blue, green, red
+
+    private static readonly (Tool Tool, string Name, string Help)[] Tools =
+    [
+        (Tool.Select, "Select", "Click a thing to select it, drag to move it.\nDrag the round handles to turn or lift it.\nQ and E turn, Delete removes, Ctrl+D copies."),
+        (Tool.Place, "Place", "Click to place the chosen model.\nYou can also place things on top of others."),
+        (Tool.Raise, "Raise", "Hold the left button to raise the ground."),
+        (Tool.Lower, "Lower", "Hold the left button to lower the ground."),
+        (Tool.Smooth, "Smooth", "Hold the left button to soften bumps."),
+        (Tool.Flatten, "Flatten", "Makes the ground as high as the point where you start."),
+        (Tool.Paint, "Paint", "Paints the ground with the chosen surface."),
+        (Tool.Unpaint, "Unpaint", "Brings the natural ground back."),
+    ];
+
+    public static void Show(Editor editor, float aspect, float scale)
+    {
+        DrawInWorld(editor, aspect, scale);
+
+        ImGui.SetNextWindowPos(new(12 * scale, 12 * scale));
+        ImGui.SetNextWindowSize(new(290 * scale, 0));
+        ImGui.Begin("World editor", ImGuiWindowFlags.NoMove | ImGuiWindowFlags.NoResize | ImGuiWindowFlags.NoCollapse);
+        ToolButtons(editor);
+        ImGui.Separator();
+        if (editor.IsBrush) BrushOptions(editor);
+        else if (editor.Tool == Tool.Place) ModelList(editor, scale);
+        else SelectedThing(editor);
+        ImGui.Separator();
+        WorldOptions(editor);
+        ImGui.End();
+
+        Hint("Right button: look    WASD: move    Wheel: zoom    F1: play from here", scale);
+    }
+
+    /// <summary>One line of text at the bottom of the screen.</summary>
+    public static void Hint(string text, float scale)
+    {
+        var size = ImGui.GetIO().DisplaySize;
+        ImGui.SetNextWindowPos(new(size.X / 2, size.Y - 24 * scale), ImGuiCond.Always, new(0.5f, 1));
+        ImGui.SetNextWindowBgAlpha(0.55f);
+        ImGui.Begin("hint", ImGuiWindowFlags.NoDecoration | ImGuiWindowFlags.NoInputs | ImGuiWindowFlags.AlwaysAutoResize | ImGuiWindowFlags.NoSavedSettings);
+        ImGui.TextUnformatted(text);
+        ImGui.End();
+    }
+
+    private static void ToolButtons(Editor editor)
+    {
+        float width = (ImGui.GetContentRegionAvail().X - 3 * ImGui.GetStyle().ItemSpacing.X) / 4;
+        for (int i = 0; i < Tools.Length; i++)
+        {
+            var (tool, name, help) = Tools[i];
+            if (i % 4 != 0) ImGui.SameLine();
+            bool active = editor.Tool == tool;
+            if (active) ImGui.PushStyleColor(ImGuiCol.Button, ImGui.GetStyle().Colors[(int)ImGuiCol.ButtonActive]);
+            if (ImGui.Button(name, new(width, 0))) editor.Tool = tool;
+            if (active) ImGui.PopStyleColor();
+            if (ImGui.IsItemHovered()) ImGui.SetTooltip(help);
+        }
+    }
+
+    private static void BrushOptions(Editor editor)
+    {
+        float radius = editor.Radius, strength = editor.Strength;
+        if (ImGui.SliderFloat("Size", ref radius, 1, 40, "%.1f m", ImGuiSliderFlags.Logarithmic | ImGuiSliderFlags.NoInput)) editor.Radius = radius;
+        if (ImGui.SliderFloat("Strength", ref strength, 0.1f, 4, "%.1f", ImGuiSliderFlags.Logarithmic | ImGuiSliderFlags.NoInput)) editor.Strength = strength;
+        if (editor.Tool != Tool.Paint) return;
+        foreach (var paint in Enum.GetValues<Paint>())
+        {
+            if (paint > 0) ImGui.SameLine();
+            if (ImGui.RadioButton(paint.ToString(), editor.Paint == paint)) editor.Paint = paint;
+        }
+    }
+
+    private static void ModelList(Editor editor, float scale)
+    {
+        if (!ImGui.BeginListBox("##models", new(-1, 150 * scale))) return;
+        foreach (string name in editor.Game.Models.Placeable)
+            if (ImGui.Selectable(name, editor.Model == name)) editor.Model = name;
+        ImGui.EndListBox();
+    }
+
+    private static void SelectedThing(Editor editor)
+    {
+        if (editor.Thing is not { } thing) { ImGui.TextDisabled("Nothing selected"); return; }
+        ImGui.TextUnformatted($"{thing.Model}{(editor.Selected is null ? " (grows here by itself)" : "")}");
+        float turn = thing.Turn, above = thing.Above, size = thing.Scale;
+        bool loose = thing.Loose;
+        // One drag of a slider is one step for undo.
+        void Track()
+        {
+            if (ImGui.IsItemActivated()) editor.Changes.Begin();
+            if (ImGui.IsItemDeactivated()) editor.Changes.End();
+        }
+        bool changed = ImGui.SliderFloat("Turn", ref turn, 0, 360, "%.0f deg", ImGuiSliderFlags.NoInput);
+        Track();
+        changed |= ImGui.SliderFloat("Height", ref above, -3, 10, "%.2f m", ImGuiSliderFlags.NoInput);
+        Track();
+        changed |= ImGui.SliderFloat("Scale", ref size, 0.2f, 5, "%.2f", ImGuiSliderFlags.Logarithmic | ImGuiSliderFlags.NoInput);
+        Track();
+        changed |= ImGui.Checkbox("Loose (can be pushed and carried)", ref loose);
+        if (changed) editor.Change(thing with { Turn = turn, Above = above, Scale = size, Loose = loose });
+        if (loose && editor.Game.Models.Baked.TryGetValue(thing.Model, out var model))
+            ImGui.TextDisabled(FormattableString.Invariant($"{model.Mass * size * size * size:0.0} kg"));
+        if (ImGui.Button("Copy")) editor.Copy();
+        ImGui.SameLine();
+        if (ImGui.Button("Delete")) editor.Delete();
+    }
+
+    private static void WorldOptions(Editor editor)
+    {
+        var map = editor.Game.Map;
+        float hour = map.Hour;
+        if (ImGui.SliderFloat("Hour", ref hour, 0, 23.99f, $"{(int)hour:00}:{hour % 1 * 60:00}", ImGuiSliderFlags.NoInput)) (map.Hour, editor.HourChanged) = (hour, true);
+
+        void Button(string name, bool enabled, Action action)
+        {
+            ImGui.BeginDisabled(!enabled);
+            if (ImGui.Button(name)) action();
+            ImGui.EndDisabled();
+        }
+        Button("Undo", editor.Changes.CanUndo, editor.Undo);
+        ImGui.SameLine();
+        Button("Redo", editor.Changes.CanRedo, editor.Redo);
+        ImGui.SameLine();
+        Button(editor.Unsaved ? "Save *" : "Save", editor.Unsaved, editor.Save);
+        string message = editor.Game.Models.Message is { Length: > 0 } m ? m : editor.Message;
+        if (message.Length > 0) ImGui.TextWrapped(message);
+    }
+
+    private static void DrawInWorld(Editor editor, float aspect, float scale)
+    {
+        var camera = editor.Game.Camera;
+        var size = ImGui.GetIO().DisplaySize;
+        var canvas = ImGui.GetBackgroundDrawList();
+        Vector2? Spot(Vector3 p) => camera.Project(p, aspect) * size;
+        void Line(Vector3 a, Vector3 b, uint color)
+        {
+            if (Spot(a) is { } from && Spot(b) is { } to) canvas.AddLine(from, to, color, 1.8f * scale);
+        }
+        void Circle(Func<float, Vector3> point, uint color)
+        {
+            const int parts = 48;
+            for (int i = 0; i < parts; i++) Line(point(MathF.Tau * i / parts), point(MathF.Tau * (i + 1) / parts), color);
+        }
+
+        if (editor.IsBrush && editor.Hover is { } center)
+            Circle(a =>
+            {
+                float x = center.X + MathF.Cos(a) * editor.Radius, z = center.Z + MathF.Sin(a) * editor.Radius;
+                return new(x, editor.Game.Map.Terrain.Height(x, z) + 0.06f, z);
+            }, White);
+
+        if (editor.Thing is not { } thing || !editor.Game.Models.Has(thing.Model)) return;
+        var place = editor.Game.Map.PlaceOf(thing);
+        var bounds = editor.Game.Models[thing.Model].Bounds;
+        Vector3 Corner(int i) => Vector3.Transform(bounds.Min + bounds.Size * new Vector3(i & 1, i >> 1 & 1, i >> 2), place);
+        for (int i = 0; i < 8; i++)
+            for (int axis = 1; axis < 8; axis <<= 1)
+                if ((i & axis) == 0) Line(Corner(i), Corner(i | axis), Orange);
+        if (editor.Tool != Tool.Select) return;
+
+        var middle = place.Translation;
+        float radius = editor.TurnRadius(thing);
+        Circle(a => middle + new Vector3(MathF.Sin(a), 0, MathF.Cos(a)) * radius, 0x80FFFFFF);
+        foreach (var (_, handle) in editor.Handles())
+        {
+            Line(middle, handle, 0x80FFFFFF);
+            if (Spot(handle) is not { } spot) continue;
+            canvas.AddCircleFilled(spot, 7 * scale, Orange);
+            canvas.AddCircle(spot, 7 * scale, White, 0, 1.5f * scale);
+        }
+    }
+}

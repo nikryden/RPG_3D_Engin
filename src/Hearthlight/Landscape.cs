@@ -5,7 +5,7 @@ using Axiom.Core.World;
 using Axiom.Render;
 
 /// <summary>Keeps the ground and scenery around the player ready to draw, with less detail further away.</summary>
-internal sealed class Landscape(GpuDevice device, Terrain terrain, IReadOnlyDictionary<SceneryKind, GpuModel> scenery) : IDisposable
+internal sealed class Landscape(GpuDevice device, WorldMap map, ModelLibrary models) : IDisposable
 {
     private const int Radius = 10, SceneryRadius = 6, UploadsPerFrame = 4;
     private static readonly Material Ground = new("ground", MaterialKind.Ground, Vector3.One);
@@ -16,6 +16,7 @@ internal sealed class Landscape(GpuDevice device, Terrain terrain, IReadOnlyDict
         public int Step, LoadingStep;
         public Task<BakedModel>? Loading;
         public List<SceneryItem>? Scenery;
+        public bool Outdated;
     }
 
     private readonly Dictionary<(int X, int Z), Chunk> chunks = [];
@@ -23,6 +24,18 @@ internal sealed class Landscape(GpuDevice device, Terrain terrain, IReadOnlyDict
     /// <summary>Fog closes in just before the world ends.</summary>
     public static float Fog => Radius * Terrain.ChunkSize * 0.62f;
     public int Loading => chunks.Values.Count(c => c.Loading is not null);
+
+    /// <summary>Rebuilds chunks that were edited. They stay visible as they were until the new ones are ready.</summary>
+    public void Refresh(HashSet<(int X, int Z)> changed)
+    {
+        foreach (var key in changed)
+            if (chunks.TryGetValue(key, out var chunk)) (chunk.Outdated, chunk.Scenery) = (true, null);
+        changed.Clear();
+    }
+
+    /// <summary>The trees and rocks in a chunk that is loaded.</summary>
+    public IReadOnlyList<SceneryItem> SceneryNear((int X, int Z) chunk) =>
+        chunks.TryGetValue(chunk, out var c) && c.Scenery is { } items ? items : [];
 
     public void Update(Vector3 center, bool wait = false)
     {
@@ -33,11 +46,11 @@ internal sealed class Landscape(GpuDevice device, Terrain terrain, IReadOnlyDict
                 int away = Math.Max(Math.Abs(x - cx), Math.Abs(z - cz));
                 if (!chunks.TryGetValue((x, z), out var chunk)) chunks[(x, z)] = chunk = new();
                 int step = away <= 1 ? 1 : away <= 3 ? 2 : away <= 6 ? 4 : 8;
-                if (away <= SceneryRadius) chunk.Scenery ??= Scenery.ForChunk(terrain, x, z);
-                if (chunk.Step == step || chunk.Loading is not null) continue;
+                if (away <= SceneryRadius) chunk.Scenery ??= map.SceneryIn(x, z);
+                if (chunk.Step == step && !chunk.Outdated || chunk.Loading is not null) continue;
                 var (chunkX, chunkZ) = (x, z);
-                chunk.LoadingStep = step;
-                chunk.Loading = Task.Run(() => new BakedModel("ground", Ground, terrain.BuildChunk(chunkX, chunkZ, step)));
+                (chunk.LoadingStep, chunk.Outdated) = (step, false);
+                chunk.Loading = Task.Run(() => new BakedModel("ground", Ground, map.Terrain.BuildChunk(chunkX, chunkZ, step)));
             }
 
         int uploads = wait ? int.MaxValue : UploadsPerFrame;
@@ -68,7 +81,7 @@ internal sealed class Landscape(GpuDevice device, Terrain terrain, IReadOnlyDict
             if (chunk.Scenery is null) continue;
             foreach (var item in chunk.Scenery)
                 if (Vector3.DistanceSquared(item.Transform.Translation, center) < reach * reach)
-                    scene.Add(scenery[item.Kind], item.Transform);
+                    scene.Add(models[item.Model], item.Transform);
         }
     }
 

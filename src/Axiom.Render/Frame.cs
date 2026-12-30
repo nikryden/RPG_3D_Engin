@@ -55,7 +55,8 @@ internal static class Views
         var forward = Vector3.Normalize(camera.Target - camera.Position);
         for (int i = 0; i < 3; i++)
         {
-            float radius = SunRadius[i];
+            // Seen from far above, as in the editor, shadows have to reach further.
+            float radius = SunRadius[i] * Math.Clamp(camera.Distance / 8, 1, 8);
             frame.SunMaps[i] = SunView(light.LightDirection, camera.Position + forward * radius * 0.75f, radius);
             frame.ShadowTexel[i] = 2 * radius / SunMapSize;
         }

@@ -3,7 +3,7 @@ using Axiom.Core.Meshing;
 
 namespace Axiom.Core.World;
 
-/// <summary>Endless ground, described by one height formula.</summary>
+/// <summary>Endless ground: one height formula, plus changes made by hand.</summary>
 public sealed class Terrain(int seed = 1)
 {
     /// <summary>Side of a chunk in meters.</summary>
@@ -11,7 +11,12 @@ public sealed class Terrain(int seed = 1)
 
     private readonly Vector3 offset = new(seed * 17.3f, seed * 5.7f, seed * -11.9f);
 
-    public float Height(float x, float z)
+    public GroundEdits Edits { get; } = new();
+
+    public float Height(float x, float z) => NaturalHeight(x, z) + Edits.Height(x, z);
+
+    /// <summary>The height formula alone, without changes made by hand.</summary>
+    public float NaturalHeight(float x, float z)
     {
         // A calm meadow around the start, blending into the real hills.
         float away = Smooth(12, 80, MathF.Sqrt(x * x + z * z));
@@ -21,10 +26,42 @@ public sealed class Terrain(int seed = 1)
         return float.Lerp(middle + (height - middle) * 0.08f, height, away);
     }
 
-    public Vector3 Normal(float x, float z)
+    public Vector3 Normal(float x, float z) => Normal(Height, x, z);
+    public Vector3 NaturalNormal(float x, float z) => Normal(NaturalHeight, x, z);
+
+    private static Vector3 Normal(Func<float, float, float> height, float x, float z)
     {
         const float d = 0.5f;
-        return Vector3.Normalize(new(Height(x - d, z) - Height(x + d, z), 2 * d, Height(x, z - d) - Height(x, z + d)));
+        return Vector3.Normalize(new(height(x - d, z) - height(x + d, z), 2 * d, height(x, z - d) - height(x, z + d)));
+    }
+
+    /// <summary>Finds where a line of sight meets the ground, or null.</summary>
+    public Vector3? Hit(Vector3 origin, Vector3 direction, float range = 1000)
+    {
+        float Gap(float t)
+        {
+            var p = origin + direction * t;
+            return p.Y - Height(p.X, p.Z);
+        }
+        float near = 0, gap = Gap(0);
+        if (gap < 0) return null;
+        while (near < range)
+        {
+            // Small steps close to the ground, large ones high above it.
+            float far = near + Math.Clamp(gap * 0.4f, 0.1f, 8);
+            float next = Gap(far);
+            if (next < 0)
+            {
+                for (int i = 0; i < 16; i++)
+                {
+                    float middle = (near + far) / 2;
+                    if (Gap(middle) < 0) far = middle; else near = middle;
+                }
+                return origin + direction * near;
+            }
+            (near, gap) = (far, next);
+        }
+        return null;
     }
 
     /// <summary>
@@ -41,7 +78,7 @@ public sealed class Terrain(int seed = 1)
             for (int i = 0; i <= n; i++)
             {
                 float x = x0 + i * step, z = z0 + j * step;
-                vertices.Add(new(new(x, Height(x, z), z), Normal(x, z)));
+                vertices.Add(new(new(x, Height(x, z), z), Normal(x, z), Edits.PaintAt((int)x, (int)z)));
             }
         uint At(int i, int j) => (uint)(j * side + i);
         for (int j = 0; j < n; j++)

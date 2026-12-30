@@ -1,0 +1,114 @@
+using System.Globalization;
+using System.Numerics;
+using System.Text;
+
+namespace Axiom.Core.World;
+
+/// <summary>Reads and writes .world files. The format is described in docs/world-format.md.</summary>
+public static class WorldFile
+{
+    public static void Save(WorldMap map, string path)
+    {
+        // Write next to the old file first: a crash halfway must not destroy a world.
+        string fresh = path + ".new";
+        Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path))!);
+        File.WriteAllText(fresh, Write(map));
+        File.Move(fresh, path, overwrite: true);
+    }
+
+    public static WorldMap Load(string path) => Read(File.ReadAllText(path));
+
+    public static string Write(WorldMap map)
+    {
+        var text = new StringBuilder();
+        void Line(FormattableString line) => text.Append(line.ToString(CultureInfo.InvariantCulture)).Append('\n');
+        Line($"world {map.Name}");
+        Line($"hour {map.Hour:0.##}");
+        Line($"start {map.Start.X:0.##} {map.Start.Y:0.##}");
+        foreach (var t in map.Things.Values)
+            Line($"thing {t.Model} at {t.X:0.###} {t.Above:0.###} {t.Z:0.###} turn {t.Turn:0.#} scale {t.Scale:0.###} {(t.Loose ? "loose" : "fixed")}");
+        foreach (var (x, z) in map.Cleared.Order()) Line($"cleared {x} {z}");
+        foreach (var (key, tile) in map.Terrain.Edits.Tiles)
+        {
+            if (tile.IsEmpty) continue;
+            Line($"ground {key.X} {key.Z}");
+            Rows(text, "h", tile.Height, h => (int)MathF.Round(h * 1000), v => v.ToString(CultureInfo.InvariantCulture));
+            Rows(text, "p", tile.Paint, p => p, v => v.ToString("x"));
+        }
+        return text.ToString();
+    }
+
+    /// <summary>One line per row: its number, the first used column, then the values. Empty rows are left out.</summary>
+    private static void Rows<T, V>(StringBuilder text, string name, T[] values, Func<T, V> convert, Func<V, string> print) where V : struct
+    {
+        for (int z = 0; z < GroundTile.Side; z++)
+        {
+            V[] row = [.. values.Skip(z * GroundTile.Side).Take(GroundTile.Side).Select(convert)];
+            int first = Array.FindIndex(row, v => !v.Equals(default(V))), last = Array.FindLastIndex(row, v => !v.Equals(default(V)));
+            if (first < 0) continue;
+            text.Append("  ").Append(name).Append(' ').Append(z).Append(' ').Append(first);
+            for (int x = first; x <= last; x++) text.Append(' ').Append(print(row[x]));
+            text.Append('\n');
+        }
+    }
+
+    public static WorldMap Read(string text)
+    {
+        var map = new WorldMap();
+        GroundTile? tile = null;
+        int number = 0;
+        foreach (string line in text.Split('\n'))
+        {
+            number++;
+            var w = line.Split((char[])[' ', '\t', '\r'], StringSplitOptions.RemoveEmptyEntries);
+            if (w.Length == 0 || w[0][0] == '#') continue;
+            try
+            {
+                switch (w[0])
+                {
+                    case "world": map.Name = w[1]; break;
+                    case "hour": map.Hour = Number(w[1]); break;
+                    case "start": map.Start = new(Number(w[1]), Number(w[2])); break;
+                    case "thing": map.Things[map.NextId] = ReadThing(w); break;
+                    case "cleared": map.Cleared.Add((Whole(w[1]), Whole(w[2]))); break;
+                    case "ground": map.Terrain.Edits[(Whole(w[1]), Whole(w[2]))] = tile = new(); break;
+                    case "h" or "p" when tile is null: throw new FormatException("it must come after a ground line");
+                    case "h": ReadRow(w, tile.Height, v => Whole(v) / 1000f); break;
+                    case "p": ReadRow(w, tile.Paint, v => uint.Parse(v, NumberStyles.AllowHexSpecifier)); break;
+                    default: throw new FormatException($"unknown word '{w[0]}'");
+                }
+            }
+            catch (Exception e) when (e is FormatException or IndexOutOfRangeException or OverflowException)
+            {
+                throw new InvalidDataException($"line {number}: {(e is FormatException ? e.Message : "a value is missing or out of range")}");
+            }
+        }
+        return map;
+    }
+
+    private static Thing ReadThing(string[] w)
+    {
+        var thing = new Thing(w[1], 0, 0);
+        for (int i = 2; i < w.Length; i++)
+            thing = w[i] switch
+            {
+                "at" => thing with { X = Number(w[++i]), Above = Number(w[++i]), Z = Number(w[++i]) },
+                "turn" => thing with { Turn = Number(w[++i]) },
+                "scale" => thing with { Scale = Number(w[++i]) is > 0 and var s ? s : throw new FormatException("scale must be above 0") },
+                "loose" => thing with { Loose = true },
+                "fixed" => thing with { Loose = false },
+                _ => throw new FormatException($"unknown word '{w[i]}'"),
+            };
+        return thing;
+    }
+
+    private static void ReadRow<T>(string[] w, T[] values, Func<string, T> parse)
+    {
+        int z = Whole(w[1]), x = Whole(w[2]);
+        if (z is < 0 or >= GroundTile.Side || x < 0 || x + w.Length - 3 > GroundTile.Side) throw new FormatException("the row does not fit in its chunk");
+        for (int i = 3; i < w.Length; i++) values[z * GroundTile.Side + x + i - 3] = parse(w[i]);
+    }
+
+    private static float Number(string s) => float.Parse(s, CultureInfo.InvariantCulture) is var v && float.IsFinite(v) ? v : throw new FormatException($"'{s}' is not a number");
+    private static int Whole(string s) => int.Parse(s, CultureInfo.InvariantCulture);
+}

@@ -15,15 +15,17 @@ struct Varyings
     float3 position : TEXCOORD0; // in the world
     float3 normal : TEXCOORD1;
     float3 local : TEXCOORD2;    // in the model, so patterns move along with it
+    float4 paint : TEXCOORD3;    // on the ground: earth, rock, sand, meadow
 };
 
-Varyings SurfaceVertex(float3 position : TEXCOORD0, float3 normal : TEXCOORD1, uint instance : SV_InstanceID)
+Varyings SurfaceVertex(float3 position : TEXCOORD0, float3 normal : TEXCOORD1, float4 paint : TEXCOORD2, uint instance : SV_InstanceID)
 {
     float4x4 world = Placements[FirstInstance + instance].world;
     Varyings o;
     o.position = mul(float4(position, 1), world).xyz;
     o.normal = mul(normal, (float3x3)world);
     o.local = position;
+    o.paint = paint;
     o.clip = mul(float4(o.position, 1), ViewProjection);
     return o;
 }

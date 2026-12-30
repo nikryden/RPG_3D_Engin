@@ -45,14 +45,14 @@ internal sealed unsafe class Pipelines : IDisposable
 
     private SDL_GPUGraphicsPipeline* Create(string vertexEntry, string fragmentEntry, string[] files, uint uniforms, uint textures, Use use)
     {
-        var vertex = CreateShader(DxcShaderStage.Vertex, vertexEntry, ["vertex.hlsl"], 1, 0, use == Use.Sky ? 0u : 1);
-        var fragment = CreateShader(DxcShaderStage.Pixel, fragmentEntry, files, uniforms, textures, 0);
+        var vertex = ShaderCompiler.Create(device, DxcShaderStage.Vertex, vertexEntry, ["vertex.hlsl"], 1, 0, use == Use.Sky ? 0u : 1);
+        var fragment = ShaderCompiler.Create(device, DxcShaderStage.Pixel, fragmentEntry, files, uniforms, textures, 0);
         var layout = new SDL_GPUVertexBufferDescription
         {
             pitch = (uint)sizeof(Vertex),
             input_rate = SDL_GPUVertexInputRate.SDL_GPU_VERTEXINPUTRATE_VERTEX,
         };
-        var attributes = stackalloc SDL_GPUVertexAttribute[2];
+        var attributes = stackalloc SDL_GPUVertexAttribute[3];
         for (uint i = 0; i < 2; i++)
             attributes[i] = new()
             {
@@ -60,6 +60,12 @@ internal sealed unsafe class Pipelines : IDisposable
                 format = SDL_GPUVertexElementFormat.SDL_GPU_VERTEXELEMENTFORMAT_FLOAT3,
                 offset = i * (uint)sizeof(Vector3),
             };
+        attributes[2] = new()
+        {
+            location = 2,
+            format = SDL_GPUVertexElementFormat.SDL_GPU_VERTEXELEMENTFORMAT_UBYTE4_NORM,
+            offset = 2 * (uint)sizeof(Vector3),
+        };
         var target = new SDL_GPUColorTargetDescription { format = ColorFormat };
         bool shadow = use == Use.Shadow, sky = use == Use.Sky;
         var info = new SDL_GPUGraphicsPipelineCreateInfo
@@ -71,7 +77,7 @@ internal sealed unsafe class Pipelines : IDisposable
                 vertex_buffer_descriptions = &layout,
                 num_vertex_buffers = 1,
                 vertex_attributes = attributes,
-                num_vertex_attributes = 2,
+                num_vertex_attributes = shadow ? 2u : 3,
             },
             primitive_type = SDL_GPUPrimitiveType.SDL_GPU_PRIMITIVETYPE_TRIANGLELIST,
             rasterizer_state = new()
@@ -104,29 +110,6 @@ internal sealed unsafe class Pipelines : IDisposable
         SDL_ReleaseGPUShader(device.Handle, vertex);
         SDL_ReleaseGPUShader(device.Handle, fragment);
         return result;
-    }
-
-    private SDL_GPUShader* CreateShader(DxcShaderStage stage, string entry, string[] files, uint uniforms, uint textures, uint storage)
-    {
-        byte[] code = ShaderCompiler.Compile(stage, entry, device.ShaderFormat, files);
-        fixed (byte* codePointer = code, entryPointer = System.Text.Encoding.UTF8.GetBytes(entry + "\0"))
-        {
-            var info = new SDL_GPUShaderCreateInfo
-            {
-                code = codePointer,
-                code_size = (nuint)code.Length,
-                entrypoint = entryPointer,
-                format = device.ShaderFormat,
-                stage = stage == DxcShaderStage.Vertex
-                    ? SDL_GPUShaderStage.SDL_GPU_SHADERSTAGE_VERTEX : SDL_GPUShaderStage.SDL_GPU_SHADERSTAGE_FRAGMENT,
-                num_uniform_buffers = uniforms,
-                num_samplers = textures,
-                num_storage_buffers = storage,
-            };
-            var shader = SDL_CreateGPUShader(device.Handle, &info);
-            GpuDevice.Check(shader != null);
-            return shader;
-        }
     }
 
     public void Dispose()
