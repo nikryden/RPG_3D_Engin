@@ -130,6 +130,19 @@ float2 FlowRipples(float2 xz, float2 flow, float speed, inout float hidden, out 
     return slope;
 }
 
+/// Small patches of foam that drift with the current, in the same two turns as the ripples. The drift must start over:
+/// the current differs from place to place, so a pattern that is carried on forever is torn into grains.
+float Froth(float2 xz, float2 flow)
+{
+    float turn = Breeze.w * 0.5 + Noise2(xz * 0.35), sum = 0;
+    for (int k = 0; k < 2; k++)
+    {
+        float phase = frac(turn + k * 0.5);
+        sum += (1 - abs(phase * 2 - 1)) * Fbm2(xz * 3.1 - flow * (phase - 0.5) * 1.2 + k * 31.7 + Breeze.w * 0.06);
+    }
+    return sum;
+}
+
 /// Bright moving lines where waves gather the sunlight on the bed.
 float Caustics(float2 xz)
 {
@@ -172,6 +185,14 @@ float3 Mirror(float3 p, float3 way)
         t += stride;
     }
     return sky;
+}
+
+/// How deep a point behind the surface lies. Measured from the slope of the surface: seen from below, the bed further
+/// up a stream is higher than the water in front of it. The depth of the bed right here helps where the slope bends.
+float DepthBehind(float3 surface, float3 normal, float3 behind, float here)
+{
+    float3 away = surface - behind;
+    return clamp(max(dot(away, normal) / normal.y, min(length(away), here)), 0, 30);
 }
 
 /// The average of a block of 2 x 2 pixels, which are always drawn together.
@@ -222,8 +243,8 @@ float4 WaterFragment(WaterVaryings input) : SV_Target0
     float far = DistanceAt(uvBent);
     if (far < distance) { uvBent = uv; far = straight; }
     float3 bed = CameraPosition.xyz - v * far;
-    float depth = clamp(p.y - bed.y, 0, 30), path = clamp(far - distance, 0, depth * 1.9 + 0.02); // leaves in front of the water give a negative distance
-    float shallow = max(p.y - (CameraPosition.y - v.y * straight), 0);
+    float here = input.data.z * 5.1, depth = DepthBehind(p, input.normal, bed, here), path = clamp(far - distance, 0, depth * 1.9 + 0.02); // leaves in front of the water give a negative distance
+    float shallow = DepthBehind(p, input.normal, p - v * through, here);
     float3 below = LightAt(uvBent);
 
     float sun = SunLight(p + float3(0, 0.03, 0), float3(0, 1, 0));
@@ -266,7 +287,7 @@ float4 WaterFragment(WaterVaryings input) : SV_Target0
     }
 
     // Foam: in rapids, along the shore and around things, and on the crests of a storm.
-    float froth = Fbm2(p.xz * 3.1 - flow * Breeze.w * 0.6 + Breeze.w * 0.06), lap = 0.05 + 0.035 * sin(Breeze.w * 1.3 + Noise2(p.xz * 0.6) * 9);
+    float froth = Froth(p.xz, flow), lap = 0.05 + 0.035 * sin(Breeze.w * 1.3 + Noise2(p.xz * 0.6) * 9);
     foam = max(foam, smoothstep(lap * (1 + 2 * wind + speed), 0, shallow) * smoothstep(0.42, 0.62, froth) * (0.35 + 0.4 * min(wind + speed, 1)));
     float crest = Swell(p.xz, input.data.z * 5.1).x / max(0.012 + 0.10 * wind * wind, 0.001);
     foam = max(foam, smoothstep(0.9, 1.4, wind) * smoothstep(0.35, 0.75, crest + (froth - 0.5) * 1.6) * smoothstep(0.45, 0.65, Fbm2(p.xz * 1.7 - Breeze.xy * Breeze.w * 0.9)) * 0.8);

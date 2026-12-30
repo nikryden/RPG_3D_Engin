@@ -25,4 +25,4 @@ The game is original: no names, characters, maps, text, art or music from other 
 - The simulation runs in fixed 1/60 s steps and must stay repeatable. Game rules go in Axiom.Sim, with a test.
 - Create nothing from Jolt before `Foundation.Init` (see `Physics`).
 - Files under about 300 lines. Warnings are errors. Tool output stays short.
-- Look at a render before calling a visual change done. Pictures go in `out/` (ignored by git).
+- Look at a render before calling a visual change done. Water too: from below a slope, and after `--seconds 300`. Pictures go in `out/` (ignored by git).
