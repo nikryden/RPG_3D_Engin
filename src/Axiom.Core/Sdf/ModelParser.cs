@@ -1,0 +1,216 @@
+using System.Globalization;
+using System.Numerics;
+
+namespace Axiom.Core.Sdf;
+
+public sealed class ModelException(int line, string message) : Exception($"line {line}: {message}");
+
+/// <summary>Reads the .sdf text format. See docs/sdf-format.md.</summary>
+public static class ModelParser
+{
+    private sealed record Line(int Number, int Indent, string[] Words);
+
+    public static Model Load(string path) => Parse(File.ReadAllText(path));
+
+    public static Model Parse(string text)
+    {
+        var lines = Split(text);
+        var materials = new Dictionary<string, Material>();
+        var parts = new List<ModelPart>();
+        string name = "unnamed";
+        PointLight? light = null;
+
+        for (int i = 0; i < lines.Count;)
+        {
+            var line = lines[i++];
+            if (line.Indent != 0) throw new ModelException(line.Number, "unexpected indent");
+            switch (line.Words[0])
+            {
+                case "model": name = Word(line, 1, "a name"); break;
+                case "material":
+                    var material = ReadMaterial(line);
+                    materials[material.Name] = material;
+                    break;
+                case "light": light = ReadLight(line); break;
+                case "part": parts.Add(ReadPart(lines, ref i, line, materials)); break;
+                default: throw new ModelException(line.Number,
+                    $"unknown '{line.Words[0]}', expected model, material, light or part");
+            }
+        }
+        if (parts.Count == 0) throw new ModelException(1, "a model needs at least one part");
+        return new(name, parts, light);
+    }
+
+    private static List<Line> Split(string text)
+    {
+        var result = new List<Line>();
+        var raw = text.Split('\n');
+        for (int i = 0; i < raw.Length; i++)
+        {
+            // '#' starts a comment, except inside a color such as color=#ffcc00.
+            var words = raw[i].Split((char[])[' ', '\t', '\r'], StringSplitOptions.RemoveEmptyEntries)
+                .TakeWhile(w => w[0] != '#').ToArray();
+            if (words.Length == 0) continue;
+            string start = raw[i][..(raw[i].Length - raw[i].TrimStart().Length)];
+            if (start.Contains('\t')) throw new ModelException(i + 1, "indent with spaces, not tabs");
+            result.Add(new(i + 1, start.Length, words));
+        }
+        return result;
+    }
+
+    private static ModelPart ReadPart(List<Line> lines, ref int i, Line line, Dictionary<string, Material> materials)
+    {
+        string name = Word(line, 1, "a part name"), materialName = Word(line, 2, "a material name");
+        if (!materials.TryGetValue(materialName, out var material))
+            throw new ModelException(line.Number, $"material '{materialName}' is not defined above this part");
+        float cell = 0.01f;
+        foreach (var (key, value) in Settings(line, 3))
+            cell = key == "cell" ? Positive(line, value) : throw new ModelException(line.Number, $"unknown setting '{key}'");
+        return new(name, material, cell, Combine(ReadChildren(lines, ref i, line)));
+    }
+
+    private static List<SdfNode> ReadChildren(List<Line> lines, ref int i, Line parent)
+    {
+        var children = new List<SdfNode>();
+        if (i < lines.Count && lines[i].Indent > parent.Indent)
+        {
+            int indent = lines[i].Indent;
+            while (i < lines.Count && lines[i].Indent > parent.Indent)
+            {
+                if (lines[i].Indent != indent) throw new ModelException(lines[i].Number, "indent does not match its siblings");
+                children.Add(ReadNode(lines, ref i));
+            }
+        }
+        if (children.Count == 0) throw new ModelException(parent.Number, $"'{parent.Words[0]}' needs indented shapes below it");
+        return children;
+    }
+
+    private static SdfNode Combine(List<SdfNode> nodes) => nodes.Count == 1 ? nodes[0] : new Union(nodes);
+
+    private static SdfNode ReadNode(List<Line> lines, ref int i)
+    {
+        var line = lines[i++];
+        int at = 1;
+        float[] Take(int count)
+        {
+            var values = new float[count];
+            for (int k = 0; k < count; k++) values[k] = Number(line, Word(line, at++, $"{count} number(s)"));
+            return values;
+        }
+        float Size() { float v = Take(1)[0]; return v > 0 ? v : throw new ModelException(line.Number, "sizes must be above 0"); }
+        int Count(int min)
+        {
+            float v = Take(1)[0];
+            return v >= min && v <= 256 && v == MathF.Floor(v) ? (int)v
+                : throw new ModelException(line.Number, $"expected a whole number from {min} to 256");
+        }
+
+        SdfNode node = line.Words[0] switch
+        {
+            "sphere" => new Sphere(Size()),
+            "box" => new Box(new(Size(), Size(), Size())),
+            "cylinder" => new Cylinder(Size(), Size()),
+            "capsule" => new Capsule(Size(), Size()),
+            "torus" => new Torus(Size(), Size()),
+            "cone" => new Cone(Size(), MathF.Max(Take(1)[0], 0), Size()),
+            "prism" => new Prism(Count(3), Size(), Size()),
+            "union" => new Union(ReadChildren(lines, ref i, line)),
+            "subtract" => new Subtract(ReadChildren(lines, ref i, line)),
+            "intersect" => new Intersect(ReadChildren(lines, ref i, line)),
+            "smooth" => new SmoothUnion(Size(), ReadChildren(lines, ref i, line)),
+            "ring" => new Ring(Count(2), Combine(ReadChildren(lines, ref i, line))),
+            "shell" => new Shell(Size(), Combine(ReadChildren(lines, ref i, line))),
+            "rough" => new Rough(Size(), Size(), Combine(ReadChildren(lines, ref i, line))),
+            var other => throw new ModelException(line.Number, $"unknown shape '{other}'"),
+        };
+
+        Vector3 position = default, degrees = default;
+        float scale = 1, round = 0;
+        while (at < line.Words.Length)
+        {
+            string word = line.Words[at++];
+            switch (word)
+            {
+                case "at": var p = Take(3); position = new(p[0], p[1], p[2]); break;
+                case "rot": var r = Take(3); degrees = new(r[0], r[1], r[2]); break;
+                case "scale": scale = Size(); break;
+                case "round": round = Size(); break;
+                default: throw new ModelException(line.Number, $"unexpected '{word}', expected at, rot, scale or round");
+            }
+        }
+        if (round > 0) node = new Round(round, node);
+        if (position == default && degrees == default && scale == 1) return node;
+        var rad = degrees * (MathF.PI / 180);
+        // Turn around X first, then Y, then Z.
+        var rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, rad.Z)
+                     * Quaternion.CreateFromAxisAngle(Vector3.UnitY, rad.Y)
+                     * Quaternion.CreateFromAxisAngle(Vector3.UnitX, rad.X);
+        return new Placed(position, rotation, scale, node);
+    }
+
+    private static Material ReadMaterial(Line line)
+    {
+        var m = new Material(Word(line, 1, "a material name"), MaterialKind.Plain, new(0.5f));
+        foreach (var (key, value) in Settings(line, 2))
+            m = key switch
+            {
+                "kind" => Enum.TryParse<MaterialKind>(value, true, out var kind) && !char.IsDigit(value[0])
+                    ? m with { Kind = kind }
+                    : throw new ModelException(line.Number,
+                        $"unknown kind '{value}', expected {string.Join(", ", Enum.GetNames<MaterialKind>()).ToLowerInvariant()}"),
+                "color" => m with { Color = ReadColor(line, value) },
+                "rough" => m with { Roughness = Math.Clamp(Number(line, value), 0.05f, 1) },
+                "scale" => m with { Scale = Positive(line, value) },
+                "glow" => m with { Glow = MathF.Max(Number(line, value), 0) },
+                _ => throw new ModelException(line.Number, $"unknown setting '{key}'"),
+            };
+        return m;
+    }
+
+    private static PointLight ReadLight(Line line)
+    {
+        float Axis(int k) => Number(line, Word(line, k, "x y z"));
+        var light = new PointLight(new(Axis(1), Axis(2), Axis(3)), Vector3.One, 1);
+        foreach (var (key, value) in Settings(line, 4))
+            light = key switch
+            {
+                "color" => light with { Color = ReadColor(line, value) },
+                "power" => light with { Power = Positive(line, value) },
+                _ => throw new ModelException(line.Number, $"unknown setting '{key}'"),
+            };
+        return light;
+    }
+
+    private static IEnumerable<(string Key, string Value)> Settings(Line line, int from)
+    {
+        foreach (string word in line.Words.Skip(from))
+        {
+            int eq = word.IndexOf('=');
+            if (eq <= 0 || eq == word.Length - 1) throw new ModelException(line.Number, $"expected key=value, got '{word}'");
+            yield return (word[..eq], word[(eq + 1)..]);
+        }
+    }
+
+    /// <summary>Reads #rrggbb and converts it from sRGB to the linear values lighting needs.</summary>
+    private static Vector3 ReadColor(Line line, string text)
+    {
+        if (text.Length != 7 || text[0] != '#' ||
+            !int.TryParse(text.AsSpan(1), NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out int rgb))
+            throw new ModelException(line.Number, $"expected a color like #ffcc00, got '{text}'");
+        static float Linear(int c) => MathF.Pow((c & 255) / 255f, 2.2f);
+        return new(Linear(rgb >> 16), Linear(rgb >> 8), Linear(rgb));
+    }
+
+    private static string Word(Line line, int index, string what) => index < line.Words.Length
+        ? line.Words[index] : throw new ModelException(line.Number, $"'{line.Words[0]}' is missing {what}");
+
+    private static float Number(Line line, string text) =>
+        float.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out float v) && float.IsFinite(v)
+            ? v : throw new ModelException(line.Number, $"expected a number, got '{text}'");
+
+    private static float Positive(Line line, string text)
+    {
+        float v = Number(line, text);
+        return v > 0 ? v : throw new ModelException(line.Number, "value must be above 0");
+    }
+}

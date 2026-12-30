@@ -1,0 +1,21 @@
+using System.Numerics;
+
+namespace Axiom.Core.Sdf;
+
+public enum MaterialKind { Plain, Metal, Wood, Stone, Glass }
+
+/// <summary>A surface described by numbers; the shader turns them into a pattern.</summary>
+public sealed record Material(
+    string Name,
+    MaterialKind Kind,
+    Vector3 Color,
+    float Roughness = 0.7f,
+    float Scale = 1,
+    float Glow = 0);
+
+/// <summary>One shape with one material. Cell is the mesh detail in meters.</summary>
+public sealed record ModelPart(string Name, Material Material, float Cell, SdfNode Shape);
+
+public sealed record PointLight(Vector3 Position, Vector3 Color, float Power);
+
+public sealed record Model(string Name, IReadOnlyList<ModelPart> Parts, PointLight? Light);

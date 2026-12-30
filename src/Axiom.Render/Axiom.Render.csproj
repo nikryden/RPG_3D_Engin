@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Axiom.Core/Axiom.Core.csproj" />
+    <PackageReference Include="ppy.SDL3-CS" />
+    <PackageReference Include="Vortice.Dxc" />
+    <EmbeddedResource Include="Shaders/*.hlsl" LogicalName="%(Filename)%(Extension)" />
+  </ItemGroup>
+</Project>

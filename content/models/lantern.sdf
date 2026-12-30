@@ -1,0 +1,40 @@
+model lantern
+# Six-sided iron lantern on a stone slab. Meters, Y is up.
+
+material iron  kind=metal color=#4a4b52 rough=0.42 scale=60
+material amber kind=glass color=#ffa63d rough=0.2  scale=30 glow=1.6
+material oak   kind=wood  color=#8a5a30 rough=0.6  scale=22
+material slab  kind=stone color=#7d7a74 rough=0.9  scale=9
+
+light 0 0.15 0 color=#ffa850 power=0.11
+
+part base slab cell=0.008
+  rough 0.006 14
+    prism 8 0.28 0.02 at 0 -0.031 0 round 0.02
+
+part glass amber cell=0.006
+  prism 6 0.072 0.19 at 0 0.125 0
+
+part frame iron cell=0.004
+  # foot
+  prism 6 0.098 0.012 at 0 0.006 0
+  prism 6 0.084 0.014 at 0 0.022 0
+  # corner posts and the bars between them
+  ring 6 rot 0 30 0
+    capsule 0.0065 0.20 at 0.0835 0.125 0
+  ring 6
+    box 0.006 0.006 0.083 at 0.073 0.125 0
+  # roof with a chimney
+  prism 6 0.094 0.012 at 0 0.226 0
+  smooth 0.012
+    cone 0.088 0.034 0.05 at 0 0.255 0
+    cylinder 0.026 0.034 at 0 0.29 0
+  cone 0.040 0.012 0.018 at 0 0.318 0
+  sphere 0.011 at 0 0.331 0
+  # carrying loop
+  intersect
+    torus 0.088 0.0035 at 0 0.262 0 rot 90 0 0
+    box 0.3 0.2 0.05 at 0 0.334 0
+
+part grip oak cell=0.004
+  capsule 0.011 0.07 at 0 0.351 0 rot 0 0 90

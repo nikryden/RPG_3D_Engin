@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Axiom.Core/Axiom.Core.csproj" />
+    <Project Path="src/Axiom.Render/Axiom.Render.csproj" />
+    <Project Path="src/Axiom.Tool/Axiom.Tool.csproj" />
+    <Project Path="src/Hearthlight/Hearthlight.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Axiom.Tests/Axiom.Tests.csproj" />
+  </Folder>
+</Solution>
