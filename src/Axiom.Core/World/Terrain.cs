@@ -33,7 +33,7 @@ public sealed class Terrain(int seed = 1)
     public WaterSpot? WaterAt(float x, float z)
     {
         int x0 = (int)MathF.Floor(x), z0 = (int)MathF.Floor(z);
-        float fx = x - x0, fz = z - z0, level = 0, total = 0;
+        float fx = x - x0, fz = z - z0, level = 0, total = 0, top = float.MinValue, foot = float.MaxValue;
         var flow = Vector2.Zero;
         for (int i = 0; i < 4; i++)
         {
@@ -43,8 +43,17 @@ public sealed class Terrain(int seed = 1)
             level += own * weight;
             flow += WaterSpot.Unpack(ownFlow) * weight;
             total += weight;
+            (top, foot) = (MathF.Max(top, own), MathF.Min(foot, own));
         }
-        return total > 0 ? new(level / total, flow / total) : null;
+        if (total <= 0) return null;
+        level /= total;
+        if (top - foot > Waterfalls.Drop)
+        {
+            // Over a ledge water does not run down a straight slope, it is thrown out in a curve.
+            float down = (top - level) / (top - foot);
+            level = top - (top - foot) * down * down;
+        }
+        return new(level, flow / total);
     }
 
     /// <summary>For shaders: 0 far from water, 128 at the waterline, 255 one meter below it.</summary>

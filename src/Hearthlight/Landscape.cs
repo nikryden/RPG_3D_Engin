@@ -111,7 +111,7 @@ internal sealed class Landscape(GpuDevice device, WorldMap map, ModelLibrary mod
             if (chunk.Scenery is null) continue;
             foreach (var item in chunk.Scenery)
                 if (Vector3.DistanceSquared(item.Transform.Translation, center) < reach * reach)
-                    scene.Add(models[item.Model], item.Transform);
+                    scene.Add(models[item.Model], item.Transform, item.Water);
         }
     }
 

@@ -126,6 +126,8 @@ public static partial class ModelParser
             "torus" => new Torus(Size(), Size()),
             "cone" => new Cone(Size(), MathF.Max(Take(1)[0], 0), Size()),
             "prism" => new Prism(Count(3), Size(), Size()),
+            "pebble" => new Pebble(new(Size(), Size(), Size())),
+            "rubble" => new Rubble(new(Size(), Size(), Size()), Count(1)),
             "union" => new Union(ReadChildren(lines, ref i, line)),
             "subtract" => new Subtract(ReadChildren(lines, ref i, line)),
             "intersect" => new Intersect(ReadChildren(lines, ref i, line)),
@@ -133,6 +135,8 @@ public static partial class ModelParser
             "ring" => new Ring(Count(2), Combine(ReadChildren(lines, ref i, line))),
             "shell" => new Shell(Size(), Combine(ReadChildren(lines, ref i, line))),
             "rough" => new Rough(Size(), Size(), Combine(ReadChildren(lines, ref i, line))),
+            "layers" => new Layered(Size(), Size(), Combine(ReadChildren(lines, ref i, line))),
+            "chips" => new Chipped(Size(), Size(), Combine(ReadChildren(lines, ref i, line))),
             var other => throw new ModelException(line.Number, $"unknown shape '{other}'"),
         };
 

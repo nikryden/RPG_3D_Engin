@@ -21,12 +21,15 @@ Text, in meters, Y is up. `#` starts a comment. Children are indented with space
 **Shapes** (centered on the origin, axis along Y)
 
 `sphere R` · `box W H D` · `cylinder R H` · `capsule R H` (full length) · `torus RING TUBE` ·
-`cone BOTTOM_R TOP_R H` · `prism SIDES R H` (R to the flat side, first side faces +X)
+`cone BOTTOM_R TOP_R H` · `prism SIDES R H` (R to the flat side, first side faces +X) ·
+`pebble W H D` (a stretched ball) · `rubble W H D SEED` (a broken block; another seed from 1 to 256 gives another block)
 
 **Operators** (work on the shapes indented below)
 
 `union` · `smooth BLEND` (melt together) · `subtract` (first minus the rest) · `intersect` ·
-`ring COUNT` (copies around Y) · `shell THICKNESS` · `rough AMOUNT FREQUENCY` (noise)
+`ring COUNT` (copies around Y) · `shell THICKNESS` · `rough AMOUNT FREQUENCY` (noise) ·
+`chips AMOUNT SIZE` (flat broken faces) · `layers AMOUNT THICKNESS` (layers as in slate, across Y). The last two cut into the shape.
+For natural rock: `layers`, in it `chips`, in it a few `rubble`. See rock.sdf and cliff.sdf
 
 **Placement** (after any shape or operator)
 

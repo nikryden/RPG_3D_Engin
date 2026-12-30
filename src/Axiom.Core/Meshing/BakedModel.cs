@@ -14,7 +14,7 @@ public sealed class BakedModel
     public string Name { get; }
     /// <summary>Plants sway in the wind and change detail at other distances.</summary>
     public bool IsPlant { get; }
-    /// <summary>False for shrubs, whose stems give way when somebody walks through them.</summary>
+    /// <summary>False for shrubs, whose stems give way when somebody walks through them, and for models without solid parts.</summary>
     public bool Blocks { get; } = true;
     /// <summary>Levels of detail, finest first.</summary>
     public IReadOnlyList<IReadOnlyList<BakedPart>> Levels { get; }
@@ -49,6 +49,7 @@ public sealed class BakedModel
         var solid = model.Parts.Where(p => p.Solid).ToList();
         var coarse = Bake(solid, 2.5f);
         Solid = Mesh.Join((coarse.Count > 0 ? coarse : Bake(solid, 1)).Select(p => p.Mesh));
+        Blocks = Solid.TriangleCount > 0;
         var fine = Bake(solid, 1);
         Mass = fine.Sum(p => p.Mesh.Volume() * p.Material.Density);
         if (Mass > 0) Density = Mass / fine.Sum(p => p.Mesh.Volume());

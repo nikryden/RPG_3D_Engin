@@ -1,0 +1,14 @@
+model cliff
+# A piece of a rock wall, 7 m wide. Its front looks along +Z, its back and foot are inside the hill.
+material granite kind=rock color=#9a9488 rough=0.85 scale=0.8
+
+part wall granite cell=0.10
+  layers 0.26 0.78 rot 6 0 5
+    chips 0.42 1.7
+      union
+        rubble 8.6 8.2 3.4 2 at 0 0.2 -1.5 round 0.05
+        rubble 4.4 7.6 4.4 21 at -1.7 0.6 -0.9 round 0.05
+        rubble 4.0 6.4 4.6 9 at 1.7 0.1 -0.6 rot 0 35 0 round 0.05
+        rubble 3.4 5.0 3.6 17 at 0.1 -0.4 0.35 rot 0 -20 0 round 0.05
+        rubble 2.6 3.0 2.6 6 at -2.7 -1.4 0.8 rot 0 60 0 round 0.05
+        rubble 2.4 2.2 2.4 13 at 2.7 -1.7 1.1 rot 0 10 0 round 0.05

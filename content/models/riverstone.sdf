@@ -1,0 +1,8 @@
+model riverstone
+# A boulder worn round by water.
+material granite kind=rock color=#a09b92 rough=0.7 scale=2.2
+
+part body granite cell=0.045
+  rough 0.10 1.3
+    chips 0.05 0.6
+      pebble 1.7 1.05 1.25 at 0 0.12 0

@@ -120,14 +120,15 @@ public static class WaterShaper
                 float pool = Mix(plunge), steep = drops[Math.Max(i - 2, 0)..Math.Min(i + 3, path.Length)].Max();
                 size *= (1 + 0.28f * pool) * (0.45f + 0.55f * Mix(depths));
                 float distance = MathF.Sqrt(square), beyond = distance - size;
-                float broken = steep > 0 ? 2.2f * Noise.Gradient(new(x / 3.7f, 17.5f, z / 3.7f)) : 0;
+                float broken = steep > 0 ? 3.4f * Noise.Gradient(new(x / 4.3f, 17.5f, z / 4.3f)) : 0;
                 float Level(float at)
                 {
                     at = Math.Clamp(at, 0, last - 0.001f);
-                    return float.Lerp(levels[(int)at], levels[(int)at + 1], at - (int)at);
+                    int k = (int)at;
+                    // At a ledge it is the one pool or the other, nothing in between.
+                    return drops[k] > 0 ? levels[at - k < 0.5f ? k : k + 1] : float.Lerp(levels[k], levels[k + 1], at - k);
                 }
-                // The average of two places, or a ledge that crosses the grid at an angle would get teeth.
-                float level = (Level(along + broken - 0.35f) + Level(along + broken + 0.35f)) / 2;
+                float level = Level(along + broken);
                 if (beyond > Reach) continue;
                 float speed = Mix(speeds) * MathF.Max(1 - Mix(away) / (width * 2.5f), 0);
                 float slower = MathF.Min(distance / MathF.Max(size, 0.1f), 1.3f);
@@ -135,9 +136,11 @@ public static class WaterShaper
                 var bed = steep > 0 || Mix(speeds) > 1.5f ? Paint.Rock : Noise.Gradient(new(x / 15f, 7.5f, z / 15f)) > 0.15f ? Paint.Sand : Paint.Earth;
                 float deep = (MathF.Min(depth, size * 0.5f) * Mix(depths) + pool) * MathF.Max(1 - Mix(away) / 6, 0);
                 // Rocks stick out of a fall and split it. The middle stays open, so things can drift over the edge.
-                float rock = steep > 0 && distance > size * 0.45f ? Noise.Gradient(new(x / 2.4f, 27.5f, z / 2.4f)) - 0.18f : 0;
+                float rock = steep > 0 && distance > size * 0.40f ? Noise.Gradient(new(x / 2.4f, 27.5f, z / 2.4f)) - 0.10f : 0;
                 if (rock > 0) deep = -MathF.Min(rock * 2.2f, 0.7f);
-                points.Add(Shape(terrain, x, z, beyond, level, deep, size, flow, bed, keep: true));
+                // Next to a high fall the rock stands upright.
+                float wall = Terrain.Smooth(2, 6, drops[Math.Max(i - 6, 0)..Math.Min(i + 3, path.Length)].Max());
+                points.Add(Shape(terrain, x, z, beyond, level, deep, size, flow, bed, keep: true, wall));
             }
         return [.. points];
     }
@@ -150,7 +153,7 @@ public static class WaterShaper
     }
 
     /// <summary>One point at a distance beyond the shore, negative inside. Keep leaves other water at its own level.</summary>
-    private static GroundPoint Shape(Terrain terrain, int x, int z, float beyond, float level, float depth, float half, Vector2 flow, Paint bed, bool keep)
+    private static GroundPoint Shape(Terrain terrain, int x, int z, float beyond, float level, float depth, float half, Vector2 flow, Paint bed, bool keep, float wall = 0)
     {
         float ground = terrain.Height(x, z), wanted = ground;
         var (water, was) = terrain.Edits.WaterAt(x, z);
@@ -160,7 +163,7 @@ public static class WaterShaper
         if (beyond < 0) wanted = MathF.Min(ground, level - 0.04f - depth * Terrain.Smooth(0, half * 0.85f, -beyond));
         else
         {
-            float highest = level + 0.05f + beyond * 0.30f + beyond * beyond * 0.06f;
+            float highest = level + 0.05f + beyond * 0.30f + beyond * beyond * (0.06f + 0.9f * wall);
             float lowest = beyond < 4 ? level + MathF.Min(0.05f + beyond * 0.2f, 0.4f) : level + 0.4f - (beyond - 4) * 0.5f;
             wanted = Math.Clamp(ground, lowest, highest);
         }

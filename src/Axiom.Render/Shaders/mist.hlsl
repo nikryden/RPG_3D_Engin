@@ -24,12 +24,12 @@ MistVaryings MistVertex(uint id : SV_VertexID, uint instance : SV_InstanceID)
     float2 way = Ways[instance / 40].xy, side = float2(-way.y, way.x);
     uint state = Scramble(instance * 7919u + 13u);
     bool drop = instance % 40 >= 14;
-    float high = min(foot.w, 7), life = drop ? 0.55 + 0.06 * high : 2.4 + 1.6 * Roll(state);
+    float high = min(foot.w, 14), life = drop ? 0.55 + 0.06 * high : 2.4 + 1.6 * Roll(state);
     float turn = Eye.w / life + Roll(state), age = frac(turn);
     state = Scramble(state + (uint)floor(turn) * 31u);
 
     float a = Roll(state) - 0.5, b = Roll(state), c = Roll(state), own = Roll(state);
-    float3 p = foot.xyz + float3(side.x, 0, side.y) * a * 1.3 - float3(way.x, 0, way.y) * (0.3 - 0.6 * c);
+    float3 p = foot.xyz + float3(side.x, 0, side.y) * a * 1.3 + float3(way.x, 0, way.y) * (0.6 * sqrt(foot.w) - 0.4 + 0.7 * c); // where the curtain lands
     float size, strength;
     if (drop)
     {
@@ -46,8 +46,8 @@ MistVaryings MistVertex(uint id : SV_VertexID, uint instance : SV_InstanceID)
         p += float3(way.x, 0, way.y) * age * (0.3 + 0.35 * high) * b;
         p.y += 0.1 + age * (0.25 + 0.30 * high) * (0.4 + 0.6 * c);
         p.xz += Wind.xy * Wind.z * age * age * 2.5;
-        size = lerp(0.25, 0.55 + 0.16 * high, sqrt(age));
-        strength = 0.36 * saturate(high / 3) * saturate(age * 6) * (1 - age) * (1 - age * 0.4);
+        size = lerp(0.25, 0.7 + 0.20 * high, sqrt(age));
+        strength = 0.62 * saturate(high / 3) * saturate(age * 6) * (1 - age) * (1 - age * 0.4);
     }
 
     float distance = length(p - Eye.xyz);

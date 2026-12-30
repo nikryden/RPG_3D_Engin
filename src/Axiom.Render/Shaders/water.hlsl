@@ -5,6 +5,7 @@ struct WaterVaryings
     float3 position : TEXCOORD0;
     float3 normal : TEXCOORD1;
     float4 data : TEXCOORD2; // flow x and z, depth, how wild it is below a fall
+    float fallen : TEXCOORD3; // meters below the ledge
 };
 
 #ifdef VERTEX
@@ -15,6 +16,7 @@ WaterVaryings WaterVertex(float3 position : TEXCOORD0, float3 normal : TEXCOORD1
     o.position.y += Swell(position.xz, data.z * 5.1).x;
     o.normal = normal;
     o.data = data;
+    o.fallen = (more.x + more.y * 256) * 255 / 2048;
     o.clip = mul(float4(o.position, 1), ViewProjection);
     return o;
 }
@@ -106,7 +108,7 @@ float4 WaterFragment(WaterVaryings input) : SV_Target0
     float upright = input.normal.y / length(input.normal), fall = 1 - smoothstep(0.62, 0.90, upright), wild = input.data.w * (1 - fall), threads = 0;
     [branch] if (fall > 0)
     {
-        threads = Threads(p, input.normal);
+        threads = Threads(p, input.normal, input.fallen);
         slope *= lerp(1, 0.8 + 0.5 * threads, fall);
     }
     [branch] if (wild > 0)
@@ -137,7 +139,7 @@ float4 WaterFragment(WaterVaryings input) : SV_Target0
     float far = DistanceAt(uvBent);
     if (far < distance) { uvBent = uv; far = straight; }
     float3 bed = CameraPosition.xyz - v * far;
-    float here = input.data.z * 5.1, depth = DepthBehind(p, input.normal, bed, here), path = clamp(far - distance, 0, depth * 1.9 + 0.02); // leaves in front of the water give a negative distance
+    float here = input.data.z * 5.1, depth = DepthBehind(p, input.normal, bed, here), path = clamp(far - distance, 0, depth * 1.9 + 0.02) * (1 - 0.9 * fall); // leaves in front of the water give a negative distance
     float shallow = DepthBehind(p, input.normal, p - v * through, here);
     float3 below = LightAt(uvBent);
 
@@ -148,8 +150,8 @@ float4 WaterFragment(WaterVaryings input) : SV_Target0
         below *= 1 + (Caustics(bed.xz + LightDirection.xz * depth * 0.6) - 0.28) * 1.5 * bright * smoothstep(0.03, 0.45, depth) * exp(-depth * 0.55) * exp(-distance / 30);
 
     // Red light goes first. What floats in the water sends some light back.
-    float3 color = below * exp(-path * float3(0.70, 0.34, 0.46));
-    float3 murk = float3(0.030, 0.040, 0.020) * (skylight * 1.1 + sunlight * (0.10 + 0.22 * saturate(LightDirection.y)));
+    float3 color = below * exp(-path * float3(0.60, 0.14, 0.19));
+    float3 murk = float3(0.011, 0.042, 0.036) * (skylight * 1.1 + sunlight * (0.10 + 0.22 * saturate(LightDirection.y)));
     color += murk * (1 - exp(-path * 0.55));
 
     // The mirror. Seen from above water is clear, seen flat it reflects everything.
@@ -157,7 +159,7 @@ float4 WaterFragment(WaterVaryings input) : SV_Target0
     mirrored.y = abs(mirrored.y) + 0.01;
     mirrored = normalize(mirrored);
     float facing = saturate(dot(n, v));
-    float shine = 0.02 + 0.98 * pow(1 - facing, 5) / (1 + 14 * hidden);
+    float shine = (0.02 + 0.98 * pow(1 - facing, 5) / (1 + 14 * hidden)) * (1 - 0.8 * fall);
     // Two rays, spread a little as real ripples would, and different in each pixel of a block. Without this, reflected
     // leaves and reeds turn into grains.
     float2 pixel = floor(input.clip.xy) % 2;
@@ -169,7 +171,7 @@ float4 WaterFragment(WaterVaryings input) : SV_Target0
     m.normal = n;
     m.roughness = clamp(sqrt(sqrt(0.0003 + hidden * 0.5)), 0.13, 0.5);
     m.open = 1;
-    color += Shade(m, v, LightDirection.xyz, sunlight) * 0.5;
+    color += Shade(m, v, LightDirection.xyz, sunlight) * 0.5 * (1 - fall);
     float3 toLamp = LampPosition.xyz - p;
     float lamp2 = dot(toLamp, toLamp);
     float3 lamplight = 0;
@@ -177,17 +179,17 @@ float4 WaterFragment(WaterVaryings input) : SV_Target0
     {
         float fade = saturate(1 - lamp2 / 144);
         lamplight = LampColor.rgb * LampLight(p, float3(0, 1, 0)) * fade * fade / (lamp2 + 0.12);
-        color += Shade(m, v, toLamp * rsqrt(lamp2), lamplight) * 0.5;
+        color += Shade(m, v, toLamp * rsqrt(lamp2), lamplight) * 0.5 * (1 - fall);
     }
 
     // Foam: in rapids, along the shore and around things, and on the crests of a storm.
     float froth = Froth(p.xz, flow), lap = 0.05 + 0.035 * sin(Breeze.w * 1.3 + Noise2(p.xz * 0.6) * 9);
-    foam = max(foam, smoothstep(lap * (1 + 2 * wind + speed), 0, shallow) * smoothstep(0.42, 0.62, froth) * (0.35 + 0.4 * min(wind + speed, 1)));
-    foam = max(foam, fall * lerp(0.12, 1, smoothstep(0.32, 0.62, threads)) * smoothstep(0.0, 0.2, here * upright));
+    foam = max(foam, smoothstep(lap * (1 + 2 * wind + 4 * speed), 0, shallow) * smoothstep(0.42, 0.62, froth) * (0.35 + 0.4 * min(wind + speed, 1)));
+    foam = max(foam, fall * lerp(0.12, 1, smoothstep(0.36, 0.58, threads)) * smoothstep(0.0, 0.12, here * upright) * smoothstep(0, 0.35, input.fallen + 0.1));
     foam = max(foam, smoothstep(0.30, 0.62, froth - (1 - wild) * 0.4) * smoothstep(0, 0.35, wild));
     float crest = Swell(p.xz, input.data.z * 5.1).x / max(0.012 + 0.10 * wind * wind, 0.001);
     foam = max(foam, smoothstep(0.9, 1.4, wind) * smoothstep(0.35, 0.75, crest + (froth - 0.5) * 1.6) * smoothstep(0.45, 0.65, Fbm2(p.xz * 1.7 - Breeze.xy * Breeze.w * 0.9)) * 0.8);
-    color = lerp(color, float3(0.72, 0.76, 0.77) * (lerp(skylight, dot(skylight, 1.0 / 3), 0.6 * fall) + (sunlight * saturate(LightDirection.y + 0.15) + lamplight) / PI) * lerp(1, 0.12 + 1.05 * threads, fall), saturate(foam) * lerp(0.85, 0.93, fall));
+    color = lerp(color, float3(0.72, 0.76, 0.77) * (lerp(skylight, dot(skylight, 1.0 / 3), 0.6 * fall) + (sunlight * saturate(LightDirection.y + 0.15) + lamplight) / PI) * lerp(1, 0.28 + 1.25 * threads, fall), saturate(foam) * lerp(0.85, 0.93, fall));
 
     // A thin film at the very edge, so the shore has no hard line.
     color = lerp(LightAt(uv), color, smoothstep(0, 0.035 + 0.12 * fall, shallow * upright));

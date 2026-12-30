@@ -79,7 +79,7 @@ public sealed class Walker : IDisposable
         Depth = MathF.Max((water?.Level ?? float.MinValue) - Position.Y, 0);
         Swimming = Depth > (Swimming ? SwimDepth - 0.17f : SwimDepth);
         // Wading is slow, and swimming is slower.
-        var current = water is { } w ? new Vector3(w.Flow.X, 0, w.Flow.Y) * Terrain.Smooth(0.15f, 0.9f, Depth) : Vector3.Zero;
+        var current = water is { } w ? new Vector3(w.Flow.X, 0, w.Flow.Y) * Terrain.Smooth(0.1f, 0.7f, Depth) : Vector3.Zero;
         wish *= Swimming ? 0.5f : 1 - 0.5f * Terrain.Smooth(0.2f, 1.2f, Depth);
 
         (before, facingBefore, strideBefore) = (Position, Facing, Stride);

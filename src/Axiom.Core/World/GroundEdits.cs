@@ -82,6 +82,13 @@ public sealed class GroundEdits
     }
 
     /// <summary>Whether a chunk has any water, its shared border included.</summary>
+    public bool HasTile(int chunkX, int chunkZ)
+    {
+        for (int i = 0; i < 9; i++)
+            if (tiles.ContainsKey((chunkX + i % 3 - 1, chunkZ + i / 3 - 1))) return true;
+        return false;
+    }
+
     public bool HasWater(int chunkX, int chunkZ)
     {
         if (!any) return false;

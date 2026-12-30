@@ -294,4 +294,48 @@ public class WaterTests
         Assert.True(Waterfalls.Roar(falls, foot) > 0.5f);
         Assert.True(Waterfalls.Roar(falls, foot + new Vector3(150, 0, 0)) < 0.1f);
     }
+
+    [Fact]
+    public void A_curtain_of_water_lands_in_the_pool_below()
+    {
+        var map = WithFalls();
+        var fall = FallsOf(map).MaxBy(f => f.Height);
+        var (x, z) = WorldMap.ChunkOf(fall.Foot.X, fall.Foot.Z);
+        var falling = Waters.Build(map.Terrain, x, z)!.Vertices.Where(v => (v.Data >> 32) > 0).ToList(); // it has fallen some way
+        Assert.NotEmpty(falling);
+        Assert.Contains(falling, v => MathF.Abs(v.Position.Y - fall.Foot.Y) < 0.6f && Vector2.Distance(new(v.Position.X, v.Position.Z), new(fall.Foot.X, fall.Foot.Z)) < 4);
+        Assert.All(falling, v => Assert.InRange(v.Normal.Length(), 0.99f, 1.01f));
+    }
+
+    [Fact]
+    public void Stones_lie_along_a_stream_and_leave_the_current_free()
+    {
+        var map = WithFalls();
+        var stones = new List<SceneryItem>();
+        for (int z = -4; z <= 3; z++)
+            for (int x = -4; x <= 3; x++)
+            {
+                var here = Rocks.ForChunk(map.Terrain, x, z).ToList();
+                Assert.Equal(here, Rocks.ForChunk(map.Terrain, x, z));
+                Assert.All(here, s => Assert.Equal((x, z), Scenery.ChunkOf(s.Cell)));
+                stones.AddRange(here);
+            }
+        Assert.Contains(stones, s => s.Kind == SceneryKind.Cobbles);
+        Assert.All(stones.Where(s => s.Kind is SceneryKind.Cliff or SceneryKind.Boulder or SceneryKind.Riverstone),
+            s => Assert.False(map.Terrain.WaterAt(s.Position.X, s.Position.Z) is { } w && w.Flow.Length() > 1 && w.Level > map.Terrain.Height(s.Position.X, s.Position.Z) + 0.4f));
+    }
+
+    [Fact]
+    public void Steep_land_becomes_a_rock_wall()
+    {
+        var map = new WorldMap();
+        Assert.Empty(Rocks.ForChunk(map.Terrain, 3, 3));
+        var points = new List<GroundPoint>();
+        for (int z = 200; z < 250; z++)
+            for (int x = 200; x < 250; x++) points.Add(new(x, z, x < 225 ? 0 : 9, 0, 0, Paint.Rock, 0));
+        new WorldEditor(map).Reshape([.. points]);
+        var walls = Rocks.ForChunk(map.Terrain, 3, 3).Where(s => s.Kind == SceneryKind.Cliff).ToList();
+        Assert.True(walls.Count > 4, $"{walls.Count} walls");
+        Assert.Contains(walls, w => MathF.Abs(w.Position.X - 225) < 4);
+    }
 }

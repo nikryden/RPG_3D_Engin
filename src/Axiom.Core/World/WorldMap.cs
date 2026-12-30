@@ -32,6 +32,7 @@ public sealed class WorldMap
     public List<SceneryItem> SceneryIn(int chunkX, int chunkZ)
     {
         var items = Scenery.ForChunk(Terrain, chunkX, chunkZ);
+        items.AddRange(Rocks.ForChunk(Terrain, chunkX, chunkZ));
         items.RemoveAll(i => Cleared.Contains(i.Cell)
             || i.Kind < SceneryKind.Rock && Terrain.WaterAt(i.Position.X, i.Position.Z) is { } water && water.Level > i.Position.Y - 0.25f);
         return items;

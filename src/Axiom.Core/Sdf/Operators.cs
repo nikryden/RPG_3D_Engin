@@ -102,6 +102,44 @@ public sealed class Rough(float amount, float frequency, SdfNode part) : SdfNode
         part.Distance(p) + amount * Noise.Gradient(p * frequency);
 }
 
+/// <summary>
+/// Cuts a surface into layers, as in slate or sandstone: some stick out, soft ones are worn away.
+/// Amount and thickness are in meters.
+/// </summary>
+public sealed class Layered(float amount, float thickness, SdfNode part) : SdfNode
+{
+    private const float Edge = 0.22f; // share of a layer that slopes to the next one
+    public override Bounds Bounds => part.Bounds;
+    public override float Slope => part.Slope + amount / thickness * 1.5f / Edge * 1.4f;
+    public override float Distance(Vector3 p)
+    {
+        // The layers bend a little, and they come and go along the surface.
+        float at = p.Y / thickness + 0.8f * Noise.Gradient(p * (0.25f / thickness)), layer = MathF.Floor(at), t = MathF.Min((at - layer) / Edge, 1);
+        float Depth(float l) => 0.5f + 0.5f * MathF.Sin(l * 12.9898f + 4.1f * MathF.Sin(l * 7.23f));
+        return part.Distance(p) + amount * float.Lerp(Depth(layer - 1), Depth(layer), t * t * (3 - 2 * t));
+    }
+}
+
+/// <summary>Breaks a surface into flat faces with sharp edges between them. Amount and size are in meters.</summary>
+public sealed class Chipped(float amount, float size, SdfNode part) : SdfNode
+{
+    private static readonly Vector3[] Ways =
+        [Vector3.Normalize(new(0.9f, 0.35f, 0.3f)), Vector3.Normalize(new(-0.35f, 0.5f, 0.85f)), Vector3.Normalize(new(0.55f, -0.8f, 0.5f)), Vector3.Normalize(new(-0.7f, -0.25f, 0.65f))];
+    public override Bounds Bounds => part.Bounds;
+    public override float Slope => part.Slope + amount * 6 / size;
+    public override float Distance(Vector3 p)
+    {
+        // Folded planes: straight between the folds. A little noise makes sure that no two faces are the same.
+        float bend = Noise.Gradient(p * (0.45f / size)) * 0.9f, deep = 0;
+        for (int i = 0; i < Ways.Length; i++)
+        {
+            float t = Vector3.Dot(p, Ways[i]) / (size * (1.6f + 0.55f * i)) + bend + i * 0.37f;
+            deep = MathF.Max(deep, MathF.Abs(t - MathF.Floor(t) - 0.5f) * 2);
+        }
+        return part.Distance(p) + amount * deep;
+    }
+}
+
 /// <summary>Moves, turns and evenly scales a part.</summary>
 public sealed class Placed(Vector3 position, Quaternion rotation, float scale, SdfNode part) : SdfNode
 {

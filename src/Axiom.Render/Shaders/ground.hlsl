@@ -21,41 +21,6 @@ float2 Pebbles(float2 p, float amount)
     return best;
 }
 
-/// Distance to the nearest edge between the blocks that stone breaks into, and a random number for the block.
-float2 Fracture(float3 p)
-{
-    float3 cell = floor(p), f = p - cell;
-    float first = 9, second = 9, own = 0;
-    for (int z = -1; z <= 1; z++)
-        for (int y = -1; y <= 1; y++)
-            for (int x = -1; x <= 1; x++)
-            {
-                float3 c = float3(x, y, z), id = cell + c;
-                float3 d = c + float3(Hash(id), Hash(id + 17.1), Hash(id + 31.7)) - f;
-                float far = dot(d, d);
-                if (far < first) { second = first; first = far; own = Hash(id + 5.3); }
-                else second = min(second, far);
-            }
-    return float2(sqrt(second) - sqrt(first), own);
-}
-
-/// Detail is 1 close by and 0 where single grains are smaller than a pixel.
-Layer Rocky(float3 p, float3 base, float detail)
-{
-    float3 bent = p + (float3(ValueNoise(p * 2.1), ValueNoise(p * 2.1 + 40), ValueNoise(p * 2.1 + 80)) - 0.5) * 0.55;
-    float large = Fbm(p * 0.6), grain = lerp(0.5, Fbm(p * 9), detail), pores = lerp(0.5, ValueNoise(p * 46), detail);
-    float2 block = Fracture(bent * float3(0.62, 1.4, 0.95)); // wider than high, like layered stone
-    float open = lerp(1, smoothstep(0, 0.10, block.x + (grain - 0.5) * 0.10), smoothstep(0.38, 0.62, ValueNoise(p * 0.9 + 60)));
-    Layer l;
-    l.color = base * lerp(0.62, 1.25, large) * lerp(0.70, 1.25, grain) * lerp(0.86, 1.12, block.y) * lerp(0.80, 1.10, pores) * lerp(0.45, 1, open);
-    l.color *= lerp(float3(1.07, 1, 0.90), float3(0.93, 0.98, 1.05), ValueNoise(p * 0.8 + 20));
-    float lichen = smoothstep(0.60, 0.70, ValueNoise(p * 3.1 + 50) * 0.7 + grain * 0.3);
-    l.color = lerp(l.color, lerp(float3(0.27, 0.28, 0.19), float3(0.32, 0.23, 0.08), step(0.66, ValueNoise(p * 0.9 + 70))), lichen * 0.4 * detail);
-    l.height = 0.05 * large + 0.022 * grain + 0.004 * pores - 0.022 * (1 - open) + 0.012 * block.y * open;
-    l.roughness = 0.88;
-    return l;
-}
-
 Layer Earthy(float2 xz, float detail)
 {
     float rough = Fbm2(xz * 2.1), fine = lerp(0.5, Fbm2(xz * 17), detail);

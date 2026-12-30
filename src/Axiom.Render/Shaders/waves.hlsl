@@ -95,19 +95,20 @@ float2 FlowRipples(float2 xz, float2 flow, float speed, inout float hidden, out 
     return slope;
 }
 
-/// Falling water: long white threads, as thin or full as the place. Drawn on the two upright planes, so no direction
-/// is stretched. Everything falls at the same speed, so the pattern never tears.
-float Threads(float3 p, float3 normal)
+/// Falling water: long white threads, as thin or full as the place. What we see at a place left the ledge some time
+/// ago, longer the further it fell. So the threads stretch as they speed up, and never tear.
+float Threads(float3 p, float3 normal, float fallen)
 {
     float2 facing = normal.xz * normal.xz / max(dot(normal.xz, normal.xz), 1e-4);
-    float sum = 0;
+    float left = Breeze.w - sqrt(fallen / 4.9 + 0.01), sum = 0;
     for (int i = 0; i < 2; i++)
     {
         float weight = i == 0 ? facing.x : facing.y;
         if (weight < 0.02) continue;
-        float across = (i == 0 ? p.z : p.x) + 0.08 * sin(p.y * 1.7 + i * 2), down = p.y + Breeze.w * 4.6;
-        sum += weight * (Noise2(float2(across * 1.7, down * 0.22) + i * 9) * 0.40 + Noise2(float2(across * 5.3, down * 0.45) + 5) * 0.32
-            + Noise2(float2(across * 14, down * 1.1) + 11) * 0.28);
+        // Threads wander sideways a little, and split up on the way down.
+        float across = (i == 0 ? p.z : p.x) + 0.10 * (Noise2(float2(left * 1.3, i * 5 + 0.5)) - 0.5) * min(fallen, 3);
+        sum += weight * (Noise2(float2(across * 1.5, left * 0.8) + i * 9) * 0.36 + Noise2(float2(across * 4.7, left * 2.6) + 5) * 0.28
+            + Noise2(float2(across * 13, left * 5.5) + 11) * 0.22 + Noise2(float2(across * 31, left * 11) + 23) * 0.14);
     }
     return sum;
 }

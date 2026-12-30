@@ -15,7 +15,7 @@ internal sealed unsafe class Pipelines : IDisposable
     public const SDL_GPUTextureFormat NearnessFormat = SDL_GPUTextureFormat.SDL_GPU_TEXTUREFORMAT_R16_FLOAT;
     public const SDL_GPUSampleCount Samples = SDL_GPUSampleCount.SDL_GPU_SAMPLECOUNT_4;
 
-    private static readonly string[] SurfaceFiles = ["noise.hlsl", "common.hlsl", "light.hlsl", "ground.hlsl", "surface.hlsl"];
+    private static readonly string[] SurfaceFiles = ["noise.hlsl", "common.hlsl", "light.hlsl", "rock.hlsl", "ground.hlsl", "surface.hlsl"];
 
     private readonly GpuDevice device;
     /// <summary>For each: solid surfaces, then plants, which sway and are seen from both sides.</summary>

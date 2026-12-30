@@ -87,3 +87,47 @@ internal static class Shape2D
         return MathF.Min(MathF.Max(q.X, q.Y), 0) + Vector2.Max(q, Vector2.Zero).Length();
     }
 }
+
+/// <summary>A ball stretched to a size, like a stone from a river.</summary>
+public sealed class Pebble(Vector3 size) : SdfNode
+{
+    private readonly Vector3 half = size / 2;
+    private readonly float smallest = MathF.Min(size.X, MathF.Min(size.Y, size.Z)) / 2;
+    public override Bounds Bounds => Bounds.Around(half);
+    public override float Distance(Vector3 p) => ((p / half).Length() - 1) * smallest;
+}
+
+/// <summary>A block of stone with flat faces in all directions, broken off at random. Another seed gives another block.</summary>
+public sealed class Rubble : SdfNode
+{
+    private readonly (Vector3 Way, float Far)[] faces;
+    private readonly Vector3 half;
+    private readonly float smallest;
+
+    public Rubble(Vector3 size, int seed)
+    {
+        half = size / 2;
+        smallest = MathF.Min(half.X, MathF.Min(half.Y, half.Z));
+        float Dice(int k) => 0.5f + 0.5f * MathF.Sin(seed * 127.1f + k * 311.7f + 3 * MathF.Sin(seed * 5.3f + k * 9.7f));
+        const int count = 15;
+        faces = new (Vector3, float)[count];
+        for (int i = 0; i < count; i++)
+        {
+            // Spread evenly over a ball, then shaken.
+            float y = 1 - 2 * (i + 0.5f) / count, around = i * 2.39996f + Dice(i) * 1.1f, r = MathF.Sqrt(1 - y * y);
+            var way = Vector3.Normalize(new(r * MathF.Cos(around), y + (Dice(i + 40) - 0.5f) * 0.5f, r * MathF.Sin(around)));
+            faces[i] = (way, 0.70f + 0.28f * Dice(i + 80));
+        }
+    }
+
+    public override Bounds Bounds => Bounds.Around(half);
+    public override float Distance(Vector3 p)
+    {
+        // Faces are cut from a unit ball that is stretched to the wanted size.
+        var q = p / half;
+        float d = float.MinValue;
+        foreach (var (way, far) in faces) d = MathF.Max(d, Vector3.Dot(q, way) - far);
+        var box = Vector3.Abs(p) - half;
+        return MathF.Max(d * smallest, MathF.Max(box.X, MathF.Max(box.Y, box.Z)));
+    }
+}

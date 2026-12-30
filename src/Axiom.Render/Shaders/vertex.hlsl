@@ -9,7 +9,7 @@ cbuffer View : register(b0, space1)
     uint FirstInstance;
 };
 
-struct Placement { row_major float4x4 world; };
+struct Placement { row_major float4x4 world; }; // world[0].w: the level of water nearby, or 0
 StructuredBuffer<Placement> Placements : register(t0, space0);
 
 struct Varyings
@@ -49,7 +49,7 @@ Varyings SurfaceVertex(float3 position : TEXCOORD0, float3 normal : TEXCOORD1, f
     o.normal = mul(normal, (float3x3)world);
     o.local = position;
     o.data = data;
-    o.more = more;
+    o.more = world[0].w == 0 ? more : float4(1, o.position.y - world[0].w, 0, 0); // stones: near water, height above it
     o.clip = mul(float4(o.position, 1), ViewProjection);
     return o;
 }
@@ -65,7 +65,7 @@ Varyings PlantVertex(float3 position : TEXCOORD0, float3 normal : TEXCOORD1, flo
 
 float4 ShadowVertex(float3 position : TEXCOORD0, float3 normal : TEXCOORD1, uint instance : SV_InstanceID) : SV_Position
 {
-    return mul(mul(float4(position, 1), Placements[FirstInstance + instance].world), ViewProjection);
+    return mul(float4(mul(float4(position, 1), Placements[FirstInstance + instance].world).xyz, 1), ViewProjection);
 }
 
 float4 PlantShadowVertex(float3 position : TEXCOORD0, float3 normal : TEXCOORD1, float4 data : TEXCOORD2, float4 more : TEXCOORD3, uint instance : SV_InstanceID) : SV_Position

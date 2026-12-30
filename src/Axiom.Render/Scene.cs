@@ -30,7 +30,13 @@ public sealed class Scene
     /// <summary>Seconds, for things that move by themselves such as clouds.</summary>
     public float Time { get; set; }
 
-    public void Add(GpuModel model, Matrix4x4 world) => Items.Add((model, world));
+    /// <summary>Adds a model. What lies below the level of the water around it is wet.</summary>
+    public void Add(GpuModel model, Matrix4x4 world, float? water = null)
+    {
+        // A placement never uses its fourth column, so the level travels there. 0 means no water.
+        world.M14 = water ?? 0;
+        Items.Add((model, world));
+    }
     public void Clear()
     {
         Items.Clear();

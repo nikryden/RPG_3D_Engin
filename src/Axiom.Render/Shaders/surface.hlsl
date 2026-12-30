@@ -27,7 +27,7 @@ float3 Bump(float3 n, float3 p, float height, float steepest)
 }
 
 /// Mixes the layers of the ground. Strengths come from steepness and hand-made paint.
-void MixGround(inout Material m, inout float height, out float water, float3 p, float3 n, float distance, float4 paint, float mud)
+void MixGround(inout Material m, inout float height, inout float3 tilt, out float water, float3 p, float3 n, float distance, float pixel, float4 paint, float mud)
 {
     float2 xz = p.xz;
     float3 natural = NaturalGround(1 - n.y, xz);
@@ -40,6 +40,11 @@ void MixGround(inout Material m, inout float height, out float water, float3 p, 
     }
     else mud = 0;
 
+    // Nothing loose stays on a wall.
+    float hold = smoothstep(0.52, 0.70, n.y + (Noise2(xz * 1.3) - 0.5) * 0.12);
+    grass *= hold; earth *= hold; sand *= hold; mud *= hold;
+    rock = 1 - grass - earth - sand - mud;
+
     // Below the blades it is dark. Where they end, the ground takes over their color.
     float blades = 1 - smoothstep(16, 52, distance);
     float detail = exp(-distance / 22), thatch = Fbm2(xz * 13);
@@ -51,14 +56,21 @@ void MixGround(inout Material m, inout float height, out float water, float3 p, 
     layers[0].roughness = 0.95;
     layers[1] = layers[2] = layers[3] = layers[4] = layers[0];
     [branch] if (earth > 0.01) layers[1] = Earthy(xz, detail);
+    float3 rockTilt = 0;
     [branch] if (rock > 0.01)
     {
         // Loose stones and dirt gather on flat rock.
-        layers[2] = Rocky(p, float3(0.20, 0.19, 0.172), detail);
+        Stone stone = NaturalStone(p, n, float3(0.215, 0.205, 0.185), 1, pixel);
+        float damp = Weather.x * 0.5, moss = Moss(p, Tilt(n, stone.tilt * 0.6), damp, stone.hollow);
+        layers[2].color = lerp(stone.color, MossColor(p, detail), moss);
+        layers[2].height = stone.height * 0.5;
+        layers[2].roughness = lerp(0.82, 0.95, moss);
+        rockTilt = stone.tilt * lerp(1, 0.45, moss);
         Layer loose = Earthy(xz + 50, detail);
         float gather = smoothstep(0.80, 0.97, n.y) * smoothstep(0.42, 0.62, Fbm2(xz * 0.8 + 20));
         layers[2].color = lerp(layers[2].color, loose.color * 1.2, gather);
         layers[2].height = lerp(layers[2].height, loose.height, gather);
+        rockTilt *= 1 - gather;
     }
     [branch] if (sand > 0.01) layers[3] = Sandy(xz, detail);
     [branch] if (mud > 0.01) layers[4] = Muddy(xz);
@@ -71,10 +83,11 @@ void MixGround(inout Material m, inout float height, out float water, float3 p, 
     for (int k = 0; k < 5; k++)
     {
         float w = weights[k] > 0.01 ? max(weights[k] + layers[k].height * 5 - top + 0.22, 0) : 0;
-        m.color += layers[k].color * w; height += layers[k].height * w; m.roughness += layers[k].roughness * w;
+        m.color += layers[k].color * w; height += k == 2 ? 0 : layers[k].height * w; m.roughness += layers[k].roughness * w;
+        if (k == 2) tilt = rockTilt * w;
         sum += w;
     }
-    m.color /= sum; height /= sum; m.roughness /= sum;
+    m.color /= sum; height /= sum; tilt /= sum; m.roughness /= sum;
     m.open = lerp(1, 0.78, grass * blades);
     water = Puddle(xz, n.y, Weather.x * (1 - 0.65 * grass) * (1 - 0.8 * sand), mud);
 }
@@ -90,6 +103,8 @@ Material Evaluate(float3 p, float3 local, float3 n, float3 v, float distance, fl
     m.normal = n;
     m.through = 0;
     m.open = 1;
+    float3 tilt = 0; // the slope of rock, exact instead of from neighboring pixels
+    float pixel = distance * 0.0012 / max(dot(n, v), 0.25);
     float height = 0, water = 0, thirst = 0.45; // thirst: how much darker it gets when wet
     float3 q = local * Look.z;
     int kind = (int)Look.x;
@@ -125,7 +140,7 @@ Material Evaluate(float3 p, float3 local, float3 n, float3 v, float distance, fl
     }
     else if (kind == 5)
     {
-        MixGround(m, height, water, p, n, distance, data, more.x);
+        MixGround(m, height, tilt, water, p, n, distance, pixel, data, more.x);
         thirst = 0.5;
     }
     else if (kind == 6) // leaves: clumps of lighter and darker green that let light through
@@ -170,17 +185,15 @@ Material Evaluate(float3 p, float3 local, float3 n, float3 v, float distance, fl
         m.through = m.color * float3(1.35, 1.25, 0.55) * (0.35 + 0.65 * m.open);
         thirst = 0.25;
     }
-    else if (kind == 10) // natural stone with cracks, lichen, and moss on top
+    else if (kind == 10) // natural rock, with moss on top. Look.z is small for cliffs and large for small stones
     {
-        Layer l = Rocky(p + 31, m.color, exp(-distance / 22));
-        m.color = l.color;
-        m.roughness = l.roughness;
-        height = l.height;
-        float moss = smoothstep(0.50, 0.66, Fbm(p * 1.9 + 12) * 0.75 + n.y * 0.30 - 0.03);
-        float tufts = lerp(0.5, Fbm(p * 26), exp(-distance / 12));
-        m.color = lerp(m.color, lerp(float3(0.045, 0.070, 0.012), float3(0.13, 0.16, 0.035), tufts), moss);
-        height += moss * tufts * 0.03;
-        m.open = lerp(0.65, 1, saturate(n.y * 0.5 + 0.75));
+        Stone stone = NaturalStone(p, n, m.color, 1 / Look.z, pixel);
+        float moss = Moss(p + 31, Tilt(n, stone.tilt * 0.5), Weather.x * 0.4, stone.hollow) * (1 - smoothstep(2, 4, Look.z));
+        m.color = lerp(stone.color, MossColor(p, exp(-distance / 12)), moss);
+        m.roughness = lerp(m.roughness, 0.95, moss);
+        tilt = stone.tilt * lerp(1, 0.4, moss);
+        m.open = lerp(0.55, 1, saturate(n.y * 0.5 + 0.75)) * (1 - 0.45 * stone.hollow);
+        thirst = 0.55;
     }
     else if (kind == 11) // grass blades: color and height come from the vertex shader
     {
@@ -200,6 +213,11 @@ Material Evaluate(float3 p, float3 local, float3 n, float3 v, float distance, fl
         above = 1 - more.y * 2.008;
         wet = max(wet, smoothstep(0.17, 0.04, above + (Noise2(p.xz * 1.7) - 0.5) * 0.14));
         water *= smoothstep(0, 0.2, above);
+    }
+    else if (kind == 10 && more.x > 0)
+    {
+        above = more.y;
+        wet = max(wet, smoothstep(0.20, 0.05, above + (Noise2(p.xz * 2.7) - 0.5) * 0.16));
     }
     if (wet > 0)
     {
@@ -225,7 +243,7 @@ Material Evaluate(float3 p, float3 local, float3 n, float3 v, float distance, fl
         height = lerp(height, uneven * 0.03, lying);
     }
     if (above < 0) m.roughness = 1; // under water nothing glistens
-    m.normal = Bump(n, p, height * detail, lerp(lerp(0.9, 0.4, Weather.x), 0.12, water));
+    m.normal = Bump(Tilt(n, tilt * (1 - water)), p, height * detail, lerp(lerp(0.9, 0.4, Weather.x), 0.12, water));
     return m;
 }
 

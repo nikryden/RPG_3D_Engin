@@ -100,6 +100,7 @@ Each one ends in something you can run. We do not start the next until the curre
 | **M2 Shape** (done) | Build a small place yourself, save it, reload it | In-game editor, sculpt, paint, gizmos, undo, model hot reload |
 | **M2b Nature** (done) | Walk through a real-looking forest in any weather | Grown trees, grass blades, layered ground, wind, rain, snow |
 | **M2c Water** (done) | Swim in a lake and watch a crate drift down a river | Lakes, rivers, waterfalls, reflections, refraction, currents, floating, water sounds |
+| **M2d Rock** (done) | Stand below a cliff with a high waterfall | Layered and broken rock, moss, cliffs, scree, river stones, free-falling water |
 | **M3 Live** | Spend a full day in a hamlet of about 5 people | Scripts, schedules, doors, containers, inventory, dialogue, bread chain, save game |
 | **M4 Create** | Ask an AI for "a crooked windmill" and place it | MCP server, model and script workshop, material library, glTF import |
 | **M5 Sound** | Hear the place: voices, wind, layered music | Mixer, 3D sound, music system, voice lines, TTS plug-in |

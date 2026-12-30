@@ -46,7 +46,8 @@ public static class Waters
 {
     /// <summary>
     /// The surface of the water in one chunk, or null when it is dry. Data holds the flow (offset 128, 32 per m/s)
-    /// the depth (0 to 255 is 0 to 5.1 m), and how wild the water is below a fall.
+    /// the depth (0 to 255 is 0 to 5.1 m), how wild the water is below a fall,
+    /// and how far it has fallen (two bytes, 1/2048 m).
     /// </summary>
     public static Mesh? Build(Terrain terrain, int chunkX, int chunkZ)
     {
@@ -56,6 +57,7 @@ public static class Waters
         var vertices = new Vertex[side * side];
         const int far = 8;
         var falls = Waterfalls.Between(terrain, x0 - far, z0 - far, x0 + n + far, z0 + n + far);
+        var falling = new FallingWater(terrain);
         var above = new bool[side * side]; // the water is, or almost is, above the ground here
         for (int j = 0; j <= n; j++)
             for (int i = 0; i <= n; i++)
@@ -63,6 +65,9 @@ public static class Waters
                 int x = x0 + i, z = z0 + j;
                 var (level, flow) = terrain.Edits.WaterAt(x, z);
                 if (level == 0) continue;
+                // Close to a fall the levels in between belong to one of the two pools.
+                var spot = falling.At(x, z);
+                level = spot.Level;
                 float depth = level - terrain.Height(x, z);
                 float At(int dx, int dz) => terrain.Edits.WaterAt(x + dx, z + dz).Level is not 0 and var l ? l : level;
                 ulong data = (ulong)(byte)((sbyte)(flow & 255) + 128) | (ulong)(byte)((sbyte)(flow >> 8) + 128) << 8 | (ulong)Math.Clamp(depth * 50, 0, 255) << 16;
@@ -71,7 +76,7 @@ public static class Waters
                     if (level < fall.Foot.Y + 0.5f)
                         wild = MathF.Max(wild, MathF.Min(fall.Height / 2.5f, 1) * (1 - Vector3.Distance(fall.Foot, new(x, level, z)) / MathF.Min(2.5f + fall.Height, far)));
                 data |= (ulong)(wild * 255) << 24;
-                vertices[j * side + i] = new(new(x, level, z), Vector3.Normalize(new(At(-1, 0) - At(1, 0), 2, At(0, -1) - At(0, 1))), data);
+                vertices[j * side + i] = new(new(x, level, z), spot.Falls ? Vector3.UnitY : Vector3.Normalize(new(At(-1, 0) - At(1, 0), 2, At(0, -1) - At(0, 1))), data);
                 above[j * side + i] = depth > -0.3f;
             }
 
@@ -91,7 +96,7 @@ public static class Waters
                 int a = j * side + i, b = a + 1, c = a + side, d = c + 1;
                 if (!(above[a] || above[b] || above[c] || above[d])) continue;
                 if (vertices[a].Normal == default || vertices[b].Normal == default || vertices[c].Normal == default || vertices[d].Normal == default) continue;
-                indices.AddRange([Use(a), Use(c), Use(d), Use(a), Use(d), Use(b)]);
+                if (!falling.Add(x0 + i, z0 + j, vertices[a].Data, points, indices)) indices.AddRange([Use(a), Use(c), Use(d), Use(a), Use(d), Use(b)]);
             }
         return indices.Count == 0 ? null : new([.. points], [.. indices]);
     }

@@ -20,6 +20,7 @@ The game is original: no names, characters, maps, text, art or music from other 
 ## Conventions
 - Meters, Y up, right-handed. Triangles counter-clockwise from outside. Colors linear inside, sRGB in files.
 - Structs and HLSL blocks must match: `FrameUniforms` common.hlsl, `ViewUniforms` vertex.hlsl, `SurfaceUniforms` surface.hlsl, `TileUniforms` grass.hlsl, `WaterUniforms` waves.hlsl, `MistUniforms` mist.hlsl. `Swell` is written twice: Water.cs and waves.hlsl.
+- Stones, scree and walls come from the shape of land and water (`Rocks`), waterfalls from river levels (`Waterfalls`, drawn by `FallingWater`). Neither is stored in world files.
 - `MaterialKind` numbers are used in surface.hlsl. `Vertex.Data` means paint and nearby water on ground, flow, depth and wildness on water, and shade and sway on plants.
 - Every change to a `WorldMap` goes through `WorldEditor`, or undo breaks. A `GroundTile` in use is never modified.
 - The simulation runs in fixed 1/60 s steps and must stay repeatable. Game rules go in Axiom.Sim, with a test.

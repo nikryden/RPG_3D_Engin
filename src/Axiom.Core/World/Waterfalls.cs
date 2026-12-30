@@ -11,7 +11,7 @@ public static class Waterfalls
     /// <summary>Where a river loses this much height per meter it starts to fall, and it goes on until the land is calmer.</summary>
     private const float Steep = 0.30f, Calm = 0.20f;
     /// <summary>Between two grid points, in meters. More than any stream that only runs fast.</summary>
-    private const float Drop = 0.7f;
+    internal const float Drop = 0.7f;
 
     /// <summary>
     /// Turns the steep parts of a river into calm stretches with falls between them. Levels are the surface, one per
@@ -42,11 +42,13 @@ public static class Waterfalls
                 // Steeper land has higher falls, and no two are the same.
                 var place = path[at];
                 float Dice(float y) => Math.Clamp(0.5f + 0.9f * Noise.Gradient(new(place.X / 3.1f, y, place.Y / 3.1f)), 0, 1);
-                float height = Steepness(Math.Min(at + 4, to)) * (4.5f + 13 * Dice(21.5f));
-                height = MathF.Min(Math.Clamp(height, 1.2f, 9), left);
+                float steepest = 0;
+                for (int k = at; k <= Math.Min(at + 10, to); k++) steepest = MathF.Max(steepest, Steepness(k));
+                float height = steepest * (4 + 11 * Dice(21.5f));
+                height = MathF.Min(Math.Clamp(height, 1.2f, 18), left);
                 if (left - height < 1) height = left;
                 int next = at + 1;
-                while (next < to && (slope[next] > now - height || next < at + 4)) next++;
+                while (next < to && (slope[next] > now - height || next < at + 6)) next++;
                 height = MathF.Max(height, now - slope[next]);
                 // The ledge sticks out of the hill a little, but most of the pool below is cut into it.
                 int lip = Math.Min(at + Math.Max((int)((next - at) * 0.35f), 1), next - 1);

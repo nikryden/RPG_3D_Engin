@@ -2,16 +2,30 @@ using System.Numerics;
 
 namespace Axiom.Core.World;
 
-public enum SceneryKind { Pine, Birch, Oak, Shrub, Rock, Boulder, Stones }
+public enum SceneryKind { Pine, Birch, Oak, Shrub, Rock, Boulder, Stones, Cliff, Scree, Cobbles, Riverstone }
 
 /// <summary>A tree or rock that grows by itself. Turn is in degrees. Its cell identifies it.</summary>
 public readonly record struct SceneryItem(SceneryKind Kind, (int X, int Z) Cell, Vector3 Position, float Turn, float Scale)
 {
     /// <summary>How deep its foot is in the ground.</summary>
     public float Depth => 0.05f * Scale;
+    /// <summary>Which way its top points. Loose stones lie on the slope.</summary>
+    public Vector3 Up { get; init; } = Vector3.UnitY;
+    /// <summary>The level of water close by. Stones are wet up to there.</summary>
+    public float? Water { get; init; }
     public string Model => Kind.ToString().ToLowerInvariant();
-    public Matrix4x4 Transform => Matrix4x4.CreateScale(Scale) * Matrix4x4.CreateRotationY(Turn * MathF.PI / 180)
+    public Matrix4x4 Transform => Matrix4x4.CreateScale(Scale) * Matrix4x4.CreateRotationY(Turn * MathF.PI / 180) * Lean
         * Matrix4x4.CreateTranslation(Position);
+
+    private Matrix4x4 Lean
+    {
+        get
+        {
+            var axis = Vector3.Cross(Vector3.UnitY, Up);
+            return axis.LengthSquared() < 1e-6f ? Matrix4x4.Identity
+                : Matrix4x4.CreateFromAxisAngle(Vector3.Normalize(axis), MathF.Acos(Math.Clamp(Up.Y, -1, 1)));
+        }
+    }
 }
 
 /// <summary>Decides where trees and rocks stand. The same chunk always gives the same result.</summary>
@@ -19,7 +33,8 @@ public static class Scenery
 {
     private const int Spacing = 8;
 
-    public static (int X, int Z) ChunkOf((int X, int Z) cell) => (cell.X >> 3, cell.Z >> 3); // 8 cells per side
+    public static (int X, int Z) ChunkOf((int X, int Z) cell) =>
+        cell.X >= Rocks.Shift / 2 ? ((cell.X - Rocks.Shift) >> 5, cell.Z >> 5) : (cell.X >> 3, cell.Z >> 3); // 32 or 8 cells per side
 
     public static List<SceneryItem> ForChunk(Terrain terrain, int chunkX, int chunkZ)
     {
@@ -56,7 +71,7 @@ public static class Scenery
         return items;
     }
 
-    private static float Random(int x, int z, int k)
+    internal static float Random(int x, int z, int k)
     {
         uint h = unchecked((uint)x * 0x9E3779B1u ^ (uint)z * 0x85EBCA77u ^ (uint)k * 0xC2B2AE3Du);
         h = unchecked((h ^ (h >> 15)) * 0x2C1B3C6Du);
