@@ -339,7 +339,7 @@ place wood-alma at 9.35 0 -14.7 turn -90
 place wood-edda at 16 0 3.32 turn 180
 place wood-maren at -2.96 0 -16.7 turn -65
 place woodpile at 13.8 0 4.5 turn 0
-name town at 5 26 turn 0 Lanternby
+name town at 5 26 turn 0 Grodr
 name water at -54 -82 turn 0 Stillmere
 name water at -29 -12 turn 0 Mirror
 name wood at -66 -10 turn 0 Old Firs
