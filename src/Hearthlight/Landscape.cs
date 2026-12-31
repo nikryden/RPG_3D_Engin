@@ -71,7 +71,7 @@ internal sealed class Landscape(GpuDevice device, WorldMap map, ModelLibrary mod
                 var (chunkX, chunkZ) = (x, z);
                 (chunk.LoadingStep, chunk.Outdated) = (step, false);
                 chunk.Loading = Task.Run(() => (new BakedModel("ground", Ground, map.Terrain.BuildChunk(chunkX, chunkZ, step)),
-                    Waters.Build(map.Terrain, chunkX, chunkZ) is { } water ? new BakedModel("water", Water, water) : null,
+                    Waters.Build(map.Terrain, chunkX, chunkZ, map.Mud) is { } water ? new BakedModel("water", Water, water) : null,
                     map.Terrain.Edits.HasWater(chunkX, chunkZ) ? FallsIn(chunkX, chunkZ) : [], StoneField.Build(map.Terrain, chunkX, chunkZ)));
             }
 

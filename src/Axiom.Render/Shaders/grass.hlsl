@@ -50,6 +50,9 @@ Varyings GrassVertex(uint id : SV_VertexID, uint instance : SV_InstanceID)
     float above = shore > 0 ? 1 - shore * 2.008 : 1, thicket = Fbm2(xz * 0.13 + 70);
     bool reed = above < 0.10 && above > -0.55 && thicket > 0.52 && Roll(state) < 0.24 * smoothstep(0.52, 0.62, thicket) && g00.y >> 24 < 40 && up.y > 0.75;
     if (above < 0.05 && !reed) return Nothing();
+    // At the brim of a stream single tufts stand between the stones, higher than the grass behind them.
+    float brink = shore > 0 && !reed ? smoothstep(0.55, 0.20, above) : 0;
+    amount = max(amount, brink * 0.85 * smoothstep(0.52, 0.66, Noise2(xz * 1.6 + 40) * 0.6 + Noise2(xz * 4.7) * 0.4));
     if (!reed && Roll(state) > smoothstep(0.25, 0.85, amount) * (1 - 0.93 * Falling.z)) return Nothing();
     meadow = total > 0 ? cover * meadow / total : 0;
 
@@ -60,6 +63,7 @@ Varyings GrassVertex(uint id : SV_VertexID, uint instance : SV_InstanceID)
     // Away from paths and houses it grows high, in some places more than in others.
     float wild = max(Wildness(xz, dot(w, float4(g00.z & 255, g10.z & 255, g01.z & 255, g11.z & 255)) / 255), meadow * 0.55);
     height = lerp(height, lerp(0.30, 0.66, tuft * 0.45 + patch * 0.55) * (0.55 + 0.65 * Roll(state)), wild);
+    height = lerp(height, 0.22 + 0.34 * tuft * Roll(state), brink * 0.7);
     height *= (0.45 + 0.55 * amount) * size * (1 - 0.35 * Falling.z);
     float pick = Roll(state), shade = Roll(state);
     bool stalk = pick > lerp(0.965, 0.935, wild); // a stalk with seeds
@@ -71,6 +75,7 @@ Varyings GrassVertex(uint id : SV_VertexID, uint instance : SV_InstanceID)
         stalk = pick > 0.85;
     }
 
+    up = normalize(lerp(up, float3(0, 1, 0), reed ? 1 : 0.55)); // plants grow upwards, on slopes too
     float2 lean = float2(cos(turn), sin(turn)) * height * (reed ? 0.05 + 0.20 * shade * shade : lerp(0.25, 0.30, wild) + 0.50 * Roll(state));
     float gust = Gust(xz), time = Eye.w;
     float2 blown = Wind.xy * (0.35 + 0.18 * sin(time * 2.6 + pick * 20 + xz.x * 0.8)) * gust * height * (reed ? 0.45 : lerp(1.5, 1.0, wild));

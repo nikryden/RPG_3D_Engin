@@ -54,7 +54,7 @@ void MixGround(inout Material m, inout float height, inout float3 tilt, out floa
     [branch] if (earth > 0.01) 
     {
         // Gravel along water, and in patches elsewhere.
-        float gravel = max(smoothstep(0.02, 0.35, shore + (Noise2(xz * 0.9) - 0.5) * 0.3) * 0.95, smoothstep(0.52, 0.72, Fbm2(xz * 0.33 + 44)) * 0.8);
+        float gravel = max(smoothstep(0.02, 0.35, shore + (Noise2(xz * 0.9) - 0.5) * 0.3) * lerp(0.30, 0.97, smoothstep(0.34, 0.56, Fbm2(xz * 0.45 + 70))), smoothstep(0.52, 0.72, Fbm2(xz * 0.33 + 44)) * 0.8);
         layers[1] = Earthy(xz, detail, gravel, pixel + 1 - smoothstep(0.62, 0.80, n.y)); // seen from above, so not on steep slopes
     }
     float3 rockTilt = 0;
@@ -103,6 +103,17 @@ void MixGround(inout Material m, inout float height, inout float3 tilt, out floa
         float deep = saturate(-print.x / 0.035) * takes;
         m.color *= 1 - deep * (0.10 + 0.16 * sand);
         m.open *= (1 - 0.25 * deep) * (1 - 0.55 * print.w * takes);
+    }
+    // Along water moss covers what is damp and not washed over, and between it the soil is dark and muddy.
+    [branch] if (shore > 0.02)
+    {
+        float over = 1 - shore * 2.008, loose = saturate(earth + rock * 0.6 + sand * 0.25);
+        float damp = smoothstep(0.62, 0.20, over + (Fbm2(xz * 1.3 + 3) - 0.5) * 0.5);
+        float moss = damp * smoothstep(0.03, 0.12, over) * smoothstep(0.50, 0.62, Fbm2(xz * 0.8 + 90) + (Fbm2(xz * 5) - 0.5) * 0.35) * loose;
+        m.color *= lerp(1, float3(0.70, 0.66, 0.60), damp * (1 - grass) * 0.75);
+        m.color = lerp(m.color, MossColor(p, detail) * 0.9, moss * 0.9);
+        m.roughness = lerp(m.roughness, 0.95, moss);
+        tilt *= 1 - 0.6 * moss;
     }
     height -= 0.066 * mud; // zero where the pools in it begin, so they have no steep rim
     water = Puddle(xz, n.y, Weather.x * (1 - 0.65 * grass) * (1 - 0.8 * sand), mud, detail);
@@ -227,13 +238,14 @@ Material Evaluate(float3 p, float3 local, float3 n, float3 v, float distance, fl
         m.through = m.color * 0.8 * m.open;
         thirst = 0.15;
     }
+    else if (kind == 29) LilyPlant(m, height, thirst, local, data, more, pixel, distance);
     else if (kind == 10) // natural rock, with moss on top. Look.z is small for cliffs and large for small stones
     {
         // Loose stones each have a tone of their own, and are worn smoother than rock.
         bool loose = data.x > 0.5;
         Stone stone = NaturalStone(p, n, loose ? PebbleColor(data.y) * 1.45 : m.color, 1 / Look.z, pixel);
         if (loose) { stone.tilt *= 0.30; stone.hollow *= 0.5; }
-        float moss = Moss(p + 31, Tilt(n, stone.tilt * 0.5), weather.x * 0.4, stone.hollow) * (1 - smoothstep(2, 4, Look.z));
+        float moss = Moss(p + 31, Tilt(n, stone.tilt * 0.5), weather.x * 0.4 + (loose && more.x > 0 ? 0.24 : 0), stone.hollow) * (loose ? (more.x > 0 ? smoothstep(0.03, 0.14, more.y * 4 - 2) * 0.9 : 0) : 1 - smoothstep(2, 4, Look.z));
         m.color = lerp(stone.color, MossColor(p, exp(-distance / 12)), moss);
         m.roughness = lerp(m.roughness, 0.95, moss);
         tilt = stone.tilt * lerp(1, 0.4, moss);

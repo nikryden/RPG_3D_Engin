@@ -17,6 +17,7 @@ using Axiom.Sim;
 //   --weather <kind>    sunny, cloudy, rain, storm, snow
 //   --time <hour>       start at this hour, 0 to 24
 //   --at <x> --z <z>    start at this place
+//   --mud <0 to 1>      how muddy the lake or stream closest to --at is, for this time only
 //   --shot <file.png>   save a picture without opening a window. Also: --turn (turns the camera after the scene) --yaw --pitch --zoom --width --height
 //   --play <what>       with --shot: first "walk", "run", "prints" (over sand, mud and a field; --run 1 runs),
 //                       "carry", "throw", "edit", "ground", "water", "swim", "talk", "jump" (--run 1 at a run) or
@@ -37,6 +38,8 @@ var map = File.Exists(worldFile) ? WorldFile.Load(worldFile) : new WorldMap { Na
 if (Text("--weather") is { } sky) map.Weather = Enum.Parse<WeatherKind>(sky, ignoreCase: true);
 map.Hour = Value("--time", map.Hour);
 map.Start = new(Value("--at", map.Start.X), Value("--z", map.Start.Y));
+
+if (Text("--mud") is not null && WaterBody.At(map.Terrain.Edits, map.Start) is { } near) new WorldEditor(map).Muddy(near, Value("--mud", 0));
 
 using var device = new GpuDevice();
 using var renderer = new Renderer(device);

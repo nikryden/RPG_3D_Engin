@@ -50,8 +50,9 @@ public static class Waters
     /// how far it has fallen (two bytes, 1/2048 m), in which layer of the fall it is, and how rough
     /// rapids are. In calm water the two bytes hold how far away the shore is (see <see cref="Shoreline"/>). There the
     /// surface goes on over the beach, just above the sand, so that waves can run up.
+    /// The length of a normal is 1, and more or less by half of how much muddier or clearer this water is than all other.
     /// </summary>
-    public static Mesh? Build(Terrain terrain, int chunkX, int chunkZ)
+    public static Mesh? Build(Terrain terrain, int chunkX, int chunkZ, float mud = WorldMap.UsualMud)
     {
         if (!terrain.Edits.HasWater(chunkX, chunkZ)) return null;
         const int n = Terrain.ChunkSize, side = n + 1;
@@ -94,6 +95,9 @@ public static class Waters
                 vertices[j * side + i] = new(new(x, level, z), spot.Falls ? Vector3.UnitY : Vector3.Normalize(new(At(-1, 0) - At(1, 0), 2, At(0, -1) - At(0, 1))), data);
                 above[j * side + i] = depth > -0.3f;
             }
+
+        if (HasOwnMud(terrain.Edits, chunkX, chunkZ))
+            Parallel.For(0, vertices.Length, k => vertices[k] = vertices[k] with { Normal = vertices[k].Normal * (1 + 0.5f * Muddier(terrain.Edits, x0 + k % side, z0 + k / side, mud)) });
 
         // Only cells that can be seen are kept, with only the points they need.
         var used = new Dictionary<int, uint>();
@@ -155,7 +159,7 @@ public static class Waters
                     at.Y = MathF.Max(at.Y, ground + 0.015f);
                 }
                 points.Add(new(at,
-                    Vector3.Normalize(a.Normal * weights.X + d.Normal * weights.Y + other.Normal * weights.Z), data));
+                    Vector3.Normalize(a.Normal * weights.X + d.Normal * weights.Y + other.Normal * weights.Z) * (a.Normal.Length() * weights.X + d.Normal.Length() * weights.Y + other.Normal.Length() * weights.Z), data));
             }
         for (uint j = 0; j < n; j++)
             for (uint i = 0; i < n; i++)
@@ -163,6 +167,28 @@ public static class Waters
                 uint p = first + j * (n + 1) + i, q = p + 1, r = p + n + 1, s = r + 1;
                 indices.AddRange([p, r, s, p, s, q]);
             }
+    }
+
+    private static bool HasOwnMud(GroundEdits edits, int chunkX, int chunkZ)
+    {
+        for (int i = 0; i < 9; i++)
+            if (edits[(chunkX + i % 3 - 1, chunkZ + i / 3 - 1)] is { HasMud: true }) return true;
+        return false;
+    }
+
+    /// <summary>How much muddier water is here than elsewhere, -1 to 1. Where two waters meet they mix within a few meters.</summary>
+    private static float Muddier(GroundEdits edits, int x, int z, float mud)
+    {
+        float sum = 0, weights = 0;
+        for (int j = -4; j <= 4; j++)
+            for (int i = -4; i <= 4; i++)
+            {
+                if (i * i + j * j > 18 || edits.WaterAt(x + i, z + j).Level == 0) continue;
+                float weight = 1 / (1 + 0.2f * (i * i + j * j));
+                sum += weight * ((edits.MudAt(x + i, z + j) ?? mud) - mud);
+                weights += weight;
+            }
+        return weights > 0 ? sum / weights : 0;
     }
 
     /// <summary>How loud flowing water and lapping lakes are at a place, each from 0 to 1.</summary>

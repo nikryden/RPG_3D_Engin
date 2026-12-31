@@ -110,32 +110,36 @@ float2 WindRipples(float2 xz, float strength, inout float hidden)
     return slope;
 }
 
-/// Waves carried along by a current. Two copies take turns, so the pattern can travel without being stretched.
-float2 FlowRipples(float2 xz, float2 flow, float speed, inout float hidden, out float foam)
+/// Waves carried along by a current: long ridges that lie along it, as over a rough bed, and small ones across it. Two
+/// copies take turns, so the pattern can travel without being stretched. The pattern is turned into the current in steps
+/// of an eighth of a half turn and mixed between two of them: turned smoothly, it would be twisted into spirals.
+/// Flecks are the bubbles that drift along, 0 to 1.
+float2 FlowRipples(float2 xz, float2 flow, float speed, inout float hidden, out float flecks)
 {
-    float2 slope = 0, way = flow / max(speed, 0.01);
-    foam = 0;
-    float turn = Breeze.w * 0.7 + Noise2(xz * 0.35);
-    float steep = 0.05 + 0.075 * min(speed, 2.5);
-    for (int k = 0; k < 2; k++)
+    float2 slope = 0;
+    flecks = 0;
+    float beat = Breeze.w * 0.55 + Noise2(xz * 0.35), steep = 0.045 + 0.075 * min(speed, 2.2);
+    float turn = atan2(flow.y, flow.x) / PI * 8, part = turn - floor(turn);
+    for (int d = 0; d < 2; d++)
     {
-        float phase = frac(turn + k * 0.5), weight = 1 - abs(phase * 2 - 1);
-        float2 p = xz - flow * (phase - 0.5) / 0.7 + k * 31.7;
-        float size = 1.2;
-        for (int i = 0; i < 4; i++)
+        float share = d == 0 ? 1 - part : part, s, c;
+        share = smoothstep(0.15, 0.85, share);
+        if (share < 0.01) continue;
+        sincos((floor(turn) + d) * PI / 8, s, c);
+        float2 way = float2(c, s), side = float2(-s, c);
+        for (int k = 0; k < 2; k++)
         {
-            float2 at = p * size + i * 9.1;
-            slope += NoiseSlope(at).yz * steep * Visible(at, steep * 0.5, hidden) * weight;
-            size *= 1.9;
+            float phase = frac(beat + k * 0.5), weight = (1 - abs(phase * 2 - 1)) * share, size = 0.9;
+            float2 p = float2(dot(xz, way) - speed * (phase - 0.5) / 0.55, dot(xz, side)) + k * 31.7;
+            for (int i = 0; i < 4; i++)
+            {
+                float2 squeeze = float2(i < 2 ? 0.42 : 0.70, 1.25) * size, at = p * squeeze + i * 9.1;
+                float2 n = NoiseSlope(at).yz * squeeze / size * steep * Visible(at, steep * 0.5, hidden) * weight;
+                slope += way * n.x + side * n.y;
+                size *= 2.1;
+            }
+            flecks += weight * smoothstep(0.62, 0.80, Noise2(p * float2(0.9, 5.5) + 3) * 0.42 + Noise2(p * float2(4, 17)) * 0.30 + Noise2(p * float2(17, 41)) * 0.28);
         }
-        // Foam is drawn out along the current: the average of a few places up and down the stream.
-        float streaks = 0;
-        for (int j = -2; j <= 2; j++)
-        {
-            float2 at = p + way * j * 0.13 * (0.5 + speed);
-            streaks += (Noise2(at * 2.3) * 0.5 + Noise2(at * 5.1 + 7) * 0.3 + Noise2(at * 11.7 + 3) * 0.2) / 5;
-        }
-        foam += weight * smoothstep(0.50, 0.66, streaks);
     }
     return slope;
 }

@@ -30,7 +30,7 @@ internal sealed class Game : IDisposable
         Weather = Weather.Of(map.Weather);
         Models = new(device);
         folk = new(device, map, Models);
-        herd = new(Models);
+        herd = new(Models, device);
         World = new(map, Models.Baked, Folk.CardsFor(map));
         Landscape = new(device, map, Models);
         Landscape.Update(World.Player.Position, wait: true);
@@ -196,6 +196,7 @@ internal sealed class Game : IDisposable
     public void Dispose()
     {
         folk.Dispose();
+        herd.Dispose();
         Landscape.Dispose();
         World.Dispose();
         Models.Dispose();

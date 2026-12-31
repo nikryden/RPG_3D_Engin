@@ -60,13 +60,18 @@ float3 GrassTint(float2 xz)
 }
 
 /// How strongly hand-made paint covers the natural ground. Noise makes the edges ragged.
-float PaintCover(float total, float2 xz) { return smoothstep(0.25, 0.60, total + (Fbm2(xz * 0.9) - 0.5) * 0.45); }
+/// Paint is stored once per meter, so its edges would run straight from point to point. Noise of several sizes frays them.
+float PaintCover(float total, float2 xz)
+{
+    float fray = (Fbm2(xz * 0.9) - 0.5) * 0.55 + (Fbm2(xz * 2.9 + 21) - 0.5) * 0.65 + (Noise2(xz * 11) - 0.5) * 0.16;
+    return smoothstep(0.20, 0.68, total + fray * smoothstep(0, 0.12, total) * smoothstep(1.02, 0.8, total));
+}
 
 /// Natural ground by steepness: x is grass, y is earth, z is rock.
 float3 NaturalGround(float steep, float2 xz)
 {
-    steep += (Fbm2(xz * 0.9 + 9) - 0.5) * 0.10;
-    float bare = smoothstep(0.11, 0.18, steep), rock = smoothstep(0.17, 0.27, steep);
+    steep += (Fbm2(xz * 0.9 + 9) - 0.5) * 0.10 + (Fbm2(xz * 2.7 + 5) - 0.5) * 0.09;
+    float bare = smoothstep(0.11, 0.21, steep), rock = smoothstep(0.17, 0.27, steep);
     // Small worn patches also on flat ground.
     bare = max(bare, smoothstep(0.74, 0.84, Fbm2(xz * 0.21 + 60)) * 0.9);
     return float3((1 - bare) * (1 - rock), bare * (1 - rock), rock);

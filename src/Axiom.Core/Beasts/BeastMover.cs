@@ -108,10 +108,8 @@ public sealed class BeastMover(BeastBody body, bool cat, float own)
             s.TailSwing += 0.10f * MathF.Sin(time * 1.7f);
             return;
         }
-        // Dogs wag about five times a second, and with joy the hips come along.
-        float swing = MathF.Sin(time * MathF.Tau * 4.6f) * wag;
-        s.TailSwing += 0.62f * swing;
-        if (m.Act != BeastAct.Lie) s.Curl += 0.05f * swing;
+        // Only the tail wags: back, head and legs stay as they are.
+        (s.Wag, s.WagPhase) = (0.90f * wag, time * MathF.Tau * 3.1f);
         s.TailUp += 0.25f * wag * (m.Act is BeastAct.Stand or BeastAct.Sniff ? 1 : 0.2f);
     }
 

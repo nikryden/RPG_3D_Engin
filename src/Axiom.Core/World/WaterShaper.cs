@@ -50,7 +50,7 @@ public static class WaterShaper
     /// </summary>
     public static GroundPoint[] River(Terrain terrain, IReadOnlyList<Vector2> line, float width, float depth)
     {
-        var path = Even(line, width);
+        var path = RiverLine.Even(line, width);
         if (path.Length < 4) return [];
         float half = width / 2;
         float End(Vector2 p) => Visible(terrain, p.X, p.Y) ?? terrain.Height(p.X, p.Y);
@@ -84,6 +84,7 @@ public static class WaterShaper
         for (int i = 0; i <= last; i++) away[i] = wet[i] ? (i > 0 ? away[i - 1] : 99) + 1 : 0;
         for (int i = last; i >= 0; i--) away[i] = wet[i] ? MathF.Min(away[i], (i < last ? away[i + 1] : 99) + 1) : 0;
 
+        var bends = RiverLine.Bends(path, width);
         // For every grid point the nearest place on the line, as a distance and a position along it.
         float reach = half * 1.2f + Reach;
         int x0 = (int)MathF.Floor(path.Min(p => p.X) - reach), x1 = (int)MathF.Ceiling(path.Max(p => p.X) + reach);
@@ -130,7 +131,8 @@ public static class WaterShaper
                 }
                 float level = Level(along + broken);
                 if (beyond > Reach) continue;
-                float speed = Mix(speeds) * MathF.Max(1 - Mix(away) / (width * 2.5f), 0);
+                // The same water has to pass everywhere: it is faster where the bed is narrow.
+                float speed = Mix(speeds) * Math.Clamp(half * 0.95f / MathF.Max(size, 0.1f), 0.75f, 1.4f) * MathF.Max(1 - Mix(away) / (width * 2.5f), 0);
                 float slower = MathF.Min(distance / MathF.Max(size, 0.1f), 1.3f);
                 var flow = Vector2.Normalize(path[i + 1] - path[i]) * speed * MathF.Max(1 - 0.6f * slower * slower, 0);
                 var bed = steep > 0 || Mix(speeds) > 1.5f ? Paint.Rock : Noise.Gradient(new(x / 15f, 7.5f, z / 15f)) > 0.15f ? Paint.Sand : Paint.Earth;
@@ -141,7 +143,10 @@ public static class WaterShaper
                 if (rock > 0) deep = float.Lerp(deep, -0.45f, Terrain.Smooth(0, 0.28f, rock));
                 // Next to a high fall the rock stands upright.
                 float wall = Terrain.Smooth(2, 6, drops[Math.Max(i - 6, 0)..Math.Min(i + 3, path.Length)].Max());
-                points.Add(Shape(terrain, x, z, beyond, level, deep, size, flow, bed, keep: true, wall));
+                // Inside a bend gravel is left behind, outside the bank is steep.
+                Vector2 way = path[i + 1] - path[i], off = new Vector2(x, z) - path[i];
+                float inside = Mix(bends) * MathF.Sign(way.X * off.Y - way.Y * off.X);
+                points.Add(Shape(terrain, x, z, beyond, level, deep, size, flow, bed, keep: true, wall, inside));
             }
         return [.. points];
     }
@@ -154,7 +159,7 @@ public static class WaterShaper
     }
 
     /// <summary>One point at a distance beyond the shore, negative inside. Keep leaves other water at its own level.</summary>
-    private static GroundPoint Shape(Terrain terrain, int x, int z, float beyond, float level, float depth, float half, Vector2 flow, Paint bed, bool keep, float wall = 0)
+    private static GroundPoint Shape(Terrain terrain, int x, int z, float beyond, float level, float depth, float half, Vector2 flow, Paint bed, bool keep, float wall = 0, float inside = 0)
     {
         float ground = terrain.Height(x, z), wanted = ground;
         var (water, was) = terrain.Edits.WaterAt(x, z);
@@ -164,15 +169,15 @@ public static class WaterShaper
         if (beyond < 0) wanted = MathF.Min(ground, level - 0.04f - depth * Terrain.Smooth(0, half * 0.85f, -beyond));
         else
         {
-            float highest = level + 0.05f + beyond * 0.30f + beyond * beyond * (0.06f + 0.9f * wall);
+            float highest = level + 0.05f + beyond * (0.30f - 0.16f * inside) + beyond * beyond * (0.06f + 0.9f * wall);
             float lowest = beyond < 4 ? level + MathF.Min(0.05f + beyond * 0.2f, 0.4f) : level + 0.4f - (beyond - 4) * 0.5f;
-            wanted = Math.Clamp(ground, lowest, highest);
+            wanted = Math.Clamp(ground, MathF.Min(lowest, highest), highest);
         }
         ushort flows = WaterSpot.Pack(flow);
         if (wet && keep) (level, flows) = (water, WaterSpot.Pack(flow + WaterSpot.Unpack(was)));
         // In some places a wide beach, in others grass down to the water.
-        float beach = 1.3f + 4.5f * Noise.Gradient(new(x / 11f, 12.5f, z / 11f)) + 1.5f * Noise.Gradient(new(x / 3f, 14.5f, z / 3f));
-        int cover = (int)(255 * (1 - Terrain.Smooth(beach - 1.5f, beach + 1.5f, beyond)));
+        float beach = 1.3f + 2.2f * inside + 4.5f * Noise.Gradient(new(x / 11f, 12.5f, z / 11f)) + 1.5f * Noise.Gradient(new(x / 3f, 14.5f, z / 3f));
+        int cover = (int)(255 * (1 - Terrain.Smooth(beach - 2, beach + 2, beyond)));
         if (wet && keep) cover = 0; // the lake keeps its own bed
         // 0 means dry, so a surface at exactly 0 is moved by a millimeter.
         if (MathF.Abs(level) < 0.001f) level = 0.001f;
@@ -216,26 +221,5 @@ public static class WaterShaper
         }
         Fall();
         return (levels, wet);
-    }
-
-    /// <summary>Rounds off a line drawn by hand and puts its points one meter apart.</summary>
-    private static Vector2[] Even(IReadOnlyList<Vector2> line, float width)
-    {
-        var even = new List<Vector2>();
-        foreach (var p in line)
-        {
-            if (even.Count == 0) { even.Add(p); continue; }
-            for (var from = even[^1]; Vector2.Distance(from, p) >= 1; from = even[^1]) even.Add(from + Vector2.Normalize(p - from));
-        }
-        int smooth = (int)Math.Clamp(width, 3, 12);
-        Vector2[] path = [.. even];
-        for (int i = 0; i < path.Length; i++)
-        {
-            int around = Math.Min(smooth, Math.Min(i, path.Length - 1 - i));
-            var sum = Vector2.Zero;
-            for (int k = i - around; k <= i + around; k++) sum += even[k];
-            path[i] = sum / (2 * around + 1);
-        }
-        return path;
     }
 }

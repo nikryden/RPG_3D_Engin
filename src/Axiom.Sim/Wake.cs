@@ -22,6 +22,18 @@ public sealed class Wake
     /// <summary>Oldest first.</summary>
     public IReadOnlyList<Ripple> Ripples => ripples;
 
+    /// <summary>How high the rings lift what floats here, in meters. The same rings are drawn in water.hlsl.</summary>
+    public float LiftAt(float x, float z)
+    {
+        float sum = 0;
+        foreach (var r in ripples)
+        {
+            float away = new Vector2(x - r.Position.X, z - r.Position.Z).Length(), wide = 0.10f + 0.17f * r.Age, off = away - 0.12f - 0.85f * r.Age, left = MathF.Max(1 - r.Age / Life, 0);
+            if (away < 4.5f) sum += MathF.Exp(-off * off / (2 * wide * wide)) * r.Strength * left * left * MathF.Sin(off * MathF.Tau / (0.34f + 0.20f * r.Age)) / (0.7f + away * 0.5f);
+        }
+        return 0.018f * Math.Clamp(sum, -1, 1);
+    }
+
     internal void Clear()
     {
         ripples.Clear();

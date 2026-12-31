@@ -29,6 +29,7 @@ The editor (F1 in the game) writes it. You can also edit it by hand or let an AI
 | `p ROW COLUMN values...` | Paint in hex, two digits each for field, cobble, mud, meadow, sand, rock, earth: `ff` is earth, `ff0000` is sand, `ff00000000` is mud, `ff0000000000` is cobble, and with two more zeros it is ploughed field, whose ridges run along X with a crest on every 0.75 m of Z |
 | `w ROW COLUMN values...` | Height of a water surface in the world in millimeters. 0 is dry. It continues a few meters into the banks, below the ground |
 | `f ROW COLUMN values...` | Flow of that water in hex, two digits for Z, then two for X, each a signed byte with 32 per m/s |
+| `m ROW COLUMN values...` | How muddy that water is in hex: 0 is like all water in the world (`mud`), 1 is clear and `ff` as muddy as can be. The editor sets it for a whole lake or stream (tool Mud) |
 
 Lakes and rivers are easiest to draw in the editor, which also shapes their beds and banks (`WaterShaper`).
 

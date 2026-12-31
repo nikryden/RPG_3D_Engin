@@ -2,7 +2,7 @@ using System.Numerics;
 using Axiom.Core.World;
 using Axiom.Render;
 
-internal enum Tool { Select, Place, Raise, Lower, Smooth, Flatten, Paint, Unpaint, Lake, River, Dry }
+internal enum Tool { Select, Place, Raise, Lower, Smooth, Flatten, Paint, Unpaint, Lake, River, Dry, Mud }
 
 /// <summary>The tools of the in-game editor: what the mouse and keys do. The panels are in EditorPanel, lakes and rivers in EditorWater.</summary>
 internal sealed partial class Editor(Game game, string path)
@@ -60,6 +60,7 @@ internal sealed partial class Editor(Game game, string path)
         Release();
         if (IsBrush && Hover is { } ground)
         {
+            if (Tool == Tool.Mud) { ChooseWater(new(ground.X, ground.Z)); return; }
             if (Tool is Tool.Lake or Tool.River) { StartWater(new(ground.X, ground.Z)); return; }
             (drag, flattenTo, strokeTime) = (Drag.Brush, ground.Y, 0);
             changes.Begin();
@@ -176,8 +177,8 @@ internal sealed partial class Editor(Game game, string path)
 
     public void Select(int? id) => (Selected, SelectedScenery) = (id, null);
 
-    public void Undo() { Release(); changes.Undo(); Select(null); }
-    public void Redo() { Release(); changes.Redo(); Select(null); }
+    public void Undo() { Release(); changes.Undo(); Select(null); ForgetWater(); }
+    public void Redo() { Release(); changes.Redo(); Select(null); ForgetWater(); }
 
     public void Save()
     {

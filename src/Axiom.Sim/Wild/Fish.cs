@@ -145,7 +145,8 @@ public sealed class Fish(FishKind kind, Vector3 position, float facing, float ow
         bool dim = world.Hour is > 4.5f and < 8 or > 18 and < 22;
         rising -= fear > 0 ? 0 : dt * (dim ? 2.5f : 1);
         // In muddy water they stay close to the light.
-        float deep = rising < 1.2f ? room.High + 0.02f : fear > 0 ? float.Lerp(room.Low, room.High, 0.3f + 0.4f * world.Map.Mud) : MathF.Max(room.High - below * (1 - 0.8f * world.Map.Mud), MathF.Min(room.Low + 0.04f, room.High));
+        float mud = world.Map.MudAt(Position.X, Position.Z);
+        float deep = rising < 1.2f ? room.High + 0.02f : fear > 0 ? float.Lerp(room.Low, room.High, 0.3f + 0.4f * mud) : MathF.Max(room.High - below * (1 - 0.8f * mud), MathF.Min(room.Low + 0.04f, room.High));
         bool touched = rising < 0;
         if (touched) rising = 25 + 70 * random.NextSingle();
         float climb = Math.Clamp((deep - Position.Y) * 1.6f, -0.35f, 0.35f) * (0.25f + MathF.Min(Speed / Length, 1.5f));

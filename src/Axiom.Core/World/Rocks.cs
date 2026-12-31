@@ -57,7 +57,7 @@ public static class Rocks
 
         if (BelowWall(terrain, x, z, down, ground) && depth < 0.4f)
             return Roll(5) < 0.14f && !Current(terrain, x, z, 1.5f) ? Item(SceneryKind.Boulder, 0.25f + 0.35f * Roll(7) * Roll(7), 0.1f, Roll(8) * 360) : null;
-        if (near is not { } level || ground - level < -0.55f || Roll(6) > 0.24f || Roll(5) > Along(x, z, ground - level, speed)) return null;
+        if (near is not { } level || ground - level < -0.55f || Roll(6) > (speed > 0.25f ? 0.42f : 0.24f) || Roll(5) > Along(x, z, ground - level, speed)) return null;
         return Current(terrain, x, z, 1.2f) ? null : Item(SceneryKind.Riverstone, 0.35f + 0.95f * Roll(7) * Roll(7), 0.05f, Roll(8) * 360);
     }
 
@@ -72,7 +72,7 @@ public static class Rocks
     /// <summary>How many stones lie along water, 0 to 1. Along streams they are everywhere, along lakes only on some shores.</summary>
     private static float Along(float x, float z, float above, float speed)
     {
-        float stony = Noise.Gradient(new(x / 9f, 41.5f, z / 9f)) + MathF.Min(speed, 1.6f) * 0.45f - 0.20f;
+        float stony = Noise.Gradient(new(x / 9f, 41.5f, z / 9f)) + MathF.Min(speed, 1.6f) * 0.45f - 0.20f + 0.30f * Terrain.Smooth(0.10f, 0.35f, speed);
         return above is > 1.3f or < -1.6f || stony < 0 ? 0 : MathF.Min(stony * 1.7f, 0.9f) * (1 - Terrain.Smooth(0.4f, 1.3f, above));
     }
 

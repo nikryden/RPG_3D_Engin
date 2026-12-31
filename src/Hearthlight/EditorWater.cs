@@ -1,7 +1,7 @@
 using System.Numerics;
 using Axiom.Core.World;
 
-/// <summary>Drawing lakes and rivers with the mouse.</summary>
+/// <summary>Drawing lakes and rivers with the mouse, and choosing how muddy each of them is.</summary>
 internal sealed partial class Editor
 {
     private readonly List<Vector2> riverLine = [];
@@ -13,6 +13,25 @@ internal sealed partial class Editor
     public float RiverWidth { get; set; } = 6;
     /// <summary>The river that is being drawn, as X and Z.</summary>
     public IReadOnlyList<Vector2> RiverLine => riverLine;
+
+    /// <summary>The lake or stream that was clicked, whose mud can be changed.</summary>
+    public WaterBody? ChosenWater { get; private set; }
+    /// <summary>How muddy it is, or null when it is like all water in the world.</summary>
+    public float? ChosenMud => ChosenWater is { } water ? game.Map.Terrain.Edits.MudAt(water.Points[0].X, water.Points[0].Z) : null;
+
+    public void ChooseWater(Vector2 at)
+    {
+        ChosenWater = WaterBody.At(game.Map.Terrain.Edits, at);
+        Message = ChosenWater is null ? "Click on a lake or a stream" : "";
+    }
+
+    /// <summary>The land may have changed since.</summary>
+    private void ForgetWater() => ChosenWater = ChosenWater is { } water ? WaterBody.At(game.Map.Terrain.Edits, new(water.Points[0].X, water.Points[0].Z)) : null;
+
+    public void MuddyChosen(float? mud)
+    {
+        if (ChosenWater is { } water && mud != ChosenMud) changes.Muddy(water, mud);
+    }
 
     private void StartWater(Vector2 at)
     {

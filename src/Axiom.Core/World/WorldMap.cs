@@ -24,6 +24,8 @@ public sealed class WorldMap
     /// <summary>How muddy lakes and rivers are, from 0 for a mountain lake to 1 for a pond.</summary>
     public float Mud { get; set; } = UsualMud;
     public const float UsualMud = 0.85f;
+    /// <summary>How muddy the water at a place is. Every lake and stream can have its own.</summary>
+    public float MudAt(float x, float z) => Terrain.Edits.MudAt((int)MathF.Round(x), (int)MathF.Round(z)) ?? Mud;
     public Vector2 Start { get; set; }
     public Terrain Terrain { get; } = new();
     public SortedDictionary<int, Thing> Things { get; } = [];

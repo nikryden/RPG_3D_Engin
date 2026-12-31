@@ -49,6 +49,10 @@ The game is original: no names, characters, maps, text, art or music from other 
 - Windows (`Pane`) are drawn after water by `GlassLayer`, pane by pane from far to near, with flames in between. They cast no shadow, so the sun shines in. Look is in glass.hlsl.
 - Only a lamp outdoors or in the player's own house casts shadows. Furniture casts them only there.
 - `FromAbove` draws roofs, ground and water from straight above into layer 3 of the sun maps while it is wet or snowy. `Open` in light.hlsl asks it whether rain reaches a place, and splashes (rain.hlsl) take their height from it. Rings in puddles and lakes are `Rings` in ground.hlsl.
+- A wagging dog moves only its tail (`BeastStance.Wag`); the rump gives way by one degree, and the back takes that out again. BeastTests compares it to a dog that stands still.
+- Water lilies are formulas (`LilyShapes`, lily.hlsl), grow by `Lilies` and drift by `Lily.At`, which frogs use too. A model added with a number of its own finds it in the first byte of its data (`Scene.Add(..., own, true)`).
+- Currents: `FlowRipples` turns its pattern into the stream in steps, never smoothly, or it becomes spirals. White water comes from shallow fast places (`riffle`) and behind what stands in the stream (`Trail` in behind.hlsl), not from the speed alone.
+- A `WaterBody` is one lake, or one stream between two lakes. Each can have its own mud (`GroundTile.Mud`, `m` lines, editor tool Mud, `--mud 0.9` for pictures); `WorldMap.MudAt` tells it. In water meshes the length of the normal says how much muddier it is.
 - `SdfNode.GrainAt` tells which beam, board or stone a place is on. `BakedModel.Grained` stores it per triangle, building.hlsl draws it. New shapes with pieces override it.
 - Thatch is a solid body plus loose straw: `grow` with `leaf=straw`. Straw casts no shadow.
 - Finished models and shaders are kept in `model-cache` and `shader-cache` next to the program. They notice changes by themselves.

@@ -22,6 +22,8 @@ public sealed class BeastStance
     public float Curl, Roll;
     public float Neck, Head, NeckTurn, HeadTurn, HeadTilt;
     public float TailUp, TailCurl, TailTurn, TailSwing;
+    /// <summary>How far the tail wags, and where in the wag it is (radians). Nothing but the tail and its root moves by it.</summary>
+    public float Wag, WagPhase;
     /// <summary>1 has the eyes closed.</summary>
     public float Asleep;
     /// <summary>1 is wide open. Ears: 1 is flat against the neck.</summary>
@@ -42,7 +44,7 @@ public sealed class BeastStance
         Hips = Vector3.Lerp(Hips, to.Hips, t);
         Mix(ref Pitch, to.Pitch); Mix(ref Loin, to.Loin); Mix(ref Chest, to.Chest); Mix(ref Curl, to.Curl); Mix(ref Roll, to.Roll);
         Mix(ref Neck, to.Neck); Mix(ref Head, to.Head); Mix(ref NeckTurn, to.NeckTurn); Mix(ref HeadTurn, to.HeadTurn); Mix(ref HeadTilt, to.HeadTilt);
-        Mix(ref TailUp, to.TailUp); Mix(ref TailCurl, to.TailCurl); Mix(ref TailTurn, to.TailTurn); Mix(ref TailSwing, to.TailSwing);
+        Mix(ref TailUp, to.TailUp); Mix(ref TailCurl, to.TailCurl); Mix(ref TailTurn, to.TailTurn); Mix(ref TailSwing, to.TailSwing); Mix(ref Wag, to.Wag); Mix(ref WagPhase, to.WagPhase);
         Mix(ref Asleep, to.Asleep); Mix(ref Jaw, to.Jaw); Mix(ref Ears, to.Ears); Mix(ref LeftBlade, to.LeftBlade); Mix(ref RightBlade, to.RightBlade); Mix(ref Spread, to.Spread); Mix(ref Heel, to.Heel);
         for (int i = 0; i < 4; i++) Paws[i] = Paw.Mix(Paws[i], to.Paws[i], t);
     }

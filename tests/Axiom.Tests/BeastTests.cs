@@ -52,6 +52,33 @@ public class BeastTests
     }
 
     [Fact]
+    public void AWaggingDogMovesOnlyItsTail()
+    {
+        // Compared to a dog that does the same without wagging.
+        BeastBody body = Body("dog"), calm = Body("dog");
+        BeastMover mover = new(body, false, 0), other = new(calm, false, 0);
+        string[] still = ["loin", "chest", "neck", "head", "bladeL", "foreR", "handL", "heelL", "footL", "footR"];
+        var low = new Dictionary<string, Vector3>();
+        var high = new Dictionary<string, Vector3>();
+        for (int i = 0; i < 180; i++)
+        {
+            var pose = mover.Update(new(default, 0) { Wag = 1 }, 1 / 60f);
+            var quiet = other.Update(new(default, 0), 1 / 60f);
+            if (i < 60) continue;
+            pose.Place();
+            quiet.Place();
+            foreach (string bone in still.Append("hips").Append("tail4"))
+            {
+                var tip = pose.End(body.Rig[bone]) - quiet.End(body.Rig[bone]);
+                low[bone] = Vector3.Min(low.GetValueOrDefault(bone, tip), tip);
+                high[bone] = Vector3.Max(high.GetValueOrDefault(bone, tip), tip);
+            }
+        }
+        foreach (string bone in still) Assert.True((high[bone] - low[bone]).Length() < 0.002f, $"{bone} {(high[bone] - low[bone]).Length()}");
+        Assert.True((high["tail4"] - low["tail4"]).Length() > 0.12f, $"{high["tail4"] - low["tail4"]}");
+    }
+
+    [Fact]
     public void FishStayInTheWater()
     {
         using var world = World(-13.5f, -6);

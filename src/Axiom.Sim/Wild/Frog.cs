@@ -16,6 +16,7 @@ public sealed class Frog(Vector3 at, float facing, float own, Lily? pad, Random 
     private Vector3 from = at, to = at, push;
     private float act, flight = 0.3f, wait = 3 + own * 12, calm, calling, heading = facing, speed, dive;
     private int calls;
+    private Vector3? ridden; // where the pad was a moment ago
 
     public FrogAct Act { get; private set; }
     /// <summary>Seconds since the act began.</summary>
@@ -51,7 +52,14 @@ public sealed class Frog(Vector3 at, float facing, float own, Lily? pad, Random 
     private void Sit(GameWorld world, List<SoundEvent> sounds, bool scared, Vector3 away, float dt)
     {
         Rest(world, sounds, dt);
-        if (OnPad(world) is { } top) Position = Position with { Y = top };
+        if (OnPad(world) is { } top)
+        {
+            // The pad drifts, and takes it along.
+            var now = pad!.Value.At(world.Time, world.Wind).Place;
+            Position = (Position + (now - (ridden ?? now))) with { Y = top };
+            ridden = now;
+        }
+        else ridden = null;
         if (scared && act > 0.12f)
         {
             // Into the water, but not towards whoever comes.
@@ -103,7 +111,7 @@ public sealed class Frog(Vector3 at, float facing, float own, Lily? pad, Random 
 
     private void Hop(GameWorld world, Vector3 at)
     {
-        (Act, act, from, calls, Sac) = (FrogAct.Hop, 0, Position, 0, 0);
+        (Act, act, from, calls, Sac, ridden) = (FrogAct.Hop, 0, Position, 0, 0, null);
         to = at with { Y = Landing(world, at) };
         heading = Towards(to - from);
         // Thrown at 42 degrees: from how far it goes follows how fast it must be, and how long it flies.
@@ -174,11 +182,18 @@ public sealed class Frog(Vector3 at, float facing, float own, Lily? pad, Random 
 
     /// <summary>The height of the lily pad below it, or null when there is none.</summary>
     private float? OnPad(GameWorld world) =>
-        pad is { } p && new Vector2(Position.X - p.Position.X, Position.Z - p.Position.Z).Length() < Lilies.Radius * p.Scale ? (LevelAt(world, p.Position) ?? p.Position.Y) + 0.006f : null;
+        PadAt(world, Position);
+
+    private float? PadAt(GameWorld world, Vector3 at)
+    {
+        if (pad is not { } p) return null;
+        var place = p.At(world.Time, world.Wind).Place;
+        return new Vector2(at.X - place.X, at.Z - place.Z).Length() < Lilies.Radius * p.Scale ? place.Y + 0.005f : null;
+    }
 
     private float Landing(GameWorld world, Vector3 at)
     {
-        if (pad is { } p && new Vector2(at.X - p.Position.X, at.Z - p.Position.Z).Length() < Lilies.Radius * p.Scale) return (LevelAt(world, at) ?? p.Position.Y) + 0.006f;
+        if (PadAt(world, at) is { } top) return top;
         return MathF.Max(world.Terrain.Height(at.X, at.Z), DepthAt(world, at) > 0.04f ? (LevelAt(world, at) ?? -1000) - 0.01f : -1000);
     }
 }

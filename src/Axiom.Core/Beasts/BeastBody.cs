@@ -39,9 +39,11 @@ public sealed class BeastBody
 
     public void Take(BeastStance s, float breath)
     {
-        Pose.Shift = s.Hips;
-        Pose[hips] = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, -s.Roll) * Look(s.Curl * 0.3f) * Nod(s.Pitch);
-        Pose[loin] = Look(s.Curl) * Nod(s.Loin);
+        // The rump gives way to the tail by one degree. It turns around its front end, so the back does not notice.
+        float sway = -0.02f * s.Wag * MathF.Sin(s.WagPhase);
+        Pose.Shift = s.Hips - new Vector3(MathF.Sin(sway) * rig.Way(hips).Z, 0, 0);
+        Pose[hips] = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, -s.Roll) * Look(s.Curl * 0.3f + sway) * Nod(s.Pitch);
+        Pose[loin] = Look(s.Curl - sway) * Nod(s.Loin);
         Pose[chest] = Look(s.Curl) * Nod(s.Chest);
         Pose.Size("chest", 1 + 0.012f * breath);
         Pose.Place();
@@ -52,7 +54,11 @@ public sealed class BeastBody
         Pose[jaw] = Nod(s.Jaw * 0.45f);
         for (int i = 0; i < 2; i++) Pose[ears[i]] = Nod(-1.1f * s.Ears) * Quaternion.CreateFromAxisAngle(Vector3.UnitZ, (i == 0 ? -0.5f : 0.5f) * s.Ears);
         for (int i = 0; i < tail.Length; i++)
-            Turn(tail[i], hips, Look(s.TailTurn * (i + 1) + s.TailSwing * (0.4f + 0.35f * i) + s.Curl * -0.2f) * Nod(s.TailUp + s.TailCurl * i));
+        {
+            // Each piece follows the one before a little later, so a wave runs out to the tip.
+            float wag = s.Wag * (0.40f + 0.36f * i) * MathF.Sin(s.WagPhase - 0.50f * i);
+            Turn(tail[i], hips, Look(s.TailTurn * (i + 1) + s.TailSwing * (0.4f + 0.35f * i) + wag + s.Curl * -0.2f) * Nod(s.TailUp + s.TailCurl * i));
+        }
 
         for (int i = 0; i < 4; i++)
         {

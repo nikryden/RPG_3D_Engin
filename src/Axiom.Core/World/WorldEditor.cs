@@ -121,7 +121,7 @@ public sealed class WorldEditor(WorldMap map)
                         float around = (terrain.Height(x - 1, z) + terrain.Height(x + 1, z) + terrain.Height(x, z - 1) + terrain.Height(x, z + 1)) / 4;
                         tile.Height[i] += (around - terrain.Height(x, z)) * MathF.Min(force * 25, 1);
                         break;
-                    case Brush.Dry: (tile.Water[i], tile.Flow[i]) = (0, 0); break;
+                    case Brush.Dry: (tile.Water[i], tile.Flow[i], tile.Mud[i]) = (0, 0, 0); break;
                     default: tile.Paint[i] = Mix(tile.Paint[i], brush == Brush.Paint ? (int)paint : -1, (int)MathF.Ceiling(force * 900)); break;
                 }
             }
@@ -140,6 +140,26 @@ public sealed class WorldEditor(WorldMap map)
             if (missing > 0) tile.Paint[i] = Mix(tile.Paint[i], (int)p.Paint, missing);
         }
     });
+
+    /// <summary>Makes one lake or stream as muddy as wanted, 0 to 1, or like all others with null.</summary>
+    public void Muddy(WaterBody water, float? mud) => EditTiles(tileAt =>
+    {
+        byte value = mud is { } m ? (byte)(1 + MathF.Round(Math.Clamp(m, 0, 1) * 254)) : (byte)0;
+        foreach (var (x, z) in water.Points)
+        {
+            var (tile, i) = tileAt(x, z);
+            tile.Mud[i] = value;
+        }
+    });
+
+    /// <summary>For all water that has no value of its own. This is not part of undo.</summary>
+    public void MuddyWorld(float mud)
+    {
+        map.Mud = Math.Clamp(mud, 0, 1);
+        // Water with its own value is stored as the difference.
+        foreach (var (key, tile) in map.Terrain.Edits.Tiles)
+            if (tile.HasMud) Touch(key);
+    }
 
     /// <summary>Changes copies of the tiles, which then replace the old ones. The work asks for a tile and an index by grid point.</summary>
     private void EditTiles(Action<Func<int, int, (GroundTile Tile, int Index)>> work) => Record(() =>
@@ -207,6 +227,11 @@ public sealed class WorldEditor(WorldMap map)
     private void PutTile((int X, int Z) key, GroundTile? tile)
     {
         map.Terrain.Edits[key] = tile;
+        Touch(key);
+    }
+
+    private void Touch((int X, int Z) key)
+    {
         // Borders are shared: the neighbors use this tile's first row and column too.
         for (int z = -1; z <= 1; z++)
             for (int x = -1; x <= 1; x++) Changed.Add((key.X + x, key.Z + z));

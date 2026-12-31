@@ -17,7 +17,7 @@ internal sealed unsafe class Pipelines : IDisposable
     public const SDL_GPUTextureFormat NearnessFormat = SDL_GPUTextureFormat.SDL_GPU_TEXTUREFORMAT_R32_FLOAT;
     public const SDL_GPUSampleCount Samples = SDL_GPUSampleCount.SDL_GPU_SAMPLECOUNT_4;
 
-    private static readonly string[] SurfaceFiles = ["noise.hlsl", "common.hlsl", "light.hlsl", "rock.hlsl", "ground.hlsl", "leaf.hlsl", "building.hlsl", "logs.hlsl", "surface.hlsl"];
+    private static readonly string[] SurfaceFiles = ["noise.hlsl", "common.hlsl", "light.hlsl", "rock.hlsl", "ground.hlsl", "leaf.hlsl", "building.hlsl", "logs.hlsl", "lily.hlsl", "surface.hlsl"];
 
     private readonly GpuDevice device;
     /// <summary>For each: solid surfaces, then plants, which sway and are seen from both sides.</summary>
@@ -62,7 +62,7 @@ internal sealed unsafe class Pipelines : IDisposable
         BeastShadow = Create("BeastShadowVertex", "ShadowFragment", ["shadow.hlsl"], uniforms: 0, textures: 0, Use.Shadow, bothSides: true);
         Grass = Create("GrassVertex", "SurfaceFragment", SurfaceFiles, uniforms: 2, textures: 3, Use.Grass, bothSides: true);
         Flowers = Create("FlowerVertex", "SurfaceFragment", SurfaceFiles, uniforms: 2, textures: 3, Use.Grass, bothSides: true);
-        Water = Create("WaterVertex", "WaterFragment", ["noise.hlsl", "common.hlsl", "light.hlsl", "ground.hlsl", "waves.hlsl", "water.hlsl"], uniforms: 2, textures: 4, Use.Water);
+        Water = Create("WaterVertex", "WaterFragment", ["noise.hlsl", "common.hlsl", "light.hlsl", "ground.hlsl", "waves.hlsl", "behind.hlsl", "water.hlsl"], uniforms: 2, textures: 4, Use.Water);
         Glass = Create("SurfaceVertex", "PaneFragment", [.. SurfaceFiles, "glass.hlsl"], uniforms: 2, textures: 3, Use.Glass);
         Drops = Create("DropVertex", "DropFragment", ["noise.hlsl", "common.hlsl", "light.hlsl", "drops.hlsl"], uniforms: 1, textures: 2, Use.Drops, bothSides: true);
         Splashes = Create("SplashVertex", "SplashFragment", ["noise.hlsl", "common.hlsl", "light.hlsl", "drops.hlsl"], uniforms: 1, textures: 2, Use.Drops, bothSides: true);

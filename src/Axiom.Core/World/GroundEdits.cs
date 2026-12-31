@@ -19,6 +19,9 @@ public sealed class GroundTile
     /// <summary>How the water flows, see <see cref="WaterSpot.Pack"/>.</summary>
     public ushort[] Flow { get; } = new ushort[Side * Side];
 
+    /// <summary>How muddy the water is: 0 like all water in the world, 1 to 255 for clear to muddy.</summary>
+    public byte[] Mud { get; } = new byte[Side * Side];
+
     public GroundTile() { }
 
     public GroundTile(GroundTile? copy)
@@ -27,8 +30,10 @@ public sealed class GroundTile
         copy?.Paint.CopyTo(Paint, 0);
         copy?.Water.CopyTo(Water, 0);
         copy?.Flow.CopyTo(Flow, 0);
+        copy?.Mud.CopyTo(Mud, 0);
     }
 
+    public bool HasMud => Mud.AsSpan().ContainsAnyExcept((byte)0);
     public bool HasWater => Water.AsSpan().ContainsAnyExcept(0);
     public bool IsEmpty => !HasWater && !Height.AsSpan().ContainsAnyExcept(0) && !Paint.AsSpan().ContainsAnyExcept(0ul);
 }
@@ -79,6 +84,13 @@ public sealed class GroundEdits
         if (!any) return default;
         var (key, index) = Locate(x, z);
         return tiles.TryGetValue(key, out var tile) ? (tile.Water[index], tile.Flow[index]) : default;
+    }
+
+    /// <summary>How muddy the water at a point was made, 0 to 1, or null when it is like all water in the world.</summary>
+    public float? MudAt(int x, int z)
+    {
+        var (key, index) = Locate(x, z);
+        return tiles.TryGetValue(key, out var tile) && tile.Mud[index] is not 0 and var mud ? (mud - 1) / 254f : null;
     }
 
     /// <summary>Whether a chunk has any water, its shared border included.</summary>

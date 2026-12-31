@@ -124,7 +124,7 @@ Varyings SurfaceVertex(float3 position : TEXCOORD0, float3 normal : TEXCOORD1, f
     o.position = Placed(position, world, normal);
     o.normal = normal;
     o.local = position;
-    o.data = data;
+    o.data = world[1].w < 0 ? float4(-world[1].w - 1, data.yzw) : data; // some things have a number of their own
     o.more = world[0].w == 0 || data.x + data.y > 0 ? more : float4(1, o.position.y - world[0].w, 0, 0); // stones: near water, height above it
     o.clip = mul(float4(o.position, 1), ViewProjection);
     return o;

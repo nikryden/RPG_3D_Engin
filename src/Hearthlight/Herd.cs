@@ -1,5 +1,6 @@
 using System.Numerics;
 using Axiom.Core.Beasts;
+using Axiom.Core.Meshing;
 using Axiom.Core.World;
 using Pose = Axiom.Core.People.Pose;
 using Axiom.Render;
@@ -7,10 +8,19 @@ using Axiom.Sim;
 using Axiom.Sim.Wild;
 
 /// <summary>Draws the animals.</summary>
-internal sealed class Herd(ModelLibrary models)
+internal sealed class Herd(ModelLibrary models, GpuDevice device) : IDisposable
 {
     /// <summary>Animals further away than this are too small to see.</summary>
     private const float SmallSight = 34;
+
+    private readonly GpuModel[] pads = [.. Enumerable.Range(0, LilyShapes.Pads).Select(i => new GpuModel(device, LilyShapes.Pad(i)))];
+    private readonly GpuModel[] blooms = [.. Enumerable.Range(0, LilyShapes.Blooms).Select(i => new GpuModel(device, LilyShapes.Bloom(i)))];
+    private readonly GpuModel stem = new(device, LilyShapes.Root());
+
+    public void Dispose()
+    {
+        foreach (var model in pads.Concat(blooms).Append(stem)) model.Dispose();
+    }
 
     public void AddTo(Scene scene, GameWorld world, Vector3 eye, float between, float seconds)
     {
@@ -40,18 +50,18 @@ internal sealed class Herd(ModelLibrary models)
         scene.Add(models[pet.Model], Place(at, pet.FacingAt(between)), pose, pet.Coat, pet.Own, layers, world.Terrain.WaterAt(at.X, at.Z)?.Level);
     }
 
-    /// <summary>Lily pads lie on the waves and follow their slope.</summary>
+    /// <summary>Lily pads lie on the waves and follow their slope. Flowers open in the morning and close in the evening.</summary>
     private void AddLily(Scene scene, GameWorld world, Lily lily, Vector3 eye)
     {
-        string name = lily.Flower ? "water/lily" : "water/lilypad";
-        if (Vector3.Distance(lily.Position, eye) > 60 || !models.Has(name)) return;
-        const float d = 0.25f;
-        var p = lily.Position;
-        float Height(float x, float z) => Swell.Height(x, z, lily.Depth, scene.WaterTime, world.Wind);
-        float here = Height(p.X, p.Z);
-        var up = Vector3.Normalize(new(here - Height(p.X + d, p.Z), d, here - Height(p.X, p.Z + d)));
-        scene.Add(models[name], Matrix4x4.CreateScale(lily.Scale) * Matrix4x4.CreateRotationY(lily.Turn) * Matrix4x4.CreateFromQuaternion(Pose.Between(Vector3.UnitY, up))
-            * Matrix4x4.CreateTranslation(p + new Vector3(0, here + 0.0005f, 0)));
+        float far = Vector3.Distance(lily.Position, eye);
+        if (far > 60) return;
+        var (at, turn, up) = lily.At(scene.WaterTime, world.Wind);
+        at.Y += world.Wake.LiftAt(at.X, at.Z);
+        var place = Matrix4x4.CreateRotationY(turn) * Matrix4x4.CreateFromQuaternion(Pose.Between(Vector3.UnitY, up)) * Matrix4x4.CreateTranslation(at);
+        float hour = world.Map.Hour + lily.Own, open = Terrain.Smooth(6, 9.5f, hour) * (1 - Terrain.Smooth(17, 20.5f, hour)) * (0.72f + 0.28f * MathF.Abs(MathF.Sin(lily.Own * 90)));
+        var model = lily.Flower ? blooms[(int)MathF.Round(open * (LilyShapes.Blooms - 1))] : pads[(int)(lily.Own * 97) % LilyShapes.Pads];
+        scene.Add(model, Matrix4x4.CreateScale(lily.Scale) * place, lily.Own, true);
+        if (far < 14) scene.Add(stem, Matrix4x4.CreateScale(1, lily.Depth, 1) * Matrix4x4.CreateRotationY(turn) * Matrix4x4.CreateTranslation(at));
     }
 
     private void AddFrog(Scene scene, GameWorld world, Frog frog, Vector3 eye, float between)

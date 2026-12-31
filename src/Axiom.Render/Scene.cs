@@ -63,6 +63,13 @@ public sealed class Scene
         Items.Add((model, world));
     }
 
+    /// <summary>Adds one of many that look a little different: own, from 0 to 1, takes the place of the first byte of the data of its vertices.</summary>
+    public void Add(GpuModel model, Matrix4x4 world, float own, bool different)
+    {
+        world.M24 = different ? -1 - own : 0;
+        Items.Add((model, world));
+    }
+
     /// <summary>Adds dough. The vertex shader folds and flattens it, in the space of whoever kneads it.</summary>
     public void Add(GpuModel model, in Dough dough, Matrix4x4 person)
     {

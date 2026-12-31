@@ -20,6 +20,7 @@ internal static class EditorPanel
         (Tool.Lake, "Lake", "Hold the left button and move to dig a lake and fill it.\nStart in a lake to make it larger."),
         (Tool.River, "River", "Hold the left button and draw a line.\nThe water runs to the lower end. Start or end in a lake to connect them."),
         (Tool.Dry, "Dry", "Takes water away. The ground keeps its shape."),
+        (Tool.Mud, "Mud", "Click on a lake or a stream, then choose how muddy it is.\nA stream reaches from one lake to the next."),
     ];
 
     public static void Show(Editor editor, float aspect, float scale)
@@ -69,6 +70,7 @@ internal static class EditorPanel
 
     private static void BrushOptions(Editor editor)
     {
+        if (editor.Tool == Tool.Mud) { MudOptions(editor); return; }
         float radius = editor.Radius, strength = editor.Strength, width = editor.RiverWidth, depth = editor.Depth;
         if (editor.Tool == Tool.River)
         {
@@ -88,6 +90,21 @@ internal static class EditorPanel
             if ((int)paint % 3 != 0) ImGui.SameLine();
             if (ImGui.RadioButton(paint.ToString(), editor.Paint == paint)) editor.Paint = paint;
         }
+    }
+
+    private static void MudOptions(Editor editor)
+    {
+        if (editor.ChosenWater is not { } water) { ImGui.TextDisabled("Click on a lake or a stream"); return; }
+        float mud = editor.ChosenMud ?? editor.Game.Map.Mud;
+        ImGui.TextUnformatted(water.Flows ? "This stream" : "This lake");
+        bool changed = ImGui.SliderFloat("Mud", ref mud, 0, 1, mud < 0.05f ? "clear" : "%.2f", ImGuiSliderFlags.NoInput);
+        // One drag of the slider is one step for undo.
+        if (ImGui.IsItemActivated()) editor.Changes.Begin();
+        if (changed) editor.MuddyChosen(MathF.Round(mud, 2));
+        if (ImGui.IsItemDeactivated()) editor.Changes.End();
+        ImGui.BeginDisabled(editor.ChosenMud is null);
+        if (ImGui.Button("Like all other water")) editor.MuddyChosen(null);
+        ImGui.EndDisabled();
     }
 
     private static void ModelList(Editor editor, float scale)
@@ -136,7 +153,11 @@ internal static class EditorPanel
         if (ImGui.Combo("Weather", ref weather, kinds, kinds.Length)) (map.Weather, editor.StartChanged) = ((WeatherKind)weather, true);
 
         float mud = map.Mud;
-        if (ImGui.SliderFloat("Mud in water", ref mud, 0, 1, "%.2f")) (map.Mud, editor.StartChanged) = (MathF.Round(mud, 2), true);
+        if (ImGui.SliderFloat("Mud in all water", ref mud, 0, 1, "%.2f"))
+        {
+            editor.Changes.MuddyWorld(MathF.Round(mud, 2));
+            editor.StartChanged = true;
+        }
 
         void Button(string name, bool enabled, Action action)
         {
@@ -178,7 +199,7 @@ internal static class EditorPanel
 
         if (editor.IsBrush && editor.Hover is { } center)
         {
-            float brush = editor.Tool == Tool.River ? editor.RiverWidth / 2 : editor.Radius;
+            float brush = editor.Tool switch { Tool.River => editor.RiverWidth / 2, Tool.Mud => 0.5f, _ => editor.Radius };
             Circle(a => OnTop(center.X + MathF.Cos(a) * brush, center.Z + MathF.Sin(a) * brush), White);
         }
         for (int i = 1; i < editor.RiverLine.Count; i++)
