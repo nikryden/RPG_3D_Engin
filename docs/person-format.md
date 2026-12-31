@@ -14,6 +14,8 @@ To put somebody in a world, write `person NAME` in the `.world` file, and a `pla
 
     person Alma
     work baker
+    mood tired 20-23
+    mood glad
 
     at 5 knead table
     at 18 sit fire-south
@@ -25,6 +27,7 @@ To put somebody in a world, write `person NAME` in the `.world` file, and a `pla
     say oven: My grandmother built it.
 
 - `at HOUR ACT PLACE`: from that hour on. Acts: stand, sit, sleep, knead, hoe, chop, warm, talk, mend. People find their own way around walls.
+- `mood KIND` or `mood KIND 20-23`: how somebody feels, which shows in the walk and the posture. The first line that fits the hour is used. Moods: calm, glad, proud, sad, tired, angry, afraid. What each one does to the body is a line of numbers in `Manner.cs`.
 - `say TOPIC: TEXT`: the answer to a topic. `say TOPIC 5-10:` counts only between those hours. The first line that fits is used, so special hours come first.
 - A word in `[brackets]` becomes something the player can ask about. It must have an answer in the same file.
 - `hello` is said first, `asleep` when woken, `goodbye` at the end. `name` and `work` can always be asked.
@@ -44,7 +47,7 @@ This needs Blender 5.3 with the MPFB 2.0.18 add-on and its "MakeHuman system ass
 
     axiom.exe render content/people/torvin.body --part body --move walk --time 0.3
 
-`--part` is body, face, hands or legs. `--move` is stand, walk, brisk, run, swim, tread, or an act.
+`--part` is body, face, hands or legs. `--move` is stand, walk, brisk, run, jump, leap, up, over, wall, swim, tread, or an act. `--mood` sets a mood.
 
 ## .body
 

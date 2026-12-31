@@ -5,7 +5,7 @@ using static SDL.SDL3;
 
 namespace Axiom.Render;
 
-public enum Key { Forward, Back, Left, Right, Run, Jump, Use, PassTime, Escape, Edit, TurnLeft, Delete, Control, Undo, Redo, Save, Copy }
+public enum Key { Forward, Back, Left, Right, Run, Jump, Use, PassTime, Escape, Edit, TurnLeft, Delete, Control, Undo, Redo, Save, Copy, Snapshot, Mood }
 
 /// <summary>
 /// A window with keyboard and mouse. While playing, a click captures the mouse to turn the camera and Esc
@@ -23,7 +23,8 @@ public sealed unsafe class GameWindow : IDisposable
         (SDL_Scancode.SDL_SCANCODE_E, Key.Use), (SDL_Scancode.SDL_SCANCODE_T, Key.PassTime),
         (SDL_Scancode.SDL_SCANCODE_ESCAPE, Key.Escape), (SDL_Scancode.SDL_SCANCODE_F1, Key.Edit),
         (SDL_Scancode.SDL_SCANCODE_Q, Key.TurnLeft), (SDL_Scancode.SDL_SCANCODE_DELETE, Key.Delete),
-        (SDL_Scancode.SDL_SCANCODE_LCTRL, Key.Control),
+        (SDL_Scancode.SDL_SCANCODE_LCTRL, Key.Control), (SDL_Scancode.SDL_SCANCODE_M, Key.Mood),
+        (SDL_Scancode.SDL_SCANCODE_P, Key.Snapshot), (SDL_Scancode.SDL_SCANCODE_F12, Key.Snapshot),
     ];
 
     /// <summary>With Ctrl held, these replace what the key does alone.</summary>

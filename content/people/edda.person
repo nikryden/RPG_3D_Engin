@@ -1,5 +1,7 @@
 person Edda
 work herbalist
+mood sad 16-22
+mood calm
 
 at 7 sit edda-bench-south
 at 9:30 talk well-south

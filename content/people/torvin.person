@@ -1,5 +1,7 @@
 person Torvin
 work woodcutter
+mood angry 5-10
+mood proud
 
 at 6 chop block
 at 9 sit edda-bench-north

@@ -41,13 +41,13 @@ internal static class EditorPanel
         Hint("Right button: look    WASD: move    Wheel: zoom    F1: play from here", scale);
     }
 
-    /// <summary>One line of text at the bottom of the screen.</summary>
-    public static void Hint(string text, float scale)
+    /// <summary>One line of text at the bottom of the screen. Line 1 is above line 0.</summary>
+    public static void Hint(string text, float scale, int line = 0)
     {
         var size = ImGui.GetIO().DisplaySize;
-        ImGui.SetNextWindowPos(new(size.X / 2, size.Y - 24 * scale), ImGuiCond.Always, new(0.5f, 1));
+        ImGui.SetNextWindowPos(new(size.X / 2, size.Y - (24 + 44 * line) * scale), ImGuiCond.Always, new(0.5f, 1));
         ImGui.SetNextWindowBgAlpha(0.55f);
-        ImGui.Begin("hint", ImGuiWindowFlags.NoDecoration | ImGuiWindowFlags.NoInputs | ImGuiWindowFlags.AlwaysAutoResize | ImGuiWindowFlags.NoSavedSettings);
+        ImGui.Begin($"hint{line}", ImGuiWindowFlags.NoDecoration | ImGuiWindowFlags.NoInputs | ImGuiWindowFlags.AlwaysAutoResize | ImGuiWindowFlags.NoSavedSettings);
         ImGui.TextUnformatted(text);
         ImGui.End();
     }

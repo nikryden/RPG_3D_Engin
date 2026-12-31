@@ -12,7 +12,8 @@ using Axiom.Render;
 const string usage = """
     axiom check <model.sdf>
     axiom render <model.sdf|name.body> [--out file.png] [--size 512] [--views 1|4] [--yaw deg] [--pitch deg]
-                 people also: [--part body|face|hands|legs] [--move stand|walk|run|swim|...] [--time stride or seconds]
+                 people also: [--part body|face|hands|legs] [--move stand|walk|run|jump|leap|up|over|wall|swim|...] [--time stride or seconds]
+                 [--mood calm|glad|proud|sad|tired|angry|afraid] [--height m]
     """;
 
 try
@@ -73,7 +74,30 @@ static void Render(string path, Dictionary<string, string> options)
     {
         float time = float.Parse(options.GetValueOrDefault("time", "0"), CultureInfo.InvariantCulture);
         var pose = new Pose(s);
-        (how switch { "stand" => Stance.Standing(s), "walk" => Gait.At(s, time, 1.9f), "brisk" => Gait.At(s, time, 2.6f), "run" => Gait.At(s, time, 5.6f), "swim" => Swimming.At(s, time, 1.2f), "tread" => Swimming.At(s, time, 0), _ when Enum.TryParse<Act>(how, true, out var act) => Acts.At(s, act, time), _ => throw new ArgumentException($"nobody can '{how}'") }).Solve(pose);
+        var manner = Manner.Of(Enum.Parse<Mood>(options.GetValueOrDefault("mood", "calm"), true));
+        float high = float.Parse(options.GetValueOrDefault("height", "1.1"), CultureInfo.InvariantCulture);
+        Stance Climb(ClimbKind kind)
+        {
+            // The hands hold 0.45 m ahead of where the climb began.
+            var (ahead, up) = Climbing.Way(kind, time, 0.45f, 0.3f, high);
+            return Climbing.At(s, new(kind, time, default, high), new(0, high - up, 0.45f - ahead));
+        }
+        (how switch
+        {
+            "stand" => Stance.Standing(s),
+            "walk" => Gait.At(s, time, 1.9f * manner.Pace, manner),
+            "brisk" => Gait.At(s, time, 2.6f, manner),
+            "run" => Gait.At(s, time, 5.6f * manner.Pace, manner),
+            "jump" => Leaping.At(s, time, 0, 1),
+            "leap" => Leaping.At(s, time, 5.6f, 1),
+            "up" => Climb(ClimbKind.Up),
+            "over" => Climb(ClimbKind.Over),
+            "wall" => Climbing.At(s, new(ClimbKind.Wall, 0, default, 0, time, high), default),
+            "swim" => Swimming.At(s, time, 1.2f),
+            "tread" => Swimming.At(s, time, 0),
+            _ when Enum.TryParse<Act>(how, true, out var act) => Acts.At(s, act, time),
+            _ => throw new ArgumentException($"nobody can '{how}'"),
+        }).Solve(pose);
         return pose;
     }
     Bounds Part(string name)

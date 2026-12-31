@@ -126,8 +126,8 @@ def loft(bm, frame, rings, sides=14, power=2.0):
 
 
 def sword(fit, source):
-    """In its scabbard on the back, with the handle over the right shoulder. Leather and metal parts."""
-    top, low = Vector((-0.150, 0, fit.shoulder.z + 0.045)), Vector((0.135, 0, fit.waist + 0.01))
+    """In its scabbard on the back, with the handle over the right shoulder. Steep enough that elbows pass the tip."""
+    top, low = Vector((-0.108, 0, fit.shoulder.z + 0.045)), Vector((0.030, 0, fit.waist + 0.01))
     bm = bmesh.new()
     bm.from_mesh(source.data)
     tree = BVHTree.FromBMesh(bm)
@@ -137,7 +137,7 @@ def sword(fit, source):
         hits = [tree.ray_cast(Vector((p.x + dx, 1, p.z)), Vector((0, -1, 0)))[0] for dx in (-0.02, 0, 0.02)]
         return max((h.y for h in hits if h), default=0)
     way = low - top
-    behind = max(back(top + way * t) for t in (0.15, 0.3, 0.45, 0.6, 0.75, 0.9)) + 0.022
+    behind = max(back(top + way * t) for t in (0.15, 0.3, 0.45, 0.6, 0.75, 0.9)) + 0.026
     top.y, low.y = behind - 0.004, behind + 0.004
     down = (low - top).normalized()
     side = Vector((0, 1, 0)).cross(down).normalized()
@@ -154,7 +154,7 @@ def sword(fit, source):
             shrink = 0.62 if low > 0.6 else 1
             loft(bm, frame, [(low, wide, 0.0145), (low + 0.004, wide + 0.0015, 0.0155), (high - 0.004, (wide + 0.0015) * shrink, 0.0155 * shrink), (high, wide * shrink * 0.6, 0.0145 * shrink * 0.6)], power=1.8)
         across = frame @ Matrix.Translation((0, 0, -0.018)) @ Matrix.Rotation(math.pi / 2, 4, "Y")
-        loft(bm, across, [(-0.108, 0.006, 0.006), (-0.098, 0.0125, 0.0105), (-0.085, 0.009, 0.0085), (-0.03, 0.0095, 0.009), (0, 0.0135, 0.0135), (0.03, 0.0095, 0.009), (0.085, 0.009, 0.0085), (0.098, 0.0125, 0.0105), (0.108, 0.006, 0.006)], 10)
+        loft(bm, across, [(-0.082, 0.006, 0.006), (-0.074, 0.0125, 0.0105), (-0.064, 0.009, 0.0085), (-0.03, 0.0095, 0.009), (0, 0.0135, 0.0135), (0.03, 0.0095, 0.009), (0.064, 0.009, 0.0085), (0.074, 0.0125, 0.0105), (0.082, 0.006, 0.006)], 10)
         loft(bm, frame, [(-0.160 - 0.021 + 0.021 * math.cos(a), max(0.021 * math.sin(a), 0.002), max(0.016 * math.sin(a), 0.002)) for a in (math.pi * i / 8 for i in range(9))], 12)
     return solid("scabbard", leather), solid("hilt", metal)
 

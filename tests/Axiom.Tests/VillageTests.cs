@@ -76,7 +76,7 @@ public class VillageTests
                 late[p.Key] = there ? 0 : late.GetValueOrDefault(p.Key) + Physics.Step;
                 if (there) arrived.Add((p.Key, duty.Hour));
                 Assert.True(late[p.Key] < 45, $"{p.Key} does not get to {duty.Place}, and is at {p.Position}");
-                Assert.InRange(p.Speed, 0, 1.6f);
+                Assert.InRange(p.Speed, 0, 1.8f);
             }
         }
         Assert.Equal(world.Village.People.Sum(p => p.Card.Day.Count), arrived.Count);

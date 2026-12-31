@@ -125,8 +125,8 @@ def make(name):
         elif kind in ("strap", "bracers", "guard"): shape = getattr(gear, kind)(fit, vest or upper)
         elif kind == "sword":
             shape, hilt = gear.sword(fit, vest or upper)
-            worn.append(("hilt", "metal", hilt, linear("#8f8a80"), 0.32, "chest"))
-            how = "chest"
+            worn.append(("hilt", "metal", hilt, linear("#8f8a80"), 0.32, "back"))
+            how = "back"
         elif kind == "pouch":
             buckle, shape = gear.belongings(fit, band)
             worn.append(("buckle", "metal", buckle, linear("#a8813f"), 0.35, "hips"))
@@ -184,7 +184,7 @@ def make(name):
         beard.strands(os.path.join(FOLDER, "pictures", "strands.png"))
         out.add("beard", "hair", tailor.smooth(beard.grow(fit, chin, 1500, {"full": 0.055, "short": 0.018}[look["beard"]])), dyed(hair, 0.21), 0.7, "pictures/strands.png", weights="near", levels=(1,))
     for part, kind, shape, c, rough, how in worn:
-        out.add(part, kind, tailor.smooth(shape), c, rough, weights=how if how in ("skirt", "cape", "waist", "chest", "hips") else None, paint=(lambda p, near=trims[part]: (near(p), 0)) if part in trims else None,
+        out.add(part, kind, tailor.smooth(shape), c, rough, weights=how if how in ("skirt", "cape", "waist", "chest", "back", "hips") else None, paint=(lambda p, near=trims[part]: (near(p), 0)) if part in trims else None,
                 levels=(0.55, 0.18, 0.05) if len(shape.data.polygons) > 9000 else (1, 0.4, 0.12))
     size = out.save(os.path.join(FOLDER, name + ".body"), name)
     print(f"ok {name}.body, {size / 1e6:.1f} MB, {[(p['name'], p['levels'][0]['indices'] // 3) for p in out.parts]}, {time.time() - started:.0f} s", flush=True)

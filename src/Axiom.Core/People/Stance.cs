@@ -16,11 +16,16 @@ public struct SideStance
     public Vector3 Elbow;
     /// <summary>0 is a stretched hand, 1.5 a fist.</summary>
     public float Curl;
+    /// <summary>The shoulder: up, and forward.</summary>
+    public Vector2 Shoulder;
+    /// <summary>The hand bends towards the palm.</summary>
+    public float Wrist;
 
     public static SideStance Mix(in SideStance a, in SideStance b, float t) => new()
     {
         Foot = Vector3.Lerp(a.Foot, b.Foot, t), FootPitch = float.Lerp(a.FootPitch, b.FootPitch, t), Toes = float.Lerp(a.Toes, b.Toes, t),
         Knee = Vector3.Lerp(a.Knee, b.Knee, t), Hand = Vector3.Lerp(a.Hand, b.Hand, t), Elbow = Vector3.Lerp(a.Elbow, b.Elbow, t), Curl = float.Lerp(a.Curl, b.Curl, t),
+        Shoulder = Vector2.Lerp(a.Shoulder, b.Shoulder, t), Wrist = float.Lerp(a.Wrist, b.Wrist, t),
     };
 }
 
@@ -36,6 +41,8 @@ public struct Stance
     public Vector3 Hips, Spine, Chest;
     /// <summary>Head: yaw to the left and pitch down, seen from the body as a whole.</summary>
     public Vector2 Look;
+    /// <summary>The head leans to the right.</summary>
+    public float Tilt;
     /// <summary>0: hands move along with the chest. 1: they stay where they are.</summary>
     public float HandsFixed;
     public SideStance Left, Right;
@@ -43,7 +50,7 @@ public struct Stance
     public static Stance Mix(in Stance a, in Stance b, float t) => t <= 0 ? a : t >= 1 ? b : new()
     {
         Shift = Vector3.Lerp(a.Shift, b.Shift, t), Hips = Vector3.Lerp(a.Hips, b.Hips, t), Spine = Vector3.Lerp(a.Spine, b.Spine, t), Chest = Vector3.Lerp(a.Chest, b.Chest, t),
-        Look = Vector2.Lerp(a.Look, b.Look, t), HandsFixed = float.Lerp(a.HandsFixed, b.HandsFixed, t),
+        Look = Vector2.Lerp(a.Look, b.Look, t), Tilt = float.Lerp(a.Tilt, b.Tilt, t), HandsFixed = float.Lerp(a.HandsFixed, b.HandsFixed, t),
         Left = SideStance.Mix(a.Left, b.Left, t), Right = SideStance.Mix(a.Right, b.Right, t),
     };
 
@@ -86,12 +93,12 @@ public struct Stance
         pose[Joint.Spine] = Pose.Turn(Spine.X, Spine.Y, Spine.Z);
         pose[Joint.Chest] = Pose.Turn(Chest.X, Chest.Y, Chest.Z);
         // The head keeps its own direction, whatever the chest does. The neck takes a part of the turn.
-        var head = Pose.Turn(Look.Y, Look.X);
+        var head = Pose.Turn(Look.Y, Look.X, Tilt);
         var toHead = Quaternion.Conjugate(pose.Total(Joint.Chest)) * head;
         pose[Joint.Neck] = Quaternion.Slerp(Quaternion.Identity, toHead, 0.45f);
         pose[Joint.Head] = Quaternion.Conjugate(pose[Joint.Neck]) * toHead;
         foreach (int side in (ReadOnlySpan<int>)[1, -1])
-            pose[Skeleton.Side(Joint.LeftCollar, side)] = Pose.Turn(0, 0, -0.10f * side);
+            pose[Skeleton.Side(Joint.LeftCollar, side)] = Pose.Turn(0, -(side > 0 ? Left : Right).Shoulder.Y * side, ((side > 0 ? Left : Right).Shoulder.X - 0.10f) * side);
         pose.Place();
         Bend(pose, 1, Left);
         Bend(pose, -1, Right);
@@ -110,7 +117,8 @@ public struct Stance
         var hand = Vector3.Lerp(along, plan.Hand, HandsFixed);
         var elbow = Vector3.TransformNormal(plan.Elbow, pose.At(Joint.Chest));
         pose.Reach(J(Joint.LeftArm), J(Joint.LeftElbow), J(Joint.LeftHand), pose.Into(collar, hand), pose.TurnInto(collar, elbow));
-        pose[J(Joint.LeftHand)] = Quaternion.Identity;
+        // The palm looks to the body, so the hand bends around the way the arm goes to the front.
+        pose[J(Joint.LeftHand)] = Quaternion.CreateFromAxisAngle(s.Way(J(Joint.LeftLittle1), J(Joint.LeftIndex1)), -side * plan.Wrist);
         pose.Curl(side, plan.Curl);
     }
 }

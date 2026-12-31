@@ -103,6 +103,7 @@ class Packer:
                 for g in close.groups:
                     if g.group in names: w[names[g.group]] = w.get(names[g.group], 0) + g.weight
             elif kind in ("chest", "hips"): w = {kind.capitalize(): 1}
+            elif kind == "back": w = {"Cape": 1}  # hangs there and swings
             elif kind == "cape":
                 top, middle, hem = (self.joints[n].z for n in ("Cape", "CapeMiddle", "CapeHem"))
                 if p.z > top:

@@ -20,23 +20,33 @@ public readonly record struct Motion(Vector3 Position, float Facing)
     public Vector4? Carried { get; init; }
     public Vector3? LookAt { get; init; }
     public bool Speaking { get; init; }
+    /// <summary>How a mood shows, or null for calm.</summary>
+    public Manner? Manner { get; init; }
+    /// <summary>0 is rested and 1 out of breath.</summary>
+    public float Effort { get; init; }
+    /// <summary>Bent knees before a jump, 0 to 1.</summary>
+    public float Crouch { get; init; }
+    public Climb? Climb { get; init; }
     /// <summary>The height of the ground in the world.</summary>
     public Func<float, float, float>? Ground { get; init; }
 }
 
-/// <summary>Turns what somebody does into the pose of a body, with soft changes, breathing, blinking and a cape that swings.</summary>
-public sealed class Mover(Skeleton skeleton, int seed)
+/// <summary>Turns what somebody does into the pose of a body, with soft changes, breathing, blinking and a cape or a sword that swings.</summary>
+public sealed class Mover(Skeleton skeleton, int seed, bool sword = false)
 {
     public Skeleton Skeleton => skeleton;
     private readonly Pose pose = new(skeleton);
     private bool begun;
     private float clock = seed * 7.13f, speed, going, wet, air, carrying, looking, shuffle, afloat, hurry, bank, step, change = 1, facing = float.NaN;
-    private float speedBefore;
+    private float speedBefore, breath, dip, dipSpeed, fell, hold, height, climbing;
+    private int lead = 1;
+    private Climb climb;
+    private Vector3 edge;
+    private readonly Hanging hanging = new(sword);
     private Act act;
     private Stance last;
     private Vector2 look;
     private Vector3 held;
-    private readonly float[] cape = new float[3], capeSpeed = new float[3];
 
     /// <summary>Call once per frame.</summary>
     public Pose Update(in Motion m, float seconds)
@@ -71,12 +81,27 @@ public sealed class Mover(Skeleton skeleton, int seed)
         stance.Right.Foot.Y += shuffle * 0.05f * MathF.Max(-MathF.Sin(step * MathF.Tau), 0);
         last = stance;
 
-        if (going > 0.01f) stance = Stance.Mix(stance, Gait.At(s, m.Stride, MathF.Max(speed, 0.3f), Below(m)), going);
+        // Nobody takes the same step twice.
+        var how = m.Manner ?? Manner.Calm;
+        float whim = MathF.Sin(clock * 0.83f) * MathF.Sin(clock * 0.31f + seed), other = MathF.Sin(clock * 0.57f + 2) * MathF.Sin(clock * 0.23f + seed);
+        var manner = how with { Arms = how.Arms * (1 + 0.10f * whim), Sway = how.Sway * (1 + 0.15f * other), Twist = how.Twist * (1 - 0.08f * other) };
+        if (going > 0.01f) stance = Stance.Mix(stance, Gait.At(s, m.Stride, MathF.Max(speed, 0.3f), manner, Below(m)), going);
+        // Feet are lifted between standing and walking, they do not glide.
+        float between = going * (1 - going) * 4;
+        stance.Left.Foot.Y += between * MathF.Min(0.12f * MathF.Abs(stance.Left.Foot.Z - last.Left.Foot.Z), 0.05f);
+        stance.Right.Foot.Y += between * MathF.Min(0.12f * MathF.Abs(stance.Right.Foot.Z - last.Right.Foot.Z), 0.05f);
         stance.Hips += new Vector3(hurry, 0, -bank) * 0.5f;
         stance.Spine += new Vector3(hurry, 0, -bank) * 0.5f;
         stance.Shift.X += bank * 0.12f;
-        if (air > 0.01f) stance = Stance.Mix(stance, Flying(s, m.Rise), air);
+        Feel(ref stance, how, m.Effort, seconds);
+        if (air < 0.05f) lead = m.Stride - MathF.Floor(m.Stride) is > 0.15f and < 0.65f ? -1 : 1;
+        if (air > 0.01f) stance = Stance.Mix(stance, Leaping.At(s, m.Rise, m.Speed, lead), air);
+        Give(ref stance, m, seconds);
         if (wet > 0.01f) stance = Stance.Mix(stance, Swimming.At(s, m.Stride, afloat), wet);
+        // Climbing says where hands and feet are, whatever the rest was doing.
+        Follow(ref hold, m.Climb is null ? 0 : 1, m.Climb is null ? 9 : 16);
+        if (m.Climb is { } now) (climb, edge) = (now, Vector3.Transform(now.Edge - m.Position, Quaternion.CreateFromAxisAngle(Vector3.UnitY, -m.Facing)));
+        if (hold > 0.01f) stance = Stance.Mix(stance, Climbing.At(s, climb, edge), hold * hold * (3 - 2 * hold));
         if (m.Carried is { } thing) held = Vector3.Transform(thing.AsVector3() - m.Position, Quaternion.CreateFromAxisAngle(Vector3.UnitY, -m.Facing));
         if (carrying > 0.01f) Hold(ref stance, m.Carried?.W ?? 0.15f);
         LookAround(ref stance, m, seconds);
@@ -87,6 +112,52 @@ public sealed class Mover(Skeleton skeleton, int seed)
         return pose;
 
         void Follow(ref float value, float target, float quick) => value = begun ? value + (target - value) * (1 - MathF.Exp(-seconds * quick)) : target;
+    }
+
+    /// <summary>The mood and the breath show in every pose of somebody who stands or walks.</summary>
+    private void Feel(ref Stance stance, Manner how, float effort, float seconds)
+    {
+        breath += seconds * float.Lerp(0.24f, 0.85f, effort) * MathF.Tau;
+        float dry = act == Act.Sleep ? 0 : 1 - wet, still = dry * (1 - going), deep = MathF.Sin(breath) * float.Lerp(0.010f, 0.055f, effort) * dry;
+        stance.Spine.X += (0.55f * how.Stoop + 0.10f * effort * (1 - going)) * dry;
+        stance.Chest.X += 0.45f * how.Stoop * dry - deep;
+        stance.Shift.Z -= 0.09f * how.Stoop * dry;
+        stance.Look.Y += how.Head * dry * (1 - 0.6f * Gait.Running(speed)) - 0.4f * deep;
+        foreach (int side in (ReadOnlySpan<int>)[1, -1])
+        {
+            ref var half = ref side > 0 ? ref stance.Left : ref stance.Right;
+            half.Shoulder.X += how.Shoulders * still + deep * 0.9f;
+            half.Curl = float.Lerp(half.Curl, MathF.Max(half.Curl, 1.35f), how.Fist * still);
+        }
+    }
+
+    /// <summary>Knees and back bend before a jump, and catch the weight after a fall.</summary>
+    private void Give(ref Stance stance, in Motion m, float seconds)
+    {
+        if (m.Airborne) fell = MathF.Max(fell, -m.Rise);
+        else if (fell > 0)
+        {
+            if (!m.Swimming && m.Climb is null) dipSpeed -= MathF.Min(fell * 0.42f, 3.2f);
+            fell = 0;
+        }
+        for (float left = MathF.Min(seconds, 0.1f); left > 1e-5f; left -= 1 / 120f)
+        {
+            float dt = MathF.Min(left, 1 / 120f);
+            dipSpeed += ((-0.17f * m.Crouch - dip) * (m.Crouch > 0 ? 420 : 150) - dipSpeed * (m.Crouch > 0 ? 34 : 19)) * dt;
+            dip = Math.Clamp(dip + dipSpeed * dt, -0.34f, 0.02f);
+        }
+        float low = -dip * (1 - wet) * (1 - air);
+        if (low < 0.002f) return;
+        stance.Shift += new Vector3(0, -low, -0.22f * low);
+        stance.Hips.X += 1.5f * low;
+        stance.Spine.X += 0.9f * low;
+        stance.Look.Y += 0.5f * low;
+        // Arms go back to gather a swing, or out for balance.
+        foreach (int side in (ReadOnlySpan<int>)[1, -1])
+        {
+            ref var half = ref side > 0 ? ref stance.Left : ref stance.Right;
+            half.Hand = Vector3.Lerp(half.Hand, m.Crouch > 0 ? Stance.Arm(skeleton, side, -0.85f, 0.35f, 0.30f, 0) : Stance.Arm(skeleton, side, 0.35f, 0.75f, 0.65f, 0), MathF.Min(low * 4.5f, 1) * (1 - stance.HandsFixed));
+        }
     }
 
     private Stance still = Stance.Standing(skeleton);
@@ -113,21 +184,6 @@ public sealed class Mover(Skeleton skeleton, int seed)
             leg.Foot.Y += ground(leg.Foot.X, leg.Foot.Z + 0.05f);
             leg.FootPitch -= MathF.Atan((ground(leg.Foot.X, leg.Foot.Z + 0.13f) - ground(leg.Foot.X, leg.Foot.Z - 0.05f)) / 0.18f);
         }
-    }
-
-    /// <summary>In the air: one knee up while rising, both legs down for landing.</summary>
-    private static Stance Flying(Skeleton s, float rise)
-    {
-        var stance = Stance.Standing(s);
-        float up = Math.Clamp(rise / 4, -1, 1), tuck = 0.5f + 0.5f * up;
-        stance.Spine = new(0.12f, 0, 0);
-        stance.Shift = new(0, -0.02f, 0);
-        stance.Left.Foot += new Vector3(0, 0.12f + 0.22f * tuck, 0.18f);
-        stance.Right.Foot += new Vector3(0, 0.06f + 0.10f * tuck, -0.20f);
-        (stance.Left.FootPitch, stance.Right.FootPitch) = (0.25f, 0.55f);
-        stance.Left.Hand = Stance.Arm(s, 1, -0.25f + 0.2f * up, 0.7f, 0.65f, 0);
-        stance.Right.Hand = Stance.Arm(s, -1, 0.35f + 0.2f * up, 0.8f, 0.65f, 0);
-        return stance;
     }
 
     private void Hold(ref Stance stance, float width)
@@ -179,25 +235,13 @@ public sealed class Mover(Skeleton skeleton, int seed)
 
     private float Chance(float n) => MathF.Abs(MathF.Sin((n + seed * 17) * 12.9898f) * 43758.547f) % 1;
 
-    /// <summary>The cape hangs down, lags behind when walking off and swings with the steps.</summary>
+    /// <summary>What hangs on the back lags behind when walking off and swings with the steps.</summary>
     private void Swing(in Motion m, in Stance stance, float seconds, float rate)
     {
         float lean = stance.Hips.X + stance.Spine.X + stance.Chest.X, drift = MathF.Min(speed * 0.085f, 0.55f) * (1 - wet) + MathF.Min(MathF.Abs(rate) * 0.04f, 0.2f);
-        float wave = 0.035f * going * MathF.Sin(m.Stride * 2 * MathF.Tau) + 0.02f * MathF.Sin(clock * 1.7f);
-        ReadOnlySpan<float> wanted = [drift * 0.75f - lean * (1 - wet) + wave, drift * 0.35f + wave * 1.6f, drift * 0.15f + wave * 2.2f + 0.10f * Math.Clamp(-m.Rise * air / 3, 0, 3)];
-        float left = MathF.Min(seconds, 0.1f);
-        for (int n = 0; left > 0 && n < 12; n++, left -= 1 / 120f)
-        {
-            float dt = MathF.Min(left, 1 / 120f);
-            for (int i = 0; i < 3; i++)
-            {
-                capeSpeed[i] += ((wanted[i] - cape[i]) * (70 - 14 * i) - capeSpeed[i] * (9 - i)) * dt;
-                cape[i] += capeSpeed[i] * dt;
-            }
-        }
-        // Never into the legs.
-        pose[Joint.Cape] = Pose.Turn(MathF.Max(cape[0], -lean * 0.4f - 0.02f));
-        pose[Joint.CapeMiddle] = Pose.Turn(MathF.Max(cape[1], -0.03f));
-        pose[Joint.CapeHem] = Pose.Turn(MathF.Max(cape[2], -0.05f));
+        float wave = 0.035f * going * MathF.Sin(m.Stride * 2 * MathF.Tau) + 0.02f * MathF.Sin(clock * 1.7f) + 0.04f * Math.Clamp(-m.Rise * air / 3, 0, 3);
+        float rising = seconds > 0 ? (stance.Shift.Y - height) / seconds + m.Rise * air : 0, jolt = seconds > 0 ? Math.Clamp((rising - climbing) / seconds, -30, 30) : 0;
+        (height, climbing) = (stance.Shift.Y, rising);
+        hanging.Swing(pose, lean * (1 - wet), stance.Hips.Z + stance.Spine.Z + stance.Chest.Z, stance.Hips.Y + stance.Spine.Y + stance.Chest.Y, drift, wave, jolt, seconds);
     }
 }

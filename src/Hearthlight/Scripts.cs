@@ -6,6 +6,8 @@ using Axiom.Sim;
 /// <summary>Plays short scenes without a window and saves a picture, to check changes.</summary>
 internal static class Scripts
 {
+    private static Film? film;
+
     public static void TakePicture(Game game, Renderer renderer, GpuDevice device, string path, string? play, Func<string, float, float> value)
     {
         int width = (int)value("--width", 1280), height = (int)value("--height", 720);
@@ -15,12 +17,22 @@ internal static class Scripts
         renderer.Gui = gui;
         var editor = new Editor(game, "unused");
         world.Weather = Weather.Of(game.Map.Weather);
+        if (value("--frames", 0) is > 0 and var frames)
+            film = new(game, renderer, (int)frames, (int)(value("--from", 0) * 60), (int)(value("--seconds", 1.5f) * 60), width, height, value("--turn", 0) * MathF.PI / 180);
         if (play == "edit") Edit(game, editor);
         else if (play == "ground") PaintSamples(game, editor);
         else if (play is "water" or "swim") Water(game, editor, play == "swim", (int)(value("--seconds", 1.5f) * 60), new(value("--at", 3), value("--z", -11)));
         else if (play == "prints") Prints(game, editor, (int)(value("--seconds", 6) * 60), value("--run", 0) > 0);
-        else Walk(game, play, (int)(value("--seconds", 1.5f) * 60));
+        else if (play?.StartsWith("climb-") == true) Climb(game, play[6..], (int)(value("--seconds", 1.5f) * 60), value("--run", 0) > 0);
+        else Walk(game, play, (int)(value("--seconds", 1.5f) * 60), value("--run", 0) > 0);
 
+        if (film is not null)
+        {
+            film.Save(path);
+            renderer.Gui = null;
+            Console.WriteLine($"ok {path}");
+            return;
+        }
         camera.Yaw += value("--turn", 0) * MathF.PI / 180;
         for (int i = 0; i < 20; i++)
         {
@@ -44,7 +56,7 @@ internal static class Scripts
         Console.WriteLine($"ok {path} (hour {world.Hour:0.0}, {renderer.Triangles / 1000} k triangles with shadows)");
     }
 
-    private static void Walk(Game game, string? play, int steps)
+    private static void Walk(Game game, string? play, int steps, bool run)
     {
         var world = game.World;
         for (int i = 0; i < steps; i++)
@@ -53,6 +65,7 @@ internal static class Scripts
             var toCrate = Vector3.Normalize(new Vector3(-1.4f, 0, -2.1f) - world.Player.Position with { Y = 0 });
             world.Advance(play switch
             {
+                "jump" => new(game.FromCamera(0, 1) * (run ? 5.6f : 0), Jump: i == 60),
                 "walk" => new(game.FromCamera(0, 1) * 1.9f),
                 "run" => new(game.FromCamera(0, 1) * 5.6f),
                 "carry" or "throw" when world.Carrying is null && i < 100 => new(i < 45 ? toCrate * 2 : default, Use: i == 60, Aim: toCrate),
@@ -61,6 +74,28 @@ internal static class Scripts
                 "throw" => new(default, Throw: i == steps - 28, Aim: game.Aim),
                 _ => default,
             });
+            film?.Step(i);
+        }
+    }
+
+    /// <summary>Puts something in the way and climbs it. "rock" climbs what is there.</summary>
+    private static void Climb(Game game, string what, int steps, bool run)
+    {
+        var world = game.World;
+        var way = game.FromCamera(0, 1);
+        if (what != "rock")
+        {
+            var at = world.Player.Position + way * 3;
+            game.Map.Things[game.Map.Things.Keys.DefaultIfEmpty().Max() + 1] = new(what, at.X, at.Z, -game.Models.Baked[what].Bounds.Min.Y, game.Camera.Yaw * 180 / MathF.PI);
+            world.Restart();
+        }
+        bool begun = false;
+        for (int i = 0; i < steps; i++)
+        {
+            bool jump = !begun && world.Player.Ahead is not null;
+            world.Advance(new(way * (run ? 5.6f : 1.9f), Jump: jump));
+            begun |= world.Player.Climbing is not null;
+            film?.Step(i);
         }
     }
 

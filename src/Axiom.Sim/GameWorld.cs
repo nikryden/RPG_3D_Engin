@@ -49,7 +49,7 @@ public sealed class GameWorld : IDisposable
     public GameWorld(WorldMap map, IReadOnlyDictionary<string, BakedModel> models, IReadOnlyDictionary<string, PersonCard>? people = null)
     {
         (Map, this.models, Village) = (map, models, new(this, people ?? new Dictionary<string, PersonCard>()));
-        Player = new(Physics, OnGround(map.Start.X, map.Start.Y));
+        Player = new(Physics, OnGround(map.Start.X, map.Start.Y), Terrain);
         Hour = map.Hour;
         Restart();
     }
@@ -112,7 +112,7 @@ public sealed class GameWorld : IDisposable
         foreach (var body in Physics.Loose)
             if (body.Awake) NeedGround(body.Position, wait: true, around: 0);
 
-        Player.Advance(wishes.Move, wishes.Jump, Floating.Surface(Terrain, Player.Position.X, Player.Position.Z, Time, Wind));
+        Player.Advance(wishes.Move, wishes.Jump, Floating.Surface(Terrain, Player.Position.X, Player.Position.Z, Time, Wind), Carrying is null);
         InReach = Carrying is null ? FindInReach(wishes.Aim) : null;
         Village.Advance(wishes);
         if (Village.Near is not null || Village.Talk is not null) InReach = null;
@@ -132,26 +132,26 @@ public sealed class GameWorld : IDisposable
     private void LeaveTraces()
     {
         Traces.Advance(Player.Position);
-        if (Player.Depth < 0.1f && !Player.Swimming)
+        if (Player.Depth < 0.1f && !Player.Swimming && Player.Climbing is null)
         {
-            if (Player.Footfall) Print(Player.Position, Player.Facing, Player.Stride, (Player.Velocity with { Y = 0 }).Length());
+            if (Player.Footfall) Print(Player.Position, Player.Facing, Player.Stride, (Player.Velocity with { Y = 0 }).Length(), Player.Manner);
             if (Player.Landing > 1.5f)
-                foreach (float stride in (ReadOnlySpan<float>)[0, 0.5f]) Print(Player.Position, Player.Facing, stride, 0.3f);
+                foreach (float stride in (ReadOnlySpan<float>)[0, 0.5f]) Print(Player.Position, Player.Facing, stride, 0.3f, Player.Manner);
         }
         Trail.Follow(Player, Player.Position, 0.27f, Player.Velocity.Length(), Time);
         foreach (var person in Village.People)
         {
             if (Vector3.DistanceSquared(person.Position, Player.Position) > 24 * 24) continue;
-            if (person.Footfall) Print(person.Position, person.Facing, person.Stride, person.Speed);
+            if (person.Footfall) Print(person.Position, person.Facing, person.Stride, person.Speed, person.Manner);
             Trail.Follow(person, person.Position, 0.27f, person.Speed, Time);
         }
     }
 
-    private void Print(Vector3 body, float facing, float stride, float speed)
+    private void Print(Vector3 body, float facing, float stride, float speed, Manner manner)
     {
         // The left foot lands at whole strides, the right one halfway.
         int side = (int)MathF.Floor(stride * 2) % 2 == 0 ? 1 : -1;
-        var (across, ahead) = Gait.Landing(speed);
+        var (across, ahead) = Gait.Landing(speed, manner);
         float sin = MathF.Sin(facing), cos = MathF.Cos(facing);
         var at = new Vector2(body.X + across * side * cos + ahead * sin, body.Z - across * side * sin + ahead * cos);
         // Not on a floor or a rock above the ground.

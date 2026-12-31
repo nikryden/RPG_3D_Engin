@@ -106,6 +106,7 @@ Each one ends in something you can run. We do not start the next until the curre
 | **M3a+ Lush** (done) | Walk down the village road and look around | Cobbles, flower beds, climbing roses, sagging thatch, smoke, soft light and haze, embroidered clothes and gear |
 | **M3a++ Field** (done) | Walk between the rows south of the fire | Ploughed ground as a paint, and crops that stand in rows: barley, cabbage, turnips, beans, pumpkins |
 | **M3a+++ Alive** (done) | Walk over sand, through barley and into a rose bush | Footprints that press and slide, plants that make way, oak and beech leaves, high meadows with flowers, a new walk and sprint, real flames |
+| **M3a4 Moving** (done) | Sprint, jump a fence, climb a mountain and look sad | Walk and sprint in four clear moments, moods, breath, climbing over, up and along rock, a sword that swings, snapshots |
 | **M3b Live** | Spend a full day in a hamlet of about 5 people | Scripts, doors, containers, inventory, bread chain, save game |
 | **M4 Create** | Ask an AI for "a crooked windmill" and place it | MCP server, model and script workshop, material library, glTF import |
 | **M5 Sound** | Hear the place: voices, wind, layered music | Mixer, 3D sound, music system, voice lines, TTS plug-in |

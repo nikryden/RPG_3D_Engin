@@ -31,11 +31,13 @@ public sealed class Villager
     /// <summary>Seconds of talking that are left.</summary>
     public float Speaking { get; private set; }
     public bool Listening { get; internal set; }
+    /// <summary>The mood of the hour, as it shows in the body.</summary>
+    public Manner Manner { get; private set; }
     /// <summary>What the player may ask, in the order it came up.</summary>
     public IReadOnlyList<string> Topics => [.. known.Where(t => Card.Answers.Any(a => a.Topic == t))];
 
     /// <summary>Everybody walks a little differently.</summary>
-    private float Pace => 1.18f + 0.08f * (Key.Sum(c => c) % 5);
+    private float Pace => (1.18f + 0.08f * (Key.Sum(c => c) % 5)) * Manner.Pace;
 
     internal Villager(string key, PersonCard card, BodyID body, WorldMap map, float hour)
     {
@@ -45,6 +47,7 @@ public sealed class Villager
         var place = Goal(map) ?? new Place(map.Start.X + 1, map.Start.Y);
         (Position, Facing, Act) = (map.PositionOf(place), place.Turn * MathF.PI / 180, duty?.Act ?? Act.Stand);
         ActTime = key.Sum(c => c) % 7;
+        Manner = Manner.Of(card.MoodAt(hour));
         (before, facingBefore) = (Position, Facing);
     }
 
@@ -58,6 +61,8 @@ public sealed class Villager
     {
         (before, facingBefore, strideBefore, Footfall) = (Position, Facing, Stride, false);
         ActTime += Physics.Step;
+        var mood = Manner.Of(Card.MoodAt(hour));
+        if (Manner != mood) Manner = Manner.Mix(Manner, mood, 0.02f);
         Speaking = MathF.Max(Speaking - Physics.Step, 0);
         if (Card.DutyAt(hour) is { } now && now != duty && !Listening)
         {
@@ -87,7 +92,7 @@ public sealed class Villager
             Position = Position with { X = Position.X + step.X, Z = Position.Z + step.Y };
             if ((way[next] - Flat(Position)).Length() < (last ? 0.02f : 0.18f)) next++;
             float half = Stride * 2;
-            Stride += step.Length() / Gait.StrideLength(Speed);
+            Stride += step.Length() / Gait.StrideLength(Speed, Manner);
             Footfall = MathF.Floor(Stride * 2) > MathF.Floor(half);
         }
         else if (place is not null)

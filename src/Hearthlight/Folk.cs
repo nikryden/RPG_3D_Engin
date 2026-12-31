@@ -33,7 +33,7 @@ internal sealed class Folk : IDisposable
         var pictures = new ConcurrentDictionary<string, Lazy<Image>>();
         Image Picture(string name) => pictures.GetOrAdd(name, n => new(() => PngReader.Load(Content.Find("people/" + n)))).Value;
         var bodies = map.People.Append(Player).AsParallel().Select(n => (Name: n, Body: Body.Load(Content.Find($"people/{n}.body"), Picture))).ToList();
-        foreach (var (name, body) in bodies) figures[name] = new(new(device, body.Model), new(body.Skeleton, name.Sum(c => c) % 97));
+        foreach (var (name, body) in bodies) figures[name] = new(new(device, body.Model), new(body.Skeleton, name.Sum(c => c) % 97, sword: name == Player));
     }
 
     public void AddTo(Scene scene, GameWorld world, float between, float seconds)
@@ -48,8 +48,8 @@ internal sealed class Folk : IDisposable
         var held = world.Carrying;
         Draw(scene, world, figures[Player], new(walker.PositionAt(between), walker.FacingAt(between))
         {
-            Stride = walker.StrideAt(between), Speed = (walker.Velocity with { Y = 0 }).Length(), Swimming = walker.Swimming, Airborne = !walker.OnGround, Rise = walker.Velocity.Y,
-            ActTime = world.Time, Ground = world.Terrain.Height,
+            Stride = walker.StrideAt(between), Speed = walker.Speed, Swimming = walker.Swimming, Airborne = !walker.OnGround && walker.Climbing is null, Rise = walker.Velocity.Y,
+            ActTime = world.Time, Ground = world.Terrain.Height, Manner = walker.Manner, Effort = walker.Effort, Crouch = walker.Crouch, Climb = walker.Climbing,
             Carried = held is null ? null : new(held.Pose(between).Translation, held.Model.Bounds.Size.X / 2 * held.Scale),
             LookAt = world.Village.Talk is { } talk ? Eyes(talk.With) : null,
         }, seconds);
@@ -62,7 +62,7 @@ internal sealed class Folk : IDisposable
         bool chatting = person.Act == Act.Talk && !person.Walking;
         var motion = new Motion(person.PositionAt(between), person.FacingAt(between))
         {
-            Stride = person.StrideAt(between), Speed = person.Speed, ActTime = person.ActTime + between * Physics.Step, Ground = world.Terrain.Height,
+            Stride = person.StrideAt(between), Speed = person.Speed, ActTime = person.ActTime + between * Physics.Step, Ground = world.Terrain.Height, Manner = person.Manner,
             Act = person.Listening && person.Act is not (Act.Sleep or Act.Sit or Act.Mend) ? person.Speaking > 0 ? Act.Talk : Act.Stand : person.Act,
             // In a talk between neighbors, one speaks and the other listens.
             Speaking = person.Speaking > 0 || chatting && MathF.Sin(world.Time * 0.9f + (person.Key.Length % 2) * MathF.PI) > 0.1f,
@@ -82,7 +82,7 @@ internal sealed class Folk : IDisposable
 
     private static void Draw(Scene scene, GameWorld world, Figure figure, in Motion motion, float seconds) =>
         // Feet stand in soft ground, not on it.
-        scene.Add(figure.Model, Place(motion with { Position = motion.Position - new Vector3(0, figure.Sink(motion.Airborne ? 0 : world.SinkAt(motion.Position), seconds), 0) }),
+        scene.Add(figure.Model, Place(motion with { Position = motion.Position - new Vector3(0, figure.Sink(motion.Airborne || motion.Climb is not null ? 0 : world.SinkAt(motion.Position), seconds), 0) }),
             figure.Mover.Update(motion, seconds), world.Terrain.WaterAt(motion.Position.X, motion.Position.Z)?.Level);
 
     /// <summary>Tools are made upright with the butt at the origin.</summary>

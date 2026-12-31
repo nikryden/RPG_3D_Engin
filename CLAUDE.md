@@ -7,11 +7,12 @@ The game is original: no names, characters, maps, text, art or music from other 
 - Build: `dotnet build -c Release`   Test: `dotnet test -c Release`
 - Tool: `src/Axiom.Tool/bin/Release/net11.0/axiom.exe check|render <file.sdf> [--out f.png --size 512 --views 4 --yaw --pitch]`
 - Game: `src/Hearthlight/bin/Release/net11.0/Hearthlight.exe`; options are listed at the top of its Program.cs
-- See a change without a window: `Hearthlight.exe --shot out/a.png --time 18 --yaw 75 --play walk|run|prints|carry|throw|edit|ground|water|swim|talk --weather rain --seconds 3 --turn 150` (`--turn` looks back afterwards)
+- See a change without a window: `Hearthlight.exe --shot out/a.png --time 18 --yaw 75 --play walk|run|prints|carry|throw|edit|ground|water|swim|talk|jump|climb-fence|climb-rock --weather rain --seconds 3 --turn 150` (`--turn` looks back afterwards)
+- See a movement: add `--frames 12 --from 1 --turn 80 --world nowhere` for pictures side by side, drawn as in play. `--mood sad` works too
 
 ## Map
 - `src/Axiom.Core` shapes and plant recipes (`Sdf/`), mesher and plant growing (`Meshing/`), PNG, camera, terrain, water, daylight, weather, world files and undo (`World/`). No GPU code here.
-- `src/Axiom.Core/People` bones, bodies and all movements as formulas (`Gait`, `Acts`, `Swimming`, mixed by `Mover`). `PersonCard` reads .person files.
+- `src/Axiom.Core/People` bones, bodies and all movements as formulas (`Gait`, `Acts`, `Swimming`, `Leaping`, `Climbing`, mixed by `Mover`). `Manner` is what a mood changes. `PersonCard` reads .person files.
 - `src/Axiom.Render` everything SDL3 and HLSL. SDL types must not leak out of it.
 - `src/Axiom.Sim` Jolt physics, walking, swimming, floating, carrying, villagers (`Village`, `Villager`, `Paths`), `GameWorld`. No graphics or sound; Jolt types stay inside.
 - `src/Axiom.Audio` sounds from formulas (`Synth`), `Mixer`, `Speaker`.
@@ -24,6 +25,10 @@ The game is original: no names, characters, maps, text, art or music from other 
 - Structs and HLSL blocks must match: `FrameUniforms` common.hlsl, `ViewUniforms` vertex.hlsl, `SurfaceUniforms` surface.hlsl, `TileUniforms` grass.hlsl, `PushUniforms` vertex.hlsl, `WaterUniforms` waves.hlsl, `MistUniforms` mist.hlsl, `LensUniforms` haze.hlsl, shrink.hlsl and lens.hlsl. `Swell` is written twice: Water.cs and waves.hlsl. So is the number of ripples: `Wake.Most` and `Ripples`.
 - Walls and boulders (`Rocks`) and loose stones (`StoneField`, one mesh per 16 m) come from the shape of land and water, waterfalls from river levels (`Waterfalls`, drawn by `FallingWater`). Neither is stored in world files.
 - Movements plan where hips, hands and feet are (`Stance`) and only then bend the limbs (`Pose.Reach`). Mix stances, not poses, or feet slide.
+- A step has four moments, an eighth of a stride apart: contact, down (lowest), passing, up (highest). Keep them when changing `Gait`.
+- Whoever moves `Stride` or prints feet passes the same `Manner` as the pose, or feet slide.
+- `Feeler` finds with rays what can be climbed, `Climber` moves the body, `Climbing` poses it. The way of the feet is `Climbing.Way`. Physics rests meanwhile.
+- The sword hangs on the joint `Cape` (`Hanging`). ClimbTests measures that it stays clear of the arms.
 - `Vertex.Data` on people means 3 bones with weights, blood, beard and openness; pictures have their own vertex stream. See person.hlsl.
 - A static model named `*-roof` is hidden while the player is under it.
 - `MaterialKind` numbers are used in surface.hlsl. `Vertex.Data` means paint and nearby water on ground, flow, depth, wildness, fall and rapids on water (see `Waters.Build`), and shade and sway on plants.

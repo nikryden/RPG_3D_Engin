@@ -9,7 +9,7 @@ namespace Axiom.Sim;
 public sealed class Walker : IDisposable
 {
     public const float Height = 1.7f;
-    private const float Radius = 0.28f, JumpSpeed = 5.2f, Acceleration = 9;
+    private const float Radius = 0.28f, JumpSpeed = 5.2f, Acceleration = 9, Push = 9, Brake = 14;
 
     /// <summary>How deep the feet are while swimming.</summary>
     private const float SwimDepth = 1.2f;
@@ -32,11 +32,17 @@ public sealed class Walker : IDisposable
         WalkStairsStepForwardTest = 0.15f,
         WalkStairsCosAngleForwardContact = MathF.Cos(75 * MathF.PI / 180),
     };
+    private readonly Feeler feeler;
+    private readonly Climber climber;
+    private Manner manner = Manner.Calm;
+    private int gather, asked;
     private Vector3 before;
     private float facingBefore, strideBefore;
 
     public Vector3 Position => body.Position;
     public Vector3 Velocity => body.LinearVelocity;
+    /// <summary>How fast the body really moved over the ground in the last step. It is 0 in front of a wall.</summary>
+    public float Speed { get; private set; }
     /// <summary>Turn around Y in radians. 0 looks along +Z.</summary>
     public float Facing { get; private set; }
     public Vector3 Forward => new(MathF.Sin(Facing), 0, MathF.Cos(Facing));
@@ -54,9 +60,24 @@ public sealed class Walker : IDisposable
     /// <summary>Downward speed at the moment of falling into water, else 0.</summary>
     public float Splash { get; private set; }
 
-    internal Walker(Physics physics, Vector3 position)
+    /// <summary>How this person feels, which shows in the walk.</summary>
+    public Mood Mood { get; set; }
+    /// <summary>The mood as it shows now. It changes slowly, and whoever is out of breath looks tired.</summary>
+    public Manner Manner { get; private set; } = Manner.Calm;
+    /// <summary>0 is rested and 1 out of breath.</summary>
+    public float Effort { get; private set; }
+    /// <summary>1 while the knees bend for a jump.</summary>
+    public float Crouch => gather > 0 ? 1 : 0;
+    /// <summary>What the body climbs right now.</summary>
+    public Climb? Climbing => climber.Now;
+    /// <summary>What could be climbed from here, or null.</summary>
+    public ClimbKind? Ahead { get; private set; }
+
+    internal Walker(Physics physics, Vector3 position, Terrain terrain)
     {
         this.physics = physics;
+        feeler = new(physics, terrain);
+        climber = new(feeler);
         body = new(new CharacterVirtualSettings
         {
             Shape = new CapsuleShape(Height / 2 - Radius, Radius),
@@ -74,22 +95,30 @@ public sealed class Walker : IDisposable
     public float StrideAt(float between) => float.Lerp(strideBefore, Stride, between);
 
     /// <summary>Moves one step. Wish is the wanted velocity over the ground in m/s.</summary>
-    internal void Advance(Vector3 wish, bool jump, WaterSpot? water = null)
+    internal void Advance(Vector3 wish, bool jump, WaterSpot? water = null, bool handsFree = true)
     {
+        Feel(wish);
         float depthBefore = Depth;
         Depth = MathF.Max((water?.Level ?? float.MinValue) - Position.Y, 0);
         Swimming = Depth > (Swimming ? SwimDepth - 0.17f : SwimDepth);
         // Wading is slow, and swimming is slower.
         var current = water is { } w ? new Vector3(w.Flow.X, 0, w.Flow.Y) * Terrain.Smooth(0.1f, 0.7f, Depth) : Vector3.Zero;
-        wish *= Swimming ? 0.5f : 1 - 0.5f * Terrain.Smooth(0.2f, 1.2f, Depth);
+        wish *= Manner.Pace * (Swimming ? 0.5f : 1 - 0.5f * Terrain.Smooth(0.2f, 1.2f, Depth));
 
         (before, facingBefore, strideBefore) = (Position, Facing, Stride);
+        if (Climb(wish, ref jump, handsFree)) return;
+        // Knees bend before a jump, longer from a stand than from a run. A little too early counts too.
+        asked = jump && !Swimming ? 8 : asked - 1;
+        if (OnGround && gather == 0 && asked > 0) (gather, asked) = (Pace() > 2.6f ? 4 : 8, 0);
+        if (!Swimming) jump = gather > 0 && --gather == 0;
         bool grounded = OnGround;
         var velocity = body.LinearVelocity;
         var flat = velocity with { Y = 0 };
-        // Full control on the ground, a little in the air.
+        // Full control on the ground, a little in the air. Nobody runs at full speed after one step.
         float reach = Acceleration * Physics.Step * (Swimming ? 0.2f : grounded ? 1 : 0.15f);
-        flat = Vector3.Lerp(flat, wish + current, MathF.Min(reach, 1));
+        var change = (wish + current - flat) * MathF.Min(reach, 1);
+        float most = (wish.LengthSquared() > flat.LengthSquared() ? Push : Brake) * Physics.Step;
+        flat += change.Length() > most ? change * (most / change.Length()) : change;
 
         float up = velocity.Y - Physics.Gravity * Physics.Step;
         if (grounded && velocity.Y - body.GroundVelocity.Y < 0.1f)
@@ -105,11 +134,12 @@ public sealed class Walker : IDisposable
         if (wish.LengthSquared() > 0.01f)
         {
             float turn = Turn(Facing, MathF.Atan2(wish.X, wish.Z));
-            Facing += Math.Clamp(turn, -10 * Physics.Step, 10 * Physics.Step);
+            Facing += Math.Clamp(turn * 11, -10, 10) * Physics.Step;
         }
 
         var moved = (Position - before) with { Y = 0 };
         float speed = moved.Length() / Physics.Step;
+        Speed = speed;
         Footfall = false;
         if (Swimming)
         {
@@ -122,7 +152,7 @@ public sealed class Walker : IDisposable
         if (!OnGround || speed < 0.3f) return;
         // Longer steps at higher speed, as people do.
         float half = Stride * 2;
-        Stride += moved.Length() / Gait.StrideLength(speed);
+        Stride += moved.Length() / Gait.StrideLength(speed, Manner);
         Footfall = MathF.Floor(Stride * 2) > MathF.Floor(half);
     }
 
@@ -131,7 +161,44 @@ public sealed class Walker : IDisposable
         body.Position = before = position;
         (Depth, Swimming) = (0, false);
         body.LinearVelocity = Vector3.Zero;
+        climber.Stop();
+        (gather, asked, Effort) = (0, 0, 0);
     }
+
+    /// <summary>Running and climbing cost breath, and moods change in about a second.</summary>
+    private void Feel(Vector3 wish)
+    {
+        float speed = (Velocity with { Y = 0 }).Length();
+        float work = climber.Now is not null ? 0.09f : speed > 4 && !Swimming ? 0.05f : Swimming ? 0.02f : speed > 0.5f ? -0.05f : -0.10f;
+        Effort = Math.Clamp(Effort + work * Physics.Step, 0, 1);
+        manner = Manner.Mix(manner, Manner.Of(Mood), manner == Manner.Of(Mood) ? 1 : 0.05f);
+        Manner = Manner.Mix(manner, Manner.Of(Mood.Tired), 0.45f * Terrain.Smooth(0.45f, 1, Effort) * (1 - Gait.Running(speed)));
+    }
+
+    /// <summary>Climbs one step. Returns false when there is nothing to climb.</summary>
+    private bool Climb(Vector3 wish, ref bool jump, bool handsFree)
+    {
+        float speed = Pace();
+        if (climber.Now is null)
+        {
+            var ahead = wish.LengthSquared() > 0.01f ? Vector3.Normalize(wish) : Forward;
+            bool ready = handsFree && gather == 0 && (OnGround || Swimming || jump);
+            Ahead = ready ? climber.Look(Position, ahead, speed) : null;
+            if (!jump || !ready || Ahead is null || !climber.TryStart(Position, ahead, speed)) return false;
+            jump = false;
+        }
+        (Ahead, Footfall, Landing, Splash, Swimming) = (null, false, 0, 0, false);
+        float facing = Facing;
+        // Whoever jumps over something at a run keeps running.
+        Speed = climber.Now?.Kind == ClimbKind.Over ? Climber.Kept * climber.Pace : 0;
+        body.Position = climber.Advance(Position, wish, jump, ref facing);
+        Facing = facing;
+        Footfall = climber.Grip;
+        body.LinearVelocity = climber.Now is null ? climber.After : Vector3.Zero;
+        return true;
+    }
+
+    private float Pace() => (body.LinearVelocity with { Y = 0 }).Length();
 
     internal void Face(float direction)
     {
@@ -141,5 +208,9 @@ public sealed class Walker : IDisposable
     /// <summary>The shortest way to turn from one angle to another.</summary>
     internal static float Turn(float from, float to) => MathF.IEEERemainder(to - from, MathF.Tau);
 
-    public void Dispose() => body.Dispose();
+    public void Dispose()
+    {
+        feeler.Dispose();
+        body.Dispose();
+    }
 }
