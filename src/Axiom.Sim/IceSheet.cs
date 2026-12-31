@@ -18,8 +18,12 @@ internal sealed class IceSheet(Physics physics, Terrain terrain)
     {
         public required float[] Level, Depth, Flow;
         public int Shape;
+        /// <summary>The height of the ice in every square that carries, else NaN.</summary>
+        public readonly float[] Top = NoIce();
         public object? Body;
     }
+
+    private static float[] NoIce() { var none = new float[Side * Side]; Array.Fill(none, float.NaN); return none; }
 
     private readonly Dictionary<(int, int), Pond?> ponds = [];
     private (int, int, int, int) known;
@@ -29,6 +33,18 @@ internal sealed class IceSheet(Physics physics, Terrain terrain)
     {
         ponds.Clear();
         known = default;
+    }
+
+    /// <summary>
+    /// The height of the ice that carries at a place, or null. Whoever asks whether somebody stands on ice or lies in the
+    /// water has to ask here: anything else disagrees with the solid ice somewhere along its edge.
+    /// </summary>
+    public float? LevelAt(float x, float z)
+    {
+        var chunk = WorldMap.ChunkOf(x, z);
+        if (!ponds.TryGetValue(chunk, out var pond) || pond is null) return null;
+        int cx = Math.Clamp((int)MathF.Floor(x) - chunk.Item1 * Terrain.ChunkSize, 0, Side - 2), cz = Math.Clamp((int)MathF.Floor(z) - chunk.Item2 * Terrain.ChunkSize, 0, Side - 2);
+        return pond.Top[cz * Side + cx] is var top && float.IsNaN(top) ? null : top;
     }
 
     /// <summary>Returns true when ice that carried something is gone or moved.</summary>
@@ -71,15 +87,20 @@ internal sealed class IceSheet(Physics physics, Terrain terrain)
 
     private bool Freeze(Pond pond, Climate climate, int x, int z)
     {
-        // A square is solid where all its corners carry or lie on land, and at least one is over water.
+        // A square is solid where the ice in its middle carries. Its corners on land do not count.
         var solid = new List<int>();
+        var tops = new List<float>();
         var shape = new HashCode();
-        bool Carries(int i) => pond.Depth[i] <= 0 || Ice.Thickness(climate, pond.Depth[i], pond.Flow[i]) >= Ice.Holds;
         for (int i = 0; i < Side * (Side - 1); i++)
         {
-            if (i % Side == Side - 1 || pond.Depth[i] <= 0 && pond.Depth[i + 1] <= 0 && pond.Depth[i + Side] <= 0 && pond.Depth[i + Side + 1] <= 0) continue;
-            if (!Carries(i) || !Carries(i + 1) || !Carries(i + Side) || !Carries(i + Side + 1)) continue;
+            if (i % Side == Side - 1) continue;
+            float depth = 0, flow = 0, level = float.MinValue;
+            int wet = 0;
+            foreach (int c in (ReadOnlySpan<int>)[i, i + 1, i + Side, i + Side + 1])
+                if (pond.Depth[c] > 0) (depth, flow, level, wet) = (depth + pond.Depth[c], flow + pond.Flow[c], MathF.Max(level, pond.Level[c]), wet + 1);
+            if (wet == 0 || Ice.Thickness(climate, depth / wet, flow / wet) < Ice.Holds) continue;
             solid.Add(i);
+            tops.Add(level);
             shape.Add(i);
         }
         int looks = solid.Count == 0 ? 0 : shape.ToHashCode();
@@ -87,15 +108,15 @@ internal sealed class IceSheet(Physics physics, Terrain terrain)
         pond.Shape = looks;
         if (pond.Body is { } old) physics.RemoveGround(old);
         pond.Body = null;
+        Array.Fill(pond.Top, float.NaN);
+        for (int k = 0; k < solid.Count; k++) pond.Top[solid[k]] = tops[k];
         if (solid.Count == 0) return true;
         var (points, corners) = (new Vertex[solid.Count * 4], new uint[solid.Count * 6]);
         for (int k = 0; k < solid.Count; k++)
         {
             int i = solid[k];
             ReadOnlySpan<int> four = [i, i + 1, i + Side, i + Side + 1];
-            float level = float.MinValue;
-            foreach (int c in four) if (pond.Depth[c] > 0) level = MathF.Max(level, pond.Level[c]);
-            for (int c = 0; c < 4; c++) points[k * 4 + c] = new(new(x * Terrain.ChunkSize + four[c] % Side, level, z * Terrain.ChunkSize + four[c] / Side), Vector3.UnitY);
+            for (int c = 0; c < 4; c++) points[k * 4 + c] = new(new(x * Terrain.ChunkSize + four[c] % Side, tops[k], z * Terrain.ChunkSize + four[c] / Side), Vector3.UnitY);
             uint first = (uint)k * 4;
             ((ReadOnlySpan<uint>)[first, first + 2, first + 1, first + 1, first + 2, first + 3]).CopyTo(corners.AsSpan(k * 6));
         }

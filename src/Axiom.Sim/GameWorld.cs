@@ -58,6 +58,7 @@ public sealed class GameWorld : IDisposable
         Wildlife = new(this, models);
         ice = new(Physics, map.Terrain);
         Player = new(Physics, OnGround(map.Start.X, map.Start.Y), Terrain);
+        Player.Feeler.Ice = IceAt;
         Hour = map.Hour;
         Restart();
     }
@@ -152,7 +153,7 @@ public sealed class GameWorld : IDisposable
         Chests.Advance(wishes.Move == default);
         if (Carrying is not null) Carry(wishes);
         foreach (var body in Physics.Loose)
-            if (body != Carrying && (body.InWater || Ice.Carries(Climate, Terrain, body.Center.X, body.Center.Z) is not { } top || body.Center.Y < top) && Floating.Push(body, Terrain, Player.Position, Time, Wind) is > 0.8f and var hit)
+            if (body != Carrying && (body.InWater || IceAt(body.Center.X, body.Center.Z) is not { } top || body.Center.Y < top) && Floating.Push(body, Terrain, Player.Position, Time, Wind) is > 0.8f and var hit)
                 sounds.Add(new(SoundKind.Splash, body.Center, Math.Clamp(hit / 7, 0.15f, 1), body.Mass));
         Wildlife.Advance();
         StirWater();
@@ -162,12 +163,15 @@ public sealed class GameWorld : IDisposable
         Listen();
     }
 
+    /// <summary>The height of solid ice around the player, or null.</summary>
+    internal float? IceAt(float x, float z) => ice.LevelAt(x, z);
+
     /// <summary>Ice comes and goes. Whoever is in the water when it closes ends up on top.</summary>
     private void Freeze()
     {
         if (ice.Advance(Climate, Player.Position))
             foreach (var body in Physics.Loose) body.Wake();
-        float? level = Ice.Carries(Climate, Terrain, Player.Position.X, Player.Position.Z);
+        float? level = IceAt(Player.Position.X, Player.Position.Z);
         if (level is { } top && Player.Position.Y < top - 0.03f && Player.Climbing is null) Player.MoveTo(Player.Position with { Y = top + 0.02f });
         Player.Grip = level is { } on && MathF.Abs(Player.Position.Y - on) < 0.08f ? 0.22f + 0.5f * Weather.Snow : 1;
     }

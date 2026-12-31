@@ -10,7 +10,7 @@ cbuffer Mist : register(b1, space1)
 struct MistVaryings
 {
     float4 clip : SV_Position;
-    float2 uv : TEXCOORD0;
+    float3 uv : TEXCOORD0; // z: meters above the water it rises from
     float4 look : TEXCOORD1; // strength, 1 for a drop and -1 for smoke, a number of its own, distance
 };
 
@@ -20,7 +20,7 @@ MistVaryings Puff(float3 p, float size, float strength, float own, float2 corner
     float distance = length(p - Eye.xyz);
     p += (normalize(RayRight.xyz) * corner.x + normalize(RayUp.xyz) * corner.y) * size;
     MistVaryings o;
-    o.uv = corner;
+    o.uv = float3(corner, 9);
     o.look = float4(strength, 0, own, distance);
     o.clip = mul(float4(p, 1), ViewProjection);
     return o;
@@ -38,7 +38,11 @@ MistVaryings VaporVertex(uint instance, float2 corner)
     p.y += 0.10 + age * (0.35 + 0.55 * own);
     p.xz += Ways[instance / 12].xy * age * 0.8 + Wind.xy * (0.05 + Wind.z * 1.4) * age * life * 0.5 + 0.25 * float2(sin(Eye.w * 0.5 + own * 30), cos(Eye.w * 0.4 + own * 50));
     float away = length(p - Eye.xyz);
-    return Puff(p, 0.45 + 0.8 * age, place.w * 0.30 * saturate(age * 4) * (1 - age) * saturate(away * 0.7 - 0.6), own, corner);
+    float size = 0.45 + 0.8 * age;
+    MistVaryings o = Puff(p, size, place.w * 0.30 * saturate(age * 4) * (1 - age) * saturate(away * 0.7 - 0.6), own, corner);
+    // It gets thin towards the water, or that would cut it off in a straight line.
+    o.uv.z = p.y + (normalize(RayRight.xyz).y * corner.x + normalize(RayUp.xyz).y * corner.y) * size - place.y;
+    return o;
 }
 
 /// Breath that can be seen: a short cloud from the mouth that slows down, rises and is gone.
@@ -113,7 +117,7 @@ MistVaryings MistVertex(uint id : SV_VertexID, uint instance : SV_InstanceID)
     float2 corner = Corners[id];
     p += (normalize(RayRight.xyz) * corner.x + normalize(RayUp.xyz) * corner.y) * size;
     MistVaryings o;
-    o.uv = corner;
+    o.uv = float3(corner, 9);
     o.look = float4(strength * saturate(distance - 0.5) * (smoke ? 1 : 1 - smoothstep(drop ? 25 : 90, drop ? 35 : 120, distance)), smoke ? -1 : drop, own, distance);
     o.clip = mul(float4(p, 1), ViewProjection);
     return o;
@@ -125,11 +129,12 @@ SamplerState NearnessSampler : register(s3, space2);
 
 float4 MistFragment(MistVaryings input) : SV_Target0
 {
-    float r = length(input.uv), soft = saturate(1 - r);
+    float r = length(input.uv.xy), soft = saturate(1 - r);
     [branch] if (input.look.y < 0.5)
     {
         // Ragged, and fading where it touches something, so no edges show.
-        soft *= soft * (3 - 2 * soft) * smoothstep(0.15, 0.75, Fbm2(input.uv * 1.3 + input.look.z * 90));
+        soft *= soft * (3 - 2 * soft) * smoothstep(0.15, 0.75, Fbm2(input.uv.xy * 1.3 + input.look.z * 90));
+        soft *= smoothstep(0.02, 0.45, input.uv.z);
         uint2 size;
         Nearness.GetDimensions(size.x, size.y);
         float behind = 1 / max(Nearness.SampleLevel(NearnessSampler, input.clip.xy / size, 0).r, 1e-5);

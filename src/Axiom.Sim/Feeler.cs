@@ -37,9 +37,28 @@ internal sealed class Feeler(Physics physics, Terrain terrain) : IDisposable
     private float? Under(Vector3 feet, Vector3 at, float from, float down = 6) =>
         Ray(at with { Y = feet.Y + from }, -Vector3.UnitY, down) is { } far ? from - far : null;
 
+    /// <summary>Where ice is solid. Its edge is too thin for rays.</summary>
+    public Func<float, float, float?>? Ice { get; set; }
+
+    /// <summary>The edge of the ice in front of somebody in the water.</summary>
+    private Hold? FindIce(Vector3 feet, Vector3 forward)
+    {
+        if (Ice is null || Ice(feet.X, feet.Z) is not null) return null;
+        for (float far = 0.25f; far < 0.95f; far += 0.05f)
+        {
+            if (Ice(feet.X + forward.X * far, feet.Z + forward.Z * far) is not { } level) continue;
+            float top = level - feet.Y;
+            var stand = feet + forward * (far + 0.32f);
+            if (top < Lowest || top > Highest || Ice(stand.X, stand.Z) is null || Ray(stand with { Y = level + 0.1f }, Vector3.UnitY, 1.55f) is not null) return null;
+            return new(false, far, 1.2f, top, far + 0.32f, top);
+        }
+        return null;
+    }
+
     /// <summary>Finds something to climb onto or over. Running people jump over what others step on.</summary>
     public Hold? Find(Vector3 feet, Vector3 forward, float speed)
     {
+        if (FindIce(feet, forward) is { } ice) return ice;
         float reach = 0.85f + 0.12f * MathF.Min(speed, 6), wall = float.MaxValue;
         var side = new Vector3(forward.Z, 0, -forward.X);
         foreach (float high in (ReadOnlySpan<float>)[0.40f, 0.60f, 0.85f, 1.15f, 1.5f, 1.85f])

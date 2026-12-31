@@ -98,4 +98,49 @@ public class IceTests
             if (season == Season.Winter) Assert.Equal(level, paths.GroundAt(new(Middle.X, level, Middle.Y)), 0.01f);
         }
     }
+
+    /// <summary>Walks from the ice of the valley's lake in all directions, over its edge into the open water of the stream.</summary>
+    [Theory]
+    [InlineData(0.5f, false)]
+    [InlineData(0.5f, true)]
+    [InlineData(0.95f, false)]
+    public void Nobody_hangs_in_the_air_at_the_edge_of_the_ice(float part, bool jumps)
+    {
+        var map = Axiom.Tests.VillageTests.Valley();
+        (map.Start, map.Hour, map.Year, map.Weather) = (new(-22, -8), 12, Year.At(Season.Winter, part), WeatherKind.Sunny);
+        using var world = new GameWorld(map, new Dictionary<string, BakedModel>());
+        int swims = 0;
+        for (int way = 0; way < 10; way++)
+        {
+            world.Restart(new Vector2(-22, -8));
+            var (sin, cos) = MathF.SinCos(way * MathF.Tau / 10);
+            int hangs = 0;
+            bool swam = false;
+            for (int i = 0; i < 60 * 7; i++)
+            {
+                world.Advance(new(new Vector3(sin, 0, cos) * 2.5f, jumps && i % 50 == 0));
+                var player = world.Player;
+                // A jump takes about a second.
+                hangs = !player.OnGround && !player.Swimming && player.Climbing is null && player.Depth < 0.3f ? hangs + 1 : 0;
+                Assert.True(hangs < 90, $"hangs at {player.Position} on the way {way}");
+                swam |= player.Swimming;
+            }
+            if (swam) swims++;
+        }
+        Assert.True(swims > 0, "never came to open water");
+    }
+
+    [Fact]
+    public void Who_swims_in_a_hole_climbs_out_onto_the_ice()
+    {
+        var map = Axiom.Tests.VillageTests.Valley();
+        (map.Start, map.Hour, map.Year, map.Weather) = (new(-26, -14.5f), 12, Year.At(Season.Winter, 0.5f), WeatherKind.Sunny);
+        using var world = new GameWorld(map, new Dictionary<string, BakedModel>());
+        for (int i = 0; i < 90; i++) world.Advance(default);
+        Assert.True(world.Player.Swimming, $"at {world.Player.Position}");
+        for (int i = 0; i < 60 * 14 && !(world.Player.OnGround && world.Player.Depth == 0); i++) world.Advance(new(new(2, 0, 3), i % 30 == 0));
+        for (int i = 0; i < 30; i++) world.Advance(default);
+        Assert.True(world.Player.OnGround && world.Player.Depth == 0, $"at {world.Player.Position}");
+        Assert.Equal(map.Terrain.WaterAt(world.Player.Position.X, world.Player.Position.Z)!.Value.Level, world.Player.Position.Y, 0.06f);
+    }
 }
