@@ -31,6 +31,7 @@ public static class WorldFile
             Line($"thing {t.Model} at {t.X:0.###} {t.Above:0.###} {t.Z:0.###} turn {t.Turn:0.#} scale {t.Scale:0.###} {(t.Loose ? "loose" : "fixed")}");
         foreach (var (name, p) in map.Places) Line($"place {name} at {p.X:0.###} {p.Above:0.###} {p.Z:0.###} turn {p.Turn:0.#}");
         foreach (string name in map.People) Line($"person {name}");
+        foreach (var (name, a) in map.Animals) Line($"animal {name} {a.Coat.ToString().ToLowerInvariant()} at {a.X:0.###} {a.Z:0.###} turn {a.Turn:0.#}");
         foreach (var (x, z) in map.Cleared.Order()) Line($"cleared {x} {z}");
         foreach (var (key, tile) in map.Terrain.Edits.Tiles)
         {
@@ -83,6 +84,10 @@ public static class WorldFile
                     case "thing": map.Things[map.NextId] = ReadThing(w); break;
                     case "place" when w[2] == "at": map.Places[w[1]] = new(Number(w[3]), Number(w[5]), w.Length > 6 ? Number(w[7]) : 0, Number(w[4])); break;
                     case "person": map.People.Add(w[1]); break;
+                    case "animal" when w[3] == "at":
+                        map.Animals[w[1]] = Enum.TryParse<Beasts.Coat>(w[2], true, out var coat) && coat <= Beasts.Coat.BlackCat && !char.IsDigit(w[2][0])
+                            ? new(coat, Number(w[4]), Number(w[5]), w.Length > 6 ? Number(w[7]) : 0) : throw new FormatException($"'{w[2]}' is not a dog or a cat");
+                        break;
                     case "cleared": map.Cleared.Add((Whole(w[1]), Whole(w[2]))); break;
                     case "ground": map.Terrain.Edits[(Whole(w[1]), Whole(w[2]))] = tile = new(); break;
                     case "h" or "p" or "w" or "f" when tile is null: throw new FormatException("it must come after a ground line");

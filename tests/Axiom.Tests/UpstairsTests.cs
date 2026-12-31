@@ -11,9 +11,11 @@ namespace Axiom.Tests;
 /// <summary>Every upper floor can be reached, by the player and by the people who live there.</summary>
 public class UpstairsTests
 {
-    private static readonly string[] Houses = ["cottage", "farmhouse", "fisher-cottage"];
+    private static readonly string[] Houses = ["cottage", "farmhouse", "fisher-cottage", "barn"];
     private static readonly Lazy<Dictionary<string, BakedModel>> Models = new(() => Houses.SelectMany(h => (string[])[h, h + "-roof"]).AsParallel()
         .ToDictionary(n => n, n => BakedModel.Load(Repo.Model(n), levels: false)));
+
+    internal static BakedModel Model(string name) => Models.Value[name];
 
     /// <summary>A house on flat land, turned a little, with somebody who stands in it.</summary>
     internal static (GameWorld World, Matrix4x4 Place, Rise Rise) In(string house, bool above = false)
@@ -36,7 +38,7 @@ public class UpstairsTests
     }
 
     /// <summary>Walks straight towards a place in the house, and says how long that took.</summary>
-    private static int Go(GameWorld world, Matrix4x4 place, Vector3 to, int most = 60 * 12)
+    internal static int Go(GameWorld world, Matrix4x4 place, Vector3 to, int most = 60 * 12)
     {
         var goal = Vector3.Transform(to, place);
         for (int i = 0; i < most; i++)
@@ -50,7 +52,7 @@ public class UpstairsTests
         return 0;
     }
 
-    [Theory, InlineData("cottage"), InlineData("farmhouse"), InlineData("fisher-cottage")]
+    [Theory, InlineData("cottage"), InlineData("farmhouse"), InlineData("fisher-cottage"), InlineData("barn")]
     public void ThePlayerGetsUpAndDownAgain(string house)
     {
         var (world, place, rise) = In(house);
@@ -63,7 +65,7 @@ public class UpstairsTests
         Assert.InRange(world.Player.Position.Y - floor, rise.Top.Y - rise.Foot.Y - 0.08f, rise.Top.Y - rise.Foot.Y + 0.08f);
 
         // Somewhere else on that floor, and back.
-        var middle = new Vector3(rise.Ladder ? -0.6f : rise.Top.X - 1.6f, rise.Top.Y, rise.Ladder ? 0.2f : -0.3f);
+        var middle = new Vector3(house == "barn" ? 3.4f : rise.Ladder ? -0.6f : rise.Top.X - 1.6f, rise.Top.Y, rise.Ladder ? 0.2f : -0.3f);
         Go(world, place, rise.Ladder ? middle : middle with { Z = rise.Top.Z - 0.25f });
         Go(world, place, middle);
         Go(world, place, rise.Ladder ? middle : middle with { Z = rise.Top.Z - 0.25f });
@@ -116,7 +118,7 @@ public class UpstairsTests
         Assert.InRange(world.Player.Position.Y - floor, -0.1f, 0.1f);
     }
 
-    [Theory, InlineData("cottage", Going.Stairs), InlineData("farmhouse", Going.Stairs), InlineData("fisher-cottage", Going.Ladder)]
+    [Theory, InlineData("cottage", Going.Stairs), InlineData("farmhouse", Going.Stairs), InlineData("fisher-cottage", Going.Ladder), InlineData("barn", Going.Ladder)]
     public void WaysLeadUpstairs(string house, Going going)
     {
         var (world, place, rise) = In(house);
@@ -124,7 +126,7 @@ public class UpstairsTests
         var paths = new Paths(world.Terrain, new(-14, -14), new(14, 14), [.. world.Map.Things.Values.Select(t => (Models.Value[t.Model].Solid, world.Map.PlaceOf(t)))], [(rise, place)]);
         var outside = Vector3.Transform(new(0, 0, 8), place);
         outside.Y = world.Terrain.Height(outside.X, outside.Z);
-        var bed = Vector3.Transform(new(-1.6f, rise.Top.Y, 0), place);
+        var bed = Vector3.Transform(new(house == "barn" ? 3.4f : -1.6f, rise.Top.Y, 0), place);
 
         var up = paths.Find(outside, bed);
         Assert.Equal(bed, up[^1].At);

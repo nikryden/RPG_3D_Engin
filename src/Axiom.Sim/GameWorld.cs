@@ -9,7 +9,7 @@ namespace Axiom.Sim;
 /// <summary>What the player wants during one step.</summary>
 public readonly record struct Wishes(Vector3 Move, bool Jump = false, bool Use = false, bool Throw = false, Vector3 Aim = default, string? Ask = null);
 
-public enum SoundKind { Step, Land, Knock, Throw, PickUp, Wade, Splash, Creak }
+public enum SoundKind { Step, Land, Knock, Throw, PickUp, Wade, Splash, Creak, Croak, Bark, Meow }
 
 /// <summary>Something that can be heard. Strength runs from 0 to 1.</summary>
 public readonly record struct SoundEvent(SoundKind Kind, Vector3 Position, float Strength, float Mass = 0);
@@ -32,6 +32,8 @@ public sealed class GameWorld : IDisposable
     public Walker Player { get; }
     /// <summary>The people who live here.</summary>
     public Village Village { get; }
+    /// <summary>The animals.</summary>
+    public Wild.Wildlife Wildlife { get; }
     public Doors Doors { get; } = new();
     public Chests Chests { get; } = new();
     public LooseBody? Carrying { get; private set; }
@@ -51,6 +53,7 @@ public sealed class GameWorld : IDisposable
     public GameWorld(WorldMap map, IReadOnlyDictionary<string, BakedModel> models, IReadOnlyDictionary<string, PersonCard>? people = null)
     {
         (Map, this.models, Village) = (map, models, new(this, people ?? new Dictionary<string, PersonCard>()));
+        Wildlife = new(this, models);
         Player = new(Physics, OnGround(map.Start.X, map.Start.Y), Terrain);
         Hour = map.Hour;
         Restart();
@@ -89,7 +92,8 @@ public sealed class GameWorld : IDisposable
         Player.Stairs = [.. Map.Things.Values.Where(t => !t.Loose && models.ContainsKey(t.Model)).SelectMany(t => models[t.Model].Rises.Where(r => !r.Ladder)
             .Select(r => new Stairs(Vector3.Transform(r.Foot, Map.PlaceOf(t)), Vector3.Transform(r.Top, Map.PlaceOf(t)), r.Width * t.Scale)))];
         Village.Restart(models);
-        Doors.Restart(Map);
+        Wildlife.Restart();
+        Doors.Restart(Map, models);
         Chests.Restart(Map, models);
     }
 
@@ -125,7 +129,7 @@ public sealed class GameWorld : IDisposable
         Player.Advance(wishes.Move, wishes.Jump, Floating.Surface(Terrain, Player.Position.X, Player.Position.Z, Time, Wind), Carrying is null);
         InReach = Carrying is null ? FindInReach(wishes.Aim) : null;
         Village.Advance(wishes);
-        Doors.Advance(Village.People.Select(p => p.Position).Prepend(Player.Position));
+        Doors.Advance(Village.People.Select(p => p.Position).Prepend(Player.Position).Concat(Wildlife.Pets.Where(p => !p.Balancing && p.Speed > 0.05f).Select(p => p.Position)));
         Chests.Clear();
         if (Carrying is null && InReach is null && Player.OnGround) Chests.Look(Player.Position, Ahead(wishes.Aim)); else Chests.Forget();
         if (Village.Near is not null || Village.Talk is not null) { InReach = null; Chests.Forget(); }
@@ -140,6 +144,7 @@ public sealed class GameWorld : IDisposable
         foreach (var body in Physics.Loose)
             if (body != Carrying && Floating.Push(body, Terrain, Player.Position, Time, Wind) is > 0.8f and var hit)
                 sounds.Add(new(SoundKind.Splash, body.Center, Math.Clamp(hit / 7, 0.15f, 1), body.Mass));
+        Wildlife.Advance();
         StirWater();
         LeaveTraces();
         Physics.Advance();
@@ -171,6 +176,8 @@ public sealed class GameWorld : IDisposable
             else if (person.Footfall) Print(person.Position, person.Facing, person.Stride, person.Speed, person.Manner);
             Trail.Follow(person, person.Position, 0.27f, person.Speed, Time);
         }
+        foreach (var pet in Wildlife.Pets)
+            if (Vector3.DistanceSquared(pet.Position, Player.Position) < 24 * 24) Trail.Follow(pet, pet.Position, pet.Height * 0.4f, pet.Speed, Time);
     }
 
     /// <summary>Where a foot lands, and which one it is.</summary>
@@ -309,6 +316,7 @@ public sealed class GameWorld : IDisposable
     private void Listen()
     {
         sounds.AddRange(Village.Sounds);
+        sounds.AddRange(Wildlife.Sounds);
         sounds.AddRange(Doors.Sounds);
         sounds.AddRange(Chests.Sounds);
         if (Player.Splash > 1) sounds.Add(new(SoundKind.Splash, Player.Position, Math.Clamp(Player.Splash / 7, 0.2f, 1), 75));

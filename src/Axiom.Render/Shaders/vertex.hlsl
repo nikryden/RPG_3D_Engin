@@ -11,6 +11,7 @@ cbuffer View : register(b0, space1)
     float4 Above;                       // the picture from straight above, see common.hlsl
     uint FirstInstance;
     float Give;                         // how far plants give way to people. Below 0 only twigs do
+    float Fur;                          // of animals, in meters
 };
 
 /// People who walk here, and where they were a moment ago. Must match PushUniforms in Pushes.cs.
@@ -173,6 +174,46 @@ PersonVaryings PersonVertex(float3 position : TEXCOORD0, float3 normal : TEXCOOR
 float4 PersonShadowVertex(float3 position : TEXCOORD0, float3 normal : TEXCOORD1, float4 data : TEXCOORD2, float4 more : TEXCOORD3, float2 place : TEXCOORD4, uint instance : SV_InstanceID) : SV_Position
 {
     return PersonVertex(position, normal, data, more, place, instance).clip;
+}
+
+struct BeastVaryings
+{
+    float4 clip : SV_Position;
+    float3 position : TEXCOORD0;
+    float3 normal : TEXCOORD1;
+    float3 local : TEXCOORD2;                // where it was made, without its fur, so that patterns and hairs move along
+    float4 data : TEXCOORD3;                 // height above water nearby, which layer of the fur, how long it is here, height above the feet
+    nointerpolation float4 more : TEXCOORD4; // coat, a number of its own
+};
+
+/// Animals: every point follows up to three bones. Layers of fur lie around the skin, combed back and down.
+BeastVaryings BeastVertex(float3 position : TEXCOORD0, float3 normal : TEXCOORD1, float4 data : TEXCOORD2, float4 more : TEXCOORD3, uint instance : SV_InstanceID)
+{
+    float4x4 world = Placements[FirstInstance + instance].world;
+    uint first = (uint)(world[1].w + 0.5);
+    uint3 bones = (uint3)(data.xyz * 255 + 0.5);
+    float4x4 pose = Placements[first + bones.x].world * (1 - data.w - more.x) + Placements[first + bones.y].world * data.w + Placements[first + bones.z].world * more.x;
+    float layer = world[2].w, fur = more.y * 2;
+    BeastVaryings o;
+    o.local = position;
+    if (layer > 0)
+    {
+        float3 comb = float3(0, -0.45, -0.9);
+        comb -= normal * dot(comb, normal);
+        position += (normal * layer * (1 - 0.35 * layer) + comb * layer * layer * 0.75) * Fur * fur;
+    }
+    o.position = mul(float4(mul(float4(position, 1), pose).xyz, 1), world).xyz;
+    o.normal = mul(mul(normal, (float3x3)pose), (float3x3)world);
+    o.data = float4(world[0].w == 0 ? 10 : o.position.y - world[0].w, layer, fur, o.position.y - world[3].y);
+    o.more = float4(floor(world[3].w), frac(world[3].w), 0, 0);
+    o.clip = mul(float4(o.position, 1), ViewProjection);
+    if (layer > 0 && Fur * fur < 0.0005) o.clip = asfloat(0x7fc00000); // eyes, noses and paws have no fur
+    return o;
+}
+
+float4 BeastShadowVertex(float3 position : TEXCOORD0, float3 normal : TEXCOORD1, float4 data : TEXCOORD2, float4 more : TEXCOORD3, uint instance : SV_InstanceID) : SV_Position
+{
+    return BeastVertex(position, normal, data, more, instance).clip;
 }
 
 float4 ShadowVertex(float3 position : TEXCOORD0, float3 normal : TEXCOORD1, uint instance : SV_InstanceID) : SV_Position

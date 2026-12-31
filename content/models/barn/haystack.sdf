@@ -1,0 +1,17 @@
+model haystack
+# Loose hay, thrown up in a heap 2.4 m wide against a wall at -Z.
+material hay    kind=plain color=#7d6a34 rough=1
+material stalks kind=foliage leaf=straw color=#c9b067 rough=0.8
+form heap
+  subtract
+    smooth 0.35
+      pebble 2.30 1.70 1.50 at 0 0.12 -0.15
+      pebble 1.30 1.10 1.10 at 0.65 0.05 0.22
+    box 5 2 5 at 0 -1 0
+    box 5 5 2 at 0 1 -1.62
+part heap hay cell=0.06
+  rough 0.10 2.2
+    like heap
+grow stalks stalks density=1700 length=0.30 width=0.026 depth=0.07 seed=9
+  like heap
+  box 4 3 3 at 0 1.52 0.88

@@ -37,6 +37,8 @@ public static partial class ModelParser
         Lid? lid = null;
         Vector3? grip = null;
         var used = new Dictionary<string, Model>();
+        var bones = new List<Beasts.Bone>();
+        var coat = Beasts.Coat.BrownDog;
 
         for (int i = 0; i < lines.Count;)
         {
@@ -61,13 +63,16 @@ public static partial class ModelParser
                 case "stairs" or "ladder": rises.Add(new(new(At(1), At(2), At(3)), new(At(4), At(5), At(6)), line.Words[0] == "ladder" ? 0.5f : Positive(line, Word(line, 7, "a width")), line.Words[0] == "ladder")); break;
                 case "lid": lid = new(Word(line, 1, "the name of a model"), new(At(2), At(3), At(4))); break;
                 case "grip": grip = new(At(1), At(2), At(3)); break;
+                case "bone": bones.Add(ReadBone(line, bones)); break;
+                case "coat": coat = Enum.TryParse<Beasts.Coat>(Word(line, 1, "a coat"), true, out var c) ? c : throw new ModelException(line.Number, $"unknown coat '{line.Words[1]}', expected {string.Join(", ", Enum.GetNames<Beasts.Coat>()).ToLowerInvariant()}"); break;
+                case "mirror": Mirror(bones, parts); break;
                 case "plant": plant = ReadPlant(lines, ref i, line, materials); break;
                 default: throw new ModelException(line.Number,
-                    $"unknown '{line.Words[0]}', expected model, material, light, smoke, fire, room, stairs, ladder, lid, grip, form, use, part, grow, bloom or plant");
+                    $"unknown '{line.Words[0]}', expected model, material, light, smoke, fire, room, stairs, ladder, lid, grip, bone, coat, mirror, form, use, part, grow, bloom or plant");
             }
         }
         if (parts.Count + growths.Count == 0 == plant is null) throw new ModelException(1, "a model needs either parts or a plant");
-        return new(name, parts, light, plant) { Growths = growths, Smokes = smokes, Fires = fires, Room = room, Rises = rises, Lid = lid, Grip = grip };
+        return new(name, parts, light, plant) { Growths = growths, Smokes = smokes, Fires = fires, Room = room, Rises = rises, Lid = lid, Grip = grip, Rig = bones.Count > 0 ? new(bones, coat) : null };
     }
 
     private static Source Split(string text)
@@ -93,15 +98,17 @@ public static partial class ModelParser
         var material = Find(line, 2, materials);
         float cell = 0.01f;
         bool solid = true;
+        string? bone = null;
         foreach (var (key, value) in Settings(line, 3))
             switch (key, value)
             {
+                case ("bone", _): bone = value; break;
                 case ("cell", _): cell = Positive(line, value); break;
                 case ("solid", "yes" or "no"): solid = value == "yes"; break;
                 case ("solid", _): throw new ModelException(line.Number, "solid must be yes or no");
                 default: throw new ModelException(line.Number, $"unknown setting '{key}'");
             }
-        return new(name, material, cell, Combine(ReadChildren(lines, ref i, line)), solid);
+        return new(name, material, cell, Combine(ReadChildren(lines, ref i, line)), solid, bone);
     }
 
     private static Material Find(Line line, int index, Dictionary<string, Material> materials) =>
@@ -137,6 +144,12 @@ public static partial class ModelParser
             return values;
         }
         float Size() { float v = Take(1)[0]; return v > 0 ? v : throw new ModelException(line.Number, "sizes must be above 0"); }
+        Vector2[] Outline()
+        {
+            var corners = new List<Vector2>();
+            while (at < line.Words.Length && line.Words[at] is not ("at" or "rot" or "scale" or "round")) corners.Add(new(Take(1)[0], Take(1)[0]));
+            return corners.Count >= 3 ? [.. corners] : throw new ModelException(line.Number, "an outline needs 3 or more corners");
+        }
         int Count(int min)
         {
             float v = Take(1)[0];
@@ -152,6 +165,8 @@ public static partial class ModelParser
             "log" => new Log(Size(), Size(), Count(0)),
             "capsule" => new Capsule(Size(), Size()),
             "torus" => new Torus(Size(), Size()),
+            "limb" => new Limb(new(Take(1)[0], Take(1)[0], Take(1)[0]), Size(), new(Take(1)[0], Take(1)[0], Take(1)[0]), Size()),
+            "plate" => new Plate(Size(), Outline()),
             "cone" => new Cone(Size(), MathF.Max(Take(1)[0], 0), Size()),
             "prism" => new Prism(Count(3), Size(), Size()),
             "pebble" => new Pebble(new(Size(), Size(), Size())),
@@ -164,6 +179,7 @@ public static partial class ModelParser
             "subtract" => new Subtract(ReadChildren(lines, ref i, line)),
             "intersect" => new Intersect(ReadChildren(lines, ref i, line)),
             "smooth" => new SmoothUnion(Size(), ReadChildren(lines, ref i, line)),
+            "both" => new Both(Combine(ReadChildren(lines, ref i, line))),
             "ring" => new Ring(Count(2), Combine(ReadChildren(lines, ref i, line))),
             "shell" => new Shell(Size(), Combine(ReadChildren(lines, ref i, line))),
             "rough" => new Rough(Size(), Size(), Combine(ReadChildren(lines, ref i, line))),
@@ -233,6 +249,7 @@ public static partial class ModelParser
                 "density" => m with { Density = (density = Positive(line, value)).Value },
                 "leaf" => Enum.TryParse<LeafShape>(value, true, out var leaf) && !char.IsDigit(value[0]) ? m with { Leaf = leaf }
                     : throw new ModelException(line.Number, "leaf must be beech, oak, lance, ivy, needle or straw"),
+                "fur" => m with { Glow = MathF.Max(Number(line, value), 0) },
                 "glow" => m with { Glow = MathF.Max(Number(line, value), 0) },
                 _ => throw new ModelException(line.Number, $"unknown setting '{key}'"),
             };

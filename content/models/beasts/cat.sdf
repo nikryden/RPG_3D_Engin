@@ -1,0 +1,66 @@
+model cat
+coat graytabby
+# A house cat, 0.26 m high at the shoulder, standing and facing +Z. See dog.sdf.
+material coat   kind=fur color=#8d8272 rough=0.7 fur=0.016
+material leather kind=plain color=#b0726a rough=0.45
+material iris   kind=plain color=#5c6420 rough=0.10
+material pupil  kind=plain color=#050404 rough=0.05
+
+bone hips  -     0 0.235 -0.130   0 0.240 -0.045 thick=0.0525
+bone loin  hips  0 0.240 -0.045   0 0.235  0.040 thick=0.0525
+bone chest loin  0 0.235  0.040   0 0.235  0.125 thick=0.0675
+bone neck  chest 0 0.240  0.120   0 0.275  0.170 fur=1.2 thick=0.0375
+bone head  neck  0 0.275  0.170   0 0.268  0.245 fur=0.45 thick=0.0325
+bone jaw   head  0 0.258  0.195   0 0.250  0.238 fur=0.35 thick=0.015
+bone tail1 hips  0 0.245 -0.150   0 0.235 -0.225 thick=0.015
+bone tail2 tail1 0 0.235 -0.225   0 0.215 -0.300 thick=0.0125
+bone tail3 tail2 0 0.215 -0.300   0 0.200 -0.375 thick=0.011
+bone tail4 tail3 0 0.200 -0.375   0 0.200 -0.450 thick=0.01
+bone earL   head   0.027 0.302 0.180  0.036 0.340 0.176 fur=0.3 thick=0.015
+bone eyeL   head   0.0172 0.2830 0.2140  0.0172 0.2830 0.2280 fur=0 thick=0.0001
+bone bladeL chest  0.026 0.265 0.075  0.036 0.200 0.125 thick=0.031
+bone armL   bladeL 0.036 0.200 0.125  0.038 0.150 0.080 fur=0.8 thick=0.023
+bone foreL  armL   0.038 0.150 0.080  0.036 0.045 0.090 fur=0.5 thick=0.014
+bone handL  foreL  0.036 0.045 0.090  0.036 0.007 0.112 fur=0.35 thick=0.012
+bone thighL hips   0.030 0.228 -0.112 0.043 0.158 -0.062 thick=0.033
+bone shinL  thighL 0.043 0.158 -0.062 0.040 0.082 -0.148 fur=0.7 thick=0.017
+bone heelL  shinL  0.040 0.082 -0.148 0.038 0.020 -0.140 fur=0.45 thick=0.011
+bone footL  heelL  0.038 0.020 -0.140 0.038 0.007 -0.105 fur=0.35 thick=0.012
+
+part skin coat cell=0.0046
+  smooth 0.024
+    pebble 0.092 0.125 0.200 at 0 0.213 0.068
+    limb 0 0.220 0.06 0.050  0 0.222 -0.05 0.049
+    limb 0 0.222 -0.05 0.049  0 0.228 -0.125 0.043
+    limb 0 0.235 0.10 0.040  0 0.268 0.165 0.032
+    limb 0 0.245 -0.145 0.013  0 0.215 -0.300 0.010
+    limb 0 0.215 -0.300 0.010  0 0.200 -0.450 0.007
+    smooth 0.010
+      pebble 0.082 0.072 0.082 at 0 0.279 0.190
+      pebble 0.038 0.026 0.034 at 0 0.263 0.226
+      both
+        pebble 0.026 0.024 0.034 at 0.022 0.264 0.206
+    both
+      smooth 0.015
+        limb 0.029 0.250 0.085 0.027  0.036 0.200 0.118 0.026
+        limb 0.036 0.200 0.118 0.023  0.038 0.150 0.083 0.017
+        limb 0.038 0.150 0.083 0.0155  0.036 0.045 0.090 0.0105
+        limb 0.036 0.045 0.090 0.0105  0.036 0.016 0.100 0.0110
+        pebble 0.028 0.020 0.040 at 0.036 0.010 0.106
+        limb 0.028 0.220 -0.107 0.041  0.042 0.162 -0.070 0.027
+        limb 0.042 0.162 -0.070 0.023  0.040 0.084 -0.143 0.0115
+        limb 0.040 0.084 -0.146 0.0110  0.038 0.020 -0.138 0.0090
+        pebble 0.026 0.019 0.042 at 0.038 0.0095 -0.117
+part chin coat cell=0.0035 bone=jaw
+  limb 0 0.258 0.200 0.012  0 0.2525 0.231 0.0075
+part nose leather cell=0.0016 bone=head
+  pebble 0.0095 0.0065 0.007 at 0 0.2725 0.2435
+part ear_L coat cell=0.0028 bone=earL
+  subtract
+    limb 0.026 0.300 0.180 0.0160  0.037 0.342 0.176 0.0025
+    limb 0.028 0.304 0.193 0.0110  0.038 0.334 0.186 0.0020
+part eye_L iris cell=0.0016 bone=eyeL
+  sphere 0.0088 at 0.0172 0.2830 0.2205
+part pupil_L pupil cell=0.0010 bone=eyeL
+  pebble 0.0046 0.0110 0.0070 at 0.0190 0.2835 0.2262
+mirror

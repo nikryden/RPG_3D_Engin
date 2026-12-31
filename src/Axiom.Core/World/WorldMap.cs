@@ -11,6 +11,9 @@ public sealed record Thing(string Model, float X, float Z, float Above = 0, floa
 /// <summary>A spot where people do something, such as a bench or a bed. Turn is the way they face, in degrees.</summary>
 public sealed record Place(float X, float Z, float Turn = 0, float Above = 0);
 
+/// <summary>A dog or a cat, and where it sleeps.</summary>
+public sealed record Animal(Beasts.Coat Coat, float X, float Z, float Turn = 0);
+
 /// <summary>A world as it is when the game starts: the height formula plus everything done by hand.</summary>
 public sealed class WorldMap
 {
@@ -31,6 +34,9 @@ public sealed class WorldMap
     public SortedDictionary<string, Place> Places { get; } = [];
     /// <summary>Who lives here. Each is the name of a file in content/people.</summary>
     public SortedSet<string> People { get; } = [];
+
+    /// <summary>The dogs and cats of the village, by name.</summary>
+    public SortedDictionary<string, Animal> Animals { get; } = [];
 
     public int NextId => Things.Count == 0 ? 1 : Things.Keys.Last() + 1;
 

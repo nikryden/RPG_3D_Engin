@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Globalization;
 using System.Numerics;
 using Axiom.Core;
+using Axiom.Core.Beasts;
 using Axiom.Core.Imaging;
 using Axiom.Core.Meshing;
 using Axiom.Core.People;
@@ -12,6 +13,7 @@ using Axiom.Render;
 const string usage = """
     axiom check <model.sdf> [--parts]   how many triangles each part has
     axiom render <model.sdf|name.body> [--out file.png] [--size 512] [--views 1|4] [--yaw deg] [--pitch deg]
+                 animals also: [--coat name] [--act walk|trot|gallop|prowl|sit|lie|curl|sniff|groom|leap|...] [--frames n]: one round of it, side by side
                  people also: [--part body|face|hands|legs] [--move stand|walk|run|jump|leap|up|over|wall|swim|...] [--time stride or seconds]
                  [--mood calm|glad|proud|sad|tired|angry|afraid] [--height m]
     """;
@@ -65,11 +67,31 @@ static void Render(string path, Dictionary<string, string> options)
     var body = path.EndsWith(".body") ? Body.Load(path, name => PngReader.Load(Path.Combine(Path.GetDirectoryName(path)!, name))) : null;
     using var model = new GpuModel(device, body?.Model ?? BakedModel.Load(path, levels: false));
     var scene = new Scene();
+    if (model.Rig is { } rig) { Film(rig); return; }
     if (body is null) scene.Add(model, Matrix4x4.Identity);
     else
     {
         (scene.Light, scene.Sky) = (Daylight.At(15), true);
         scene.Add(model, Matrix4x4.Identity, Moving(body.Skeleton, options.GetValueOrDefault("move", "stand")));
+    }
+    void Film(Rig rig)
+    {
+        var show = new BeastShow(rig, options.GetValueOrDefault("act", "stand"));
+        int frames = Number(options, "frames", 1, 1, 16);
+        var coat = options.TryGetValue("coat", out var name) ? Enum.Parse<Coat>(name, true) : rig.Coat;
+        var pictures = new List<Image>();
+        (scene.Light, scene.Sky) = (Daylight.At(15), true);
+        var eye = new OrbitCamera { Yaw = Number(options, "yaw", 90, -360, 360) * MathF.PI / 180, Pitch = Number(options, "pitch", 8, -85, 85) * MathF.PI / 180 };
+        eye.Frame(show.Space(model.Bounds), aspect: 1);
+        eye.Distance *= 0.62f;
+        for (int i = 0; i < frames; i++)
+        {
+            scene.Clear();
+            scene.Add(model, Matrix4x4.Identity, show.At((float)i / frames), coat, 0.4f, 16);
+            pictures.Add(renderer.Capture(scene, eye, size, size));
+        }
+        Image.Grid(pictures, Math.Min(frames, 4)).SavePng(output);
+        Console.WriteLine($"ok {output} ({model.TriangleCount} triangles, {clock.ElapsedMilliseconds} ms)");
     }
     Pose Moving(Skeleton s, string how)
     {
@@ -136,7 +158,7 @@ static void Render(string path, Dictionary<string, string> options)
 
 static Dictionary<string, string> ReadOptions(string[] words)
 {
-    string[] known = ["out", "size", "views", "yaw", "pitch", "part", "move", "time"];
+    string[] known = ["out", "size", "views", "yaw", "pitch", "part", "move", "time", "coat", "act", "frames"];
     var options = new Dictionary<string, string>();
     for (int i = 0; i < words.Length; i += 2)
     {

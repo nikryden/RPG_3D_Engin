@@ -1,4 +1,5 @@
 using System.Numerics;
+using Axiom.Core.Beasts;
 using Axiom.Core.People;
 using Axiom.Core.World;
 
@@ -50,6 +51,11 @@ public sealed class Scene
     /// <summary>Adds a model. What lies below the level of the water around it is wet.</summary>
     public void Add(GpuModel model, Matrix4x4 world, float? water = null)
     {
+        if (model.Rig is { } rig)
+        {
+            Add(model, world, new RigPose(rig), rig.Coat, 0.5f, 16, water);
+            return;
+        }
         // A placement never uses its fourth column, so the level travels there. 0 means no water.
         world.M14 = water ?? 0;
         foreach (var fire in model.Fires) Fires.Add(new(Vector3.Transform(fire.AsVector3(), world), fire.W * world.GetRow(1).AsVector3().Length()));
@@ -72,6 +78,21 @@ public sealed class Scene
         world.M24 = Bones.Count;
         pose.AddTo(Bones);
         Add(model, world, water);
+    }
+
+    /// <summary>
+    /// Adds an animal in a pose. Coat chooses its colors, see beast.hlsl. Fur is drawn as layers around the skin:
+    /// the more, the finer it looks from nearby. Own is a number from 0 to 1 that makes this one a little different.
+    /// </summary>
+    public void Add(GpuModel model, Matrix4x4 world, RigPose pose, Coat coat, float own, int layers = 0, float? water = null)
+    {
+        (world.M14, world.M24, world.M44) = (water ?? 0, Bones.Count, (int)coat + Math.Clamp(own, 0, 0.99f));
+        pose.AddTo(Bones);
+        for (int i = 0; i <= layers; i++)
+        {
+            world.M34 = layers == 0 ? 0 : (float)i / layers;
+            Items.Add((model, world));
+        }
     }
 
     public void Clear()

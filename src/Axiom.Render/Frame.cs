@@ -40,7 +40,9 @@ internal struct ViewUniforms
     public uint FirstInstance;
     /// <summary>How far plants give way to people: 0 not at all, 1 like flowers. Below 0 only the twigs of a tree do.</summary>
     public float Give;
-    private readonly uint unused1, unused2;
+    /// <summary>How long the fur of an animal is, in meters.</summary>
+    public float Fur;
+    private readonly uint unused;
 }
 
 /// <summary>Must match the Surface block in building.hlsl.</summary>

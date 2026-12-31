@@ -22,6 +22,8 @@ public sealed partial class BakedModel
     public bool Blocks { get; } = true;
     /// <summary>True for people, who are drawn in a pose.</summary>
     public bool Bends { get; }
+    /// <summary>The bones of an animal, or null for everything else.</summary>
+    public Beasts.Rig? Rig { get; }
     /// <summary>Distances in meters where coarser levels start, or null to decide by size.</summary>
     public float[]? Reach { get; }
     /// <summary>Levels of detail, finest first.</summary>
@@ -46,7 +48,7 @@ public sealed partial class BakedModel
     public BakedModel(Model model, bool levels = true)
     {
         Name = model.Name;
-        (Light, Smokes, Fires, Room, Rises, Lid, Grip) = (model.Light, model.Smokes, model.Fires, model.Room, model.Rises, model.Lid, model.Grip);
+        (Light, Smokes, Fires, Room, Rises, Lid, Grip, Rig) = (model.Light, model.Smokes, model.Fires, model.Room, model.Rises, model.Lid, model.Grip, model.Rig);
         if (model.Plant is { } plant)
         {
             // A plant is only a plant: its leaves are not solid and its weight is the wood.
@@ -57,7 +59,7 @@ public sealed partial class BakedModel
             Bounds = Around(Levels[0].SelectMany(p => p.Mesh.Vertices));
             return;
         }
-        var baked = Coarseness.Take(levels ? 3 : 1).AsParallel().AsOrdered().Select(k => Bake(model.Parts, k)).ToList();
+        var baked = Coarseness.Take(levels ? 3 : 1).AsParallel().AsOrdered().Select(k => Bake(model.Parts, k, model.Rig)).ToList();
         Levels = [.. baked.Where(parts => parts.Count > 0)];
         if (model.Growths.Count > 0)
         {
@@ -158,7 +160,13 @@ public sealed partial class BakedModel
         return new([.. vertices], indices);
     }
 
-    private static List<BakedPart> Bake(IEnumerable<ModelPart> parts, float coarseness) =>
-        [.. parts.Select(p => new BakedPart(p.Material, Grained(p, Mesher.Build(p.Shape, p.Cell * coarseness))))
+    private static List<BakedPart> Bake(IEnumerable<ModelPart> parts, float coarseness, Beasts.Rig? rig = null)
+    {
+        var bare = parts.Where(p => p.Bone is not null && p.Material.Kind == MaterialKind.Plain && !p.Name.StartsWith("tongue"))
+            .Select(p => (p.Shape.Bounds.Center, p.Shape.Bounds.Size.X / 2)).ToList();
+        // Fins and wings are as thin as a cell, and would vanish with a larger one.
+        float Cell(ModelPart p) => p.Cell * (p.Material.Kind is MaterialKind.Fin or MaterialKind.Wing ? 1 : coarseness);
+        return [.. parts.Select(p => new BakedPart(p.Material, rig is null ? Grained(p, Mesher.Build(p.Shape, Cell(p))) : rig.Bind(Mesher.Build(p.Shape, Cell(p)), p.Bone is { } b ? rig[b] : -1, bare)))
             .Where(p => p.Mesh.TriangleCount > 0)];
+    }
 }

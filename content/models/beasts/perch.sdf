@@ -1,0 +1,41 @@
+model perch
+coat perch
+# A perch, 0.30 m long, facing +Z. Fins are flat plates, drawn from the side: Z and Y.
+material scales kind=scales color=#8c8450 rough=0.3 scale=240 glow=0.085
+material fin    kind=fin color=#8a7f4a rough=0.4 scale=330
+material red    kind=fin color=#b4381c rough=0.4 scale=330
+material iris   kind=plain color=#b08a30 rough=0.12
+material pupil  kind=plain color=#050404 rough=0.05
+
+bone trunk -     0 0  0.045  0 0 -0.010 fur=0
+bone head  trunk 0 0  0.045  0 0  0.150 fur=0
+bone b1    trunk 0 0 -0.010  0 0 -0.045 fur=0
+bone b2    b1    0 0 -0.045  0 0 -0.078 fur=0
+bone b3    b2    0 0 -0.078  0 0 -0.108 fur=0
+bone tail  b3    0 0 -0.108  0 0 -0.150 fur=0
+bone finL  trunk 0.020 -0.010 0.068  0.034 -0.018 0.030 fur=0 thick=0.002
+
+part skin scales cell=0.0035
+  smooth 0.014
+    pebble 0.044 0.080 0.170 at 0 0.003 0.040
+    limb 0 0.002 0.085 0.023  0 -0.003 0.134 0.0085
+    pebble 0.026 0.050 0.170 at 0 0.001 -0.030
+    limb 0 0 -0.05 0.0145  0 0 -0.112 0.0075
+part tailfin red cell=0.0016
+  plate 0.0022 -0.104 0.008 -0.134 0.026 -0.151 0.036 -0.146 0.016 -0.140 0 -0.146 -0.016 -0.151 -0.036 -0.134 -0.026 -0.104 -0.008 rot 0 -90 0
+part back fin cell=0.0016
+  union
+    plate 0.0022 0.062 0.034 0.052 0.060 0.040 0.067 0.024 0.066 0.004 0.056 -0.012 0.040 -0.018 0.028 rot 0 -90 0
+    plate 0.0022 -0.020 0.024 -0.026 0.046 -0.036 0.050 -0.056 0.036 -0.066 0.022 -0.064 0.010 rot 0 -90 0
+part belly red cell=0.0016
+  union
+    plate 0.0022 -0.028 -0.018 -0.036 -0.044 -0.048 -0.046 -0.060 -0.030 -0.066 -0.016 -0.062 -0.006 rot 0 -90 0
+    both
+      plate 0.0022 0.056 0 0.040 -0.034 0.026 -0.034 0.034 0 rot 0 -90 0 at 0.008 -0.031 0
+part side_L fin cell=0.0014 bone=finL
+  plate 0.0020 0.004 0.004 -0.014 0.009 -0.034 0.007 -0.040 -0.003 -0.030 -0.011 -0.010 -0.009 0.004 -0.005 rot 0 -110 0 at 0.020 -0.010 0.068
+part eye_L iris cell=0.0012 bone=head
+  sphere 0.0078 at 0.0098 0.0075 0.1130
+part pupil_L pupil cell=0.0009 bone=head
+  sphere 0.0050 at 0.0136 0.0078 0.1135
+mirror

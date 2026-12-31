@@ -24,7 +24,7 @@ using Axiom.Sim;
 //                       or "lantern": takes the one closest to --at and walks on (--run 1 runs)
 //                       or "chest": opens the one closest to --at
 //                       or "upstairs" and "downstairs": on the stairs or the ladder closest to --at
-//   --watch <name>      with --shot: looks at this villager instead of the player
+//   --watch <name>      with --shot: looks at this villager or animal (bramble, dog, cat, fish, pike, frog, butterfly, lily) instead of the player
 //   --frames <n>        with --shot and --play: n pictures side by side, from --from until --seconds
 //   --mood <kind>       calm, glad, proud, sad, tired, angry, afraid
 //   --bench <seconds>   run without a frame limit while walking, print the speed after the first second, and exit

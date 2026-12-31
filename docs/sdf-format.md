@@ -92,3 +92,20 @@ of its lumps and holes. Such leaves are never solid. See cottage.sdf and the mod
 - Loose things collide as the hull around their solid parts: hollows are filled in.
 - Plants: 20,000 to 100,000 leaves look full up close. Details further away are thinned out by themselves.
 - Loop: `axiom check`, then `axiom render --views 4`, look, improve.
+
+## Animals
+
+Models in `content/models/beasts` have bones, and movements that are formulas in `Axiom.Core/Beasts`. They face +Z and
+are modeled standing. Look at one with `axiom render content/models/beasts/dog.sdf --act trot --frames 6 --yaw 80`.
+
+| Line | Meaning |
+|---|---|
+| `coat NAME` | Colors and pattern: browndog, blackdog, graytabby, redtabby, blackcat, perch, roach, pike, frog, brimstone, peacock, tortoiseshell or white. See beast.hlsl |
+| `bone NAME PARENT X Y Z X Y Z fur= thick=` | From where to where a bone goes, `-` is no parent. `fur` is how long the fur is there compared with that of the material, `thick` how thick the body is around it: skin follows the nearest bone in relation to that |
+| `mirror` | At the end: repeats all bones and parts whose names end in L on the other side, ending in R |
+| `part ... bone=NAME` | A part that follows one bone only, such as an eye |
+| `limb X Y Z R X Y Z R` | A round cone between two places, with the radius at each |
+| `both` | What is below it, on both sides (X mirrored) |
+| `plate THICK X Y X Y ...` | A flat piece with an outline of corners, for fins and wings. `rot 0 -90 0` shows it from the side |
+
+Kinds of material for them: `fur` (with `fur=` its length in meters), `scales`, `fin`, `slick` (wet skin) and `wing`.

@@ -1,0 +1,18 @@
+model bale
+# A bale of hay, 0.95 x 0.44 x 0.50 m, tied with two strings. Cats like it.
+material hay    kind=straw color=#b39c55 rough=1 density=110
+material twine  kind=plain color=#6e5632 rough=0.9
+material stalks kind=foliage leaf=straw color=#cdb468 rough=0.8
+part bale hay cell=0.03
+  rough 0.014 11
+    box 0.90 0.39 0.45 at 0 0.22 0 round 0.025
+part twine twine cell=0.012 solid=no
+  union
+    subtract
+      box 0.022 0.455 0.515 at 0.24 0.22 0 round 0.004
+      box 1 0.425 0.485 at 0 0.22 0
+    subtract
+      box 0.022 0.455 0.515 at -0.24 0.22 0 round 0.004
+      box 1 0.425 0.485 at 0 0.22 0
+grow stalks stalks density=1300 length=0.13 width=0.02 depth=0.012 seed=8
+  box 0.93 0.42 0.48 at 0 0.22 0

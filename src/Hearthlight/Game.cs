@@ -8,6 +8,7 @@ using Axiom.Sim;
 internal sealed class Game : IDisposable
 {
     private readonly Folk folk;
+    private readonly Herd herd;
     private float zoom = 4.6f;
 
     public ModelLibrary Models { get; }
@@ -29,6 +30,7 @@ internal sealed class Game : IDisposable
         Weather = Weather.Of(map.Weather);
         Models = new(device);
         folk = new(device, map, Models);
+        herd = new(Models);
         World = new(map, Models.Baked, Folk.CardsFor(map));
         Landscape = new(device, map, Models);
         Landscape.Update(World.Player.Position, wait: true);
@@ -51,6 +53,7 @@ internal sealed class Game : IDisposable
         var player = World.Player.PositionAt(between);
         Camera.Target = player + new Vector3(0, 1.45f, 0);
         if (World.Village.People.FirstOrDefault(p => p.Key == Watched) is { } watched) Camera.Target = watched.PositionAt(between) + new Vector3(0, 0.8f, 0);
+        if (Watched is not null && Herd.Find(World, Watched) is { } seen) Camera.Target = seen;
         Camera.Distance += (Zoom - Camera.Distance) * (1 - MathF.Exp(-seconds * 6));
         Scene.Rooms.Clear();
         Scene.Rooms.AddRange(Room.In(Map, RoomIn));
@@ -71,6 +74,7 @@ internal sealed class Game : IDisposable
         var bodies = World.Village.People.Select(p => ((object)p, p.PositionAt(between))).Prepend((World.Player, player));
         Scene.Pushes.AddRange(World.Trail.Pushes(bodies, World.Time + between * Physics.Step));
         folk.AddTo(Scene, World, between, seconds);
+        herd.AddTo(Scene, World, Camera.Position, between, seconds);
     }
 
     /// <summary>Collects everything to draw while editing: the world as it is when the game starts.</summary>
@@ -118,6 +122,8 @@ internal sealed class Game : IDisposable
         float free = hits[2];
         for (int i = 1; i >= 0; i--)
             if (free - hits[i] < 0.4f) free = hits[i];
+        // A door that fell shut behind the player.
+        if (World.Doors.Between(Camera.Target, Camera.Target + way * (Camera.Distance + margin)) is { } shut) free = MathF.Min(free, shut * (Camera.Distance + margin) - margin);
         // Below a roof the eye stays clear of the rafters.
         foreach (var room in Scene.Rooms)
             if (room.Within(Camera.Target).Y > room.Size.Z && room.Holds(Camera.Target, -0.45f))

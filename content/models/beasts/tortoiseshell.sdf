@@ -1,0 +1,26 @@
+model tortoiseshell
+coat tortoiseshell
+# A butterfly, 0.058 m from tip to tip, facing +Z with its wings spread. The pattern on them is in beast.hlsl.
+material body  kind=plain color=#1c1510 rough=0.9
+material fore  kind=wing color=#c0501a rough=0.7 scale=0.034 glow=1
+material hind  kind=wing color=#c0501a rough=0.7 scale=0.034 glow=0
+
+bone body    -    0 0 0         0 0 0.006 fur=0
+bone abdomen body 0 0 -0.003    0 -0.002 -0.017 fur=0
+bone foreL   body 0.0015 0.001 0.001   0.030 0.001 0.020 fur=0
+bone hindL   body 0.0015 0.0005 -0.001 0.024 0.0005 -0.012 fur=0
+
+part thorax body cell=0.0008 bone=body
+  union
+    limb 0 0 -0.003 0.0024  0 0 0.004 0.0022
+    sphere 0.0017 at 0 0.0002 0.0072
+    both
+      limb 0.0005 0.001 0.008 0.0007  0.0055 0.004 0.018 0.0006
+      sphere 0.0009 at 0.0055 0.004 0.018
+part tail body cell=0.0009 bone=abdomen
+  limb 0 0 -0.003 0.0020  0 -0.002 -0.017 0.0010
+part front_L fore cell=0.0011 bone=foreL
+  plate 0.0011 0.001 0.002 0.008 0.010 0.018 0.0185 0.0245 0.0225 0.029 0.0220 0.0295 0.0185 0.0270 0.0150 0.0280 0.0105 0.0250 0.004 0.020 -0.001 0.012 -0.0028 0.002 -0.002 rot 90 0 0 at 0 0.001 0
+part rear_L hind cell=0.0011 bone=hindL
+  plate 0.0011 0.001 0 0.012 -0.001 0.021 -0.003 0.0245 -0.008 0.0240 -0.013 0.0205 -0.0165 0.0200 -0.0205 0.0155 -0.0200 0.010 -0.0200 0.005 -0.0160 0.002 -0.008 rot 90 0 0 at 0 0.0004 0
+mirror

@@ -1,0 +1,31 @@
+model barn-left-door
+# One leaf of the double door of the barn, 1.40 x 2.60 m. It hangs at the origin and reaches along +X; the outside is +Z.
+material red   kind=wood color=#742a1b rough=0.95 scale=5
+material plank kind=wood color=#7d6a50 rough=0.9 scale=6
+material white kind=wood color=#d8d0bd rough=0.8 scale=5
+material iron  kind=metal color=#2c2a28 rough=0.6 scale=9
+part planks red cell=0.024 solid=no
+  boards 2.60 1.39 0.055 0.20 at 0.7 1.34 0 rot 0 0 90
+# White boards around it, and two that cross.
+part frame white cell=0.024 solid=no
+  union
+    box 1.38 0.15 0.035 at 0.7 0.12 0.042
+    box 1.38 0.15 0.035 at 0.7 1.34 0.042
+    box 1.38 0.15 0.035 at 0.7 2.56 0.042
+    box 0.14 2.58 0.035 at 0.08 1.34 0.045
+    box 0.14 2.58 0.035 at 1.32 1.34 0.045
+    box 1.58 0.13 0.032 at 0.7 0.73 0.040 rot 0 0 42.5
+    box 1.58 0.13 0.032 at 0.7 1.95 0.040 rot 0 0 -42.5
+part battens plank cell=0.028 solid=no
+  union
+    box 1.30 0.14 0.04 at 0.7 0.45 -0.045
+    box 1.30 0.14 0.04 at 0.7 2.20 -0.045
+    box 2.05 0.12 0.035 at 0.7 1.32 -0.045 rot 0 0 54
+part ironwork iron cell=0.012 solid=no
+  union
+    box 0.95 0.06 0.016 at 0.46 0.34 0.068
+    box 0.95 0.06 0.016 at 0.46 2.34 0.068
+    cylinder 0.032 0.22 at 0 0.34 0.03
+    cylinder 0.032 0.22 at 0 2.34 0.03
+    torus 0.065 0.011 at 1.2 1.22 0.085 rot 80 0 0
+    sphere 0.026 at 1.2 1.285 0.070

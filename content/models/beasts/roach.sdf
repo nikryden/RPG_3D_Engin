@@ -1,0 +1,38 @@
+model roach
+coat roach
+# A roach, 0.24 m long: silver, with red fins and eyes. See perch.sdf.
+material scales kind=scales color=#b8bcb4 rough=0.25 scale=170 glow=0.068
+material fin    kind=fin color=#a04a28 rough=0.4 scale=360
+material iris   kind=plain color=#b8341c rough=0.12
+material pupil  kind=plain color=#050404 rough=0.05
+
+bone trunk -     0 0  0.036  0 0 -0.008 fur=0
+bone head  trunk 0 0  0.036  0 0  0.120 fur=0
+bone b1    trunk 0 0 -0.008  0 0 -0.036 fur=0
+bone b2    b1    0 0 -0.036  0 0 -0.062 fur=0
+bone b3    b2    0 0 -0.062  0 0 -0.086 fur=0
+bone tail  b3    0 0 -0.086  0 0 -0.120 fur=0
+bone finL  trunk 0.014 -0.014 0.055  0.024 -0.020 0.028 fur=0 thick=0.002
+
+part skin scales cell=0.003
+  smooth 0.012
+    pebble 0.034 0.072 0.150 at 0 0.001 0.026
+    limb 0 0.001 0.066 0.018  0 0.000 0.108 0.0068
+    pebble 0.020 0.042 0.140 at 0 0 -0.026
+    limb 0 0 -0.04 0.011  0 0 -0.090 0.0060
+part tailfin fin cell=0.0014
+  plate 0.0020 -0.083 0.006 -0.108 0.026 -0.122 0.037 -0.114 0.014 -0.106 0 -0.114 -0.014 -0.122 -0.037 -0.108 -0.026 -0.083 -0.006 rot 0 -90 0
+part back fin cell=0.0014
+  plate 0.0020 0.026 0.030 0.014 0.060 0.006 0.062 -0.006 0.044 -0.012 0.024 rot 0 -90 0
+part belly fin cell=0.0014
+  union
+    plate 0.0020 -0.024 -0.020 -0.034 -0.044 -0.044 -0.036 -0.056 -0.022 -0.058 -0.010 rot 0 -90 0
+    both
+      plate 0.0020 0.026 0 0.012 -0.028 0.002 -0.026 0.010 0 rot 0 -90 0 at 0.006 -0.029 0
+part side_L fin cell=0.0013 bone=finL
+  plate 0.0018 0.003 0.003 -0.012 0.007 -0.028 0.005 -0.031 -0.003 -0.022 -0.008 -0.008 -0.007 0.003 -0.004 rot 0 -110 0 at 0.0145 -0.014 0.055
+part eye_L iris cell=0.0012 bone=head
+  sphere 0.0068 at 0.0078 0.0062 0.0890
+part pupil_L pupil cell=0.0008 bone=head
+  sphere 0.0042 at 0.0112 0.0064 0.0894
+mirror

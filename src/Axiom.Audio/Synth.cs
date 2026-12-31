@@ -208,7 +208,7 @@ public static class Synth
         }), 0.3f);
     }
 
-    private static float[] Make(float seconds, Func<float, float> wave)
+    internal static float[] Make(float seconds, Func<float, float> wave)
     {
         var clip = new float[(int)(seconds * Rate)];
         for (int i = 0; i < clip.Length; i++) clip[i] = wave(i / (float)Rate);
@@ -231,7 +231,7 @@ public static class Synth
         return longer[..length];
     }
 
-    private static float[] Normalize(float[] clip, float peak)
+    internal static float[] Normalize(float[] clip, float peak)
     {
         float highest = clip.Max(MathF.Abs);
         for (int i = 0; i < clip.Length; i++) clip[i] *= peak / highest;

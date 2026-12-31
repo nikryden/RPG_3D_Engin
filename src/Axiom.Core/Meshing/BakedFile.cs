@@ -34,7 +34,7 @@ public sealed partial class BakedModel
         return model;
     }
 
-    private const int Mark = 0x4d584136;
+    private const int Mark = 0x4d584138;
 
     private void Write(BinaryWriter w)
     {
@@ -43,6 +43,8 @@ public sealed partial class BakedModel
         w.Write(Room is null); Put(w, (Vector4[])[Room ?? default]); Put(w, Rises.ToArray());
         w.Write(Lid?.Model ?? ""); Put(w, (Vector3[])[Lid?.Hinge ?? default]);
         w.Write(Grip is null); Put(w, (Vector3[])[Grip ?? default]);
+        w.Write((int)(Rig?.Coat ?? 0)); w.Write(Rig?.Count ?? 0);
+        foreach (var b in Rig?.Bones ?? []) { w.Write(b.Name); w.Write(b.Parent); w.Write(b.Fur); Put(w, (Vector3[])[b.From, b.To]); }
         w.Write(Light is null); Put(w, Light is { } l ? (Vector3[])[l.Position, l.Color, new(l.Power)] : [Vector3.Zero]);
         Put(w, Smokes.ToArray()); Put(w, Fires.ToArray());
         var meshes = new List<Mesh> { Solid };
@@ -79,6 +81,14 @@ public sealed partial class BakedModel
         Lid = (r.ReadString(), Take<Vector3>(r)[0]) is ({ Length: > 0 } lid, var hinge) ? new(lid, hinge) : null;
         none = r.ReadBoolean();
         Grip = Take<Vector3>(r)[0] is var grip && none ? null : grip;
+        var coat = (Beasts.Coat)r.ReadInt32();
+        var bones = new List<Beasts.Bone>();
+        for (int i = r.ReadInt32(); i > 0; i--)
+        {
+            var (bone, parent, fur, ends) = (r.ReadString(), r.ReadInt32(), r.ReadSingle(), Take<Vector3>(r));
+            bones.Add(new(bone, parent, ends[0], ends[1], fur));
+        }
+        Rig = bones.Count > 0 ? new(bones, coat) : null;
         none = r.ReadBoolean();
         Light = Take<Vector3>(r) is var l && none ? null : new(l[0], l[1], l[2].X);
         (Smokes, Fires) = (Take<Vector3>(r), Take<Vector4>(r));

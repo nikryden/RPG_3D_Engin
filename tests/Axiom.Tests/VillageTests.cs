@@ -142,9 +142,9 @@ public class VillageTests
     {
         var map = Valley();
         map.Hour = 7;
-        map.Start = new(map.Places["block"].X + 2, map.Places["block"].Z);
+        map.Start = new(map.Places["block"].X, map.Places["block"].Z + 2);
         using var world = new GameWorld(map, Models.Value, Cards(map));
-        for (int i = 0; i < 90; i++) world.Advance(new(new Vector3(-2, 0, 0)));
+        for (int i = 0; i < 90; i++) world.Advance(new(new Vector3(0, 0, -2)));
         var torvin = world.Village.People.Single(p => p.Key == "torvin");
         Assert.InRange(Vector2.Distance(Flat(world.Player.Position), Flat(torvin.Position)), 0.4f, 1.5f);
     }

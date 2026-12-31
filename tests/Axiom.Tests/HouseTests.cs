@@ -18,7 +18,7 @@ public class HouseTests
         int id = map.Things.Count;
         map.Things[id] = new Thing("oak-door", 0, 0, 0);
         var doors = new Doors();
-        doors.Restart(map);
+        doors.Restart(map, new Dictionary<string, BakedModel>());
         var near = new Vector3(0.5f, map.Terrain.Height(0.5f, 1), 1);
         void Steps(int count, params Vector3[] people) { for (int i = 0; i < count; i++) doors.Advance(people); }
         Steps(30, near with { Z = 8 });

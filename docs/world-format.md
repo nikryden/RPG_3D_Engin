@@ -22,6 +22,7 @@ The editor (F1 in the game) writes it. You can also edit it by hand or let an AI
 | `mud NUMBER` | How muddy lakes and rivers are, from 0 (a clear mountain lake) to 1. 0.85 when left out |
 | `place NAME at X ABOVE Z turn DEGREES` | A spot where people do something, and which way they face there |
 | `person NAME` | Somebody from `content/people` lives here. See [person-format.md](person-format.md) |
+| `animal NAME COAT at X Z turn DEGREES` | A dog (browndog, blackdog) or cat (graytabby, redtabby, blackcat) and where it sleeps. In a barn or out of doors, never in the room of a house. Fish, frogs, water lilies and butterflies come by themselves where water and flowers suit them |
 | `cleared X Z` | The tree or rock that grows by itself in this 8 m cell is removed. Stones along water and on cliffs have 2 m cells, with 16777216 added to X |
 | `ground X Z` | Starts the changes to one 64 m chunk |
 | `h ROW COLUMN values...` | Millimeters added to the height formula, one value per meter |

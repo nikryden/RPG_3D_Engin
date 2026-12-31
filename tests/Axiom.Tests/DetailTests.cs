@@ -95,7 +95,8 @@ public class DetailTests
         world.Restart(new Vector2(18, -24));
         for (int i = 0; i < 150; i++) world.Advance(new(new Vector3(0, 0, 2.6f)));
         Assert.True(world.Player.Swimming);
-        var ripples = world.Wake.Ripples.ToList();
+        // Fish and frogs make rings as well, but elsewhere.
+        var ripples = world.Wake.Ripples.Where(r => MathF.Abs(r.Position.X - world.Player.Position.X) < 1.5f).ToList();
         Assert.InRange(ripples.Count, 4, Wake.Most);
         Assert.All(ripples, r => Assert.InRange(r.Position.Y - level, -0.3f, 0.3f));
         // The oldest is furthest back, and none is ahead of the swimmer.

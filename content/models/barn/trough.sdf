@@ -1,0 +1,21 @@
+model trough
+# A feeding trough of planks for one cow, 1.40 m long along X, half full of hay.
+material plank kind=wood color=#7d6a50 rough=0.85 scale=6
+material hay   kind=straw color=#9c9150 rough=1
+material blade kind=foliage leaf=straw color=#a9a35a rough=0.8
+part trough plank cell=0.036
+  subtract
+    union
+      box 1.40 0.06 0.40 at 0 0.26 0
+      box 1.40 0.36 0.05 at 0 0.42 0.24 rot 14 0 0
+      box 1.40 0.36 0.05 at 0 0.42 -0.24 rot -14 0 0
+      box 0.05 0.40 0.54 at 0.68 0.42 0
+      box 0.05 0.40 0.54 at -0.68 0.42 0
+      box 0.08 0.26 0.46 at 0.48 0.13 0
+      box 0.08 0.26 0.46 at -0.48 0.13 0
+    box 3 1 2 at 0 1.12 0
+part hay hay cell=0.045 solid=no
+  pebble 1.32 0.26 0.46 at 0 0.42 0
+grow stalks blade density=900 length=0.22 width=0.03 depth=0.03 seed=5
+  pebble 1.32 0.26 0.46 at 0 0.42 0
+  box 1.24 0.4 0.34 at 0 0.69 0

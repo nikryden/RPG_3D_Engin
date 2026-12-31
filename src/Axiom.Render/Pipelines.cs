@@ -30,6 +30,8 @@ internal sealed unsafe class Pipelines : IDisposable
     /// <summary>People, who bend at their joints.</summary>
     public SDL_GPUGraphicsPipeline* Person { get; }
     public SDL_GPUGraphicsPipeline* PersonShadow { get; }
+    public SDL_GPUGraphicsPipeline* Beast { get; }
+    public SDL_GPUGraphicsPipeline* BeastShadow { get; }
     public SDL_GPUGraphicsPipeline* Grass { get; }
     public SDL_GPUGraphicsPipeline* Flowers { get; }
     public SDL_GPUGraphicsPipeline* Water { get; }
@@ -56,6 +58,8 @@ internal sealed unsafe class Pipelines : IDisposable
         PlantShadow = Create("PlantShadowVertex", "ShadowFragment", ["shadow.hlsl"], uniforms: 0, textures: 0, Use.Shadow, bothSides: true);
         Person = Create("PersonVertex", "PersonFragment", [.. SurfaceFiles, "person.hlsl"], uniforms: 2, textures: 4, Use.Surface, bothSides: true, people: true);
         PersonShadow = Create("PersonShadowVertex", "ShadowFragment", ["shadow.hlsl"], uniforms: 0, textures: 0, Use.Shadow, bothSides: true, people: true);
+        Beast = Create("BeastVertex", "BeastFragment", [.. SurfaceFiles, "beast.hlsl"], uniforms: 2, textures: 3, Use.Surface, bothSides: true, cut: true);
+        BeastShadow = Create("BeastShadowVertex", "ShadowFragment", ["shadow.hlsl"], uniforms: 0, textures: 0, Use.Shadow, bothSides: true);
         Grass = Create("GrassVertex", "SurfaceFragment", SurfaceFiles, uniforms: 2, textures: 3, Use.Grass, bothSides: true);
         Flowers = Create("FlowerVertex", "SurfaceFragment", SurfaceFiles, uniforms: 2, textures: 3, Use.Grass, bothSides: true);
         Water = Create("WaterVertex", "WaterFragment", ["noise.hlsl", "common.hlsl", "light.hlsl", "ground.hlsl", "waves.hlsl", "water.hlsl"], uniforms: 2, textures: 4, Use.Water);
@@ -195,6 +199,8 @@ internal sealed unsafe class Pipelines : IDisposable
         SDL_ReleaseGPUGraphicsPipeline(device.Handle, PlantShadow);
         SDL_ReleaseGPUGraphicsPipeline(device.Handle, Person);
         SDL_ReleaseGPUGraphicsPipeline(device.Handle, PersonShadow);
+        SDL_ReleaseGPUGraphicsPipeline(device.Handle, Beast);
+        SDL_ReleaseGPUGraphicsPipeline(device.Handle, BeastShadow);
         SDL_ReleaseGPUGraphicsPipeline(device.Handle, Grass);
         SDL_ReleaseGPUGraphicsPipeline(device.Handle, Flowers);
         SDL_ReleaseGPUGraphicsPipeline(device.Handle, Water);

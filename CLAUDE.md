@@ -13,6 +13,7 @@ The game is original: no names, characters, maps, text, art or music from other 
 ## Map
 - `src/Axiom.Core` shapes and plant recipes (`Sdf/`), mesher and plant growing (`Meshing/`), PNG, camera, terrain, water, daylight, weather, world files and undo (`World/`). No GPU code here.
 - `src/Axiom.Core/People` bones, bodies and all movements as formulas (`Gait`, `Acts`, `Swimming`, `Leaping`, `Climbing`, mixed by `Mover`). `Manner` is what a mood changes. `PersonCard` reads .person files.
+- `src/Axiom.Core/Beasts` bones and movements of animals: `BeastGait`, `BeastActs`, `FishSwim`, `FrogStance`, `Flutter`. `src/Axiom.Sim/Wild` what they do: `Wildlife` owns `Waterlife`, `Shorelife` and the `Pet`s; `Herd` in the game draws them.
 - `src/Axiom.Render` everything SDL3 and HLSL. SDL types must not leak out of it.
 - `src/Axiom.Sim` Jolt physics, walking, swimming, floating, carrying, villagers (`Village`, `Villager`, `Paths`), `GameWorld`. No graphics or sound; Jolt types stay inside.
 - `src/Axiom.Audio` sounds from formulas (`Synth`), `Mixer`, `Speaker`.
@@ -39,6 +40,10 @@ The game is original: no names, characters, maps, text, art or music from other 
 - Furniture is in `content/models/home`, one thing each, and stands 0.10 above the ground in houses. A model has at most one `light`.
 - A model with a `lid` line is a chest (`Chests` in Axiom.Sim): the lid is a model of its own, turned around its hinge. Leave 0.3 m behind it.
 - A model with a `grip` line hangs from the closed hand (`Pose.Palm`, `Folk.Hang`), everything else is carried in front.
+- Animals: `axiom render content/models/beasts/dog.sdf --act trot --frames 6`. Paws on the ground move back as fast as the body goes ahead (BeastTests). Fur is drawn in layers by beast.hlsl; colors belong to the `Coat`.
+- Wild animals follow from the place alone (`Chance.At`, never `HashCode`), live only near the player and are not saved. Dogs and cats are `animal` lines and walk by the same `Paths` as people.
+- A door model may reach along -X: the other leaf of a double door. `Doors.Between` keeps the camera on the side of the player.
+- The barn (`barn`, `barn-roof`, pieces in `content/models/barn`) has four stalls, a coop and a loft, ready for cows and chickens. BarnTests walks into each.
 - `Chopping` and `Kneading` (Core/People) say where axe, logs, hands and dough are at each moment; `Woodcutter` (Sim) turns that into wood that splits, is gathered and delivered. The dough bends in vertex.hlsl (`Knead`) by the numbers of `Dough`.
 - `Breakers` in waves.hlsl moves the edge of the water; the sheet lies 1.5 cm above the sand up to `Shoreline.Reach`. `Silt` are clouds of mud, `mud` in a world file is how muddy all water is.
 - Windows (`Pane`) are drawn after water by `GlassLayer`, pane by pane from far to near, with flames in between. They cast no shadow, so the sun shines in. Look is in glass.hlsl.

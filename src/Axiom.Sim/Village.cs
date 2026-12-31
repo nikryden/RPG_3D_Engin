@@ -21,6 +21,8 @@ public sealed class Village(GameWorld world, IReadOnlyDictionary<string, PersonC
     /// <summary>Whom "use" would talk to now.</summary>
     public Villager? Near { get; private set; }
     public Conversation? Talk { get; private set; }
+    /// <summary>The ways between houses, once they are known. Animals use them too.</summary>
+    public Paths? Ways => paths?.GetAwaiter().GetResult();
     internal bool UseWasTaken { get; private set; }
     internal IReadOnlyList<SoundEvent> Sounds => sounds;
 
@@ -34,7 +36,7 @@ public sealed class Village(GameWorld world, IReadOnlyDictionary<string, PersonC
         foreach (string key in map.People)
             if (cards.TryGetValue(key, out var card)) people.Add(new(key, card, world.Physics.AddPerson(new(map.Start.X, -50, map.Start.Y)), map, world.Hour));
         woodcutters = Woodcutter.Of(map, people, models, world.Hour);
-        if (people.Count > 0) paths = PreparePaths(map, models);
+        if (people.Count + map.Animals.Count > 0) paths = PreparePaths(map, models);
     }
 
     /// <summary>The map is read here, the slow work runs elsewhere.</summary>
@@ -44,6 +46,7 @@ public sealed class Village(GameWorld world, IReadOnlyDictionary<string, PersonC
         foreach (var p in people.Select(p => new Vector2(p.Position.X, p.Position.Z))
             .Concat(people.SelectMany(p => p.Card.Day).Where(d => map.Places.ContainsKey(d.Place)).Select(d => new Vector2(map.Places[d.Place].X, map.Places[d.Place].Z))))
             (min, max) = (Vector2.Min(min, p), Vector2.Max(max, p));
+        foreach (var animal in map.Animals.Values) (min, max) = (Vector2.Min(min, new(animal.X, animal.Z)), Vector2.Max(max, new(animal.X, animal.Z)));
         (min, max) = (min - new Vector2(Margin), Vector2.Min(max + new Vector2(Margin), min + new Vector2(Largest)));
 
         var solids = new List<(Mesh, Matrix4x4)>();

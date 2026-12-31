@@ -1,0 +1,17 @@
+model lily
+# A white water lily, 0.13 m wide, floating.
+material petal kind=plain color=#f2ecea rough=0.55
+material heart kind=plain color=#e0b030 rough=0.7
+part petals petal cell=0.0024 solid=no
+  union
+    ring 9
+      pebble 0.062 0.0065 0.024 at 0.036 0.0065 0 rot 0 0 14
+    ring 8
+      pebble 0.052 0.0065 0.021 at 0.026 0.016 0.004 rot 0 0 36
+    ring 6
+      pebble 0.040 0.006 0.017 at 0.016 0.023 0.003 rot 0 0 58
+part heart heart cell=0.002 solid=no
+  union
+    pebble 0.016 0.010 0.016 at 0 0.018 0
+    ring 14
+      limb 0.005 0.018 0 0.0013  0.010 0.031 0 0.0010

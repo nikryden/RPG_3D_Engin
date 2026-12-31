@@ -53,6 +53,7 @@ internal sealed unsafe class DrawList(GpuDevice device) : IDisposable
         {
             var (model, world) = scene.Items[i];
             if (shadow >= 0 && (insides[i] > 0 ? insides[i] != home : indoors && model.Radius < 2)) continue;
+            if (shadow >= 0 && model.IsBeast && world.M34 > 0) continue; // the skin alone casts the shadow of the fur
             var center = Vector3.Transform(model.Center, world);
             float radius = model.Radius * new Vector3(world.M11, world.M12, world.M13).Length();
             if (radius < smallest || !Views.Sees(planes, center, radius)) continue;
@@ -75,7 +76,7 @@ internal sealed unsafe class DrawList(GpuDevice device) : IDisposable
         void Add(GpuModel model, in Matrix4x4 world, ReadOnlySpan<Vector4> planes)
         {
             var center = Vector3.Transform(model.Center, world);
-            if (model.Bends || model.IsPlant || !Views.Sees(planes, center, model.Radius * new Vector3(world.M11, world.M12, world.M13).Length())) return;
+            if (model.Bends || model.IsBeast || model.IsPlant || !Views.Sees(planes, center, model.Radius * new Vector3(world.M11, world.M12, world.M13).Length())) return;
             if (Array.TrueForAll(model.Visible, v => v.Count == 0)) touched.Add(model);
             model.Visible[model.LevelAt(MathF.Max(Vector3.Distance(center, eye) - model.Radius, 0), 0)].Add(world);
         }

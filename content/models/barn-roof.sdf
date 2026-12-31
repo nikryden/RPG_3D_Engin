@@ -1,0 +1,34 @@
+model barn-roof
+# A roof of long weathered planks from the ridge to the eaves, on rafters. See barn.sdf.
+material plank   kind=wood color=#6f675c rough=0.95 scale=4
+material timber  kind=wood color=#6b5a45 rough=0.9 scale=7
+material white   kind=wood color=#d8d0bd rough=0.8 scale=5
+room 10.9 7.0 3.2 6.0
+
+part planks plank cell=0.068
+  union
+    union rot -52 0 0 at 0 4.435 2.193
+      boards 5.50 12.20 0.12 0.24 rot 0 0 90
+    union rot 52 0 0 at 0 4.435 -2.193
+      boards 5.50 12.20 0.12 0.24 rot 0 0 90
+    # two boards over the ridge
+    box 12.30 0.05 0.36 at 0 6.13 0.13 rot 38 0 0
+    box 12.30 0.05 0.36 at 0 6.13 -0.13 rot -38 0 0
+part verges white cell=0.035 solid=no
+  ring 2
+    box 0.05 0.24 5.50 at 6.12 4.40 2.20 rot 38 0 0
+    box 0.05 0.24 5.50 at 6.12 4.40 -2.20 rot -38 0 0
+part spars timber cell=0.065 solid=no
+  union
+    row 7 1.785
+      box 0.12 0.16 5.40 at 0 4.309 2.095 rot 38 0 0
+    row 7 1.785
+      box 0.12 0.16 5.40 at 0 4.309 -2.095 rot -38 0 0
+    box 11.40 0.22 0.15 at 0 5.83 0
+    row 4 3.57
+      box 0.11 0.12 1.75 at 0 4.02 0.72 rot -52 0 0
+    row 4 3.57
+      box 0.11 0.12 1.75 at 0 4.02 -0.72 rot 52 0 0
+part posts timber cell=0.055
+  row 4 3.57
+    box 0.16 2.75 0.16 at 0 4.40 0

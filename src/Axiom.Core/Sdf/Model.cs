@@ -2,7 +2,7 @@ using System.Numerics;
 
 namespace Axiom.Core.Sdf;
 
-public enum MaterialKind { Plain, Metal, Wood, Stone, Glass, Ground, Leaf, Cloth, Bark, Foliage, Rock, Grass, Skin, Hair, Eye, Leather, Straw, Petal, Plaster, Ember, Pane, Planks, Brick, Log }
+public enum MaterialKind { Plain, Metal, Wood, Stone, Glass, Ground, Leaf, Cloth, Bark, Foliage, Rock, Grass, Skin, Hair, Eye, Leather, Straw, Petal, Plaster, Ember, Pane, Planks, Brick, Log, Fur, Scales, Fin, Slick, Wing }
 
 /// <summary>Beech: oval with small teeth. Oak: round lobes. Lance: long and narrow. Ivy: three points. Needle: not cut out. Straw: a few stalks that lie down a roof. The numbers are used in leaf.hlsl.</summary>
 public enum LeafShape { Beech, Oak, Lance, Ivy, Needle, Straw }
@@ -21,8 +21,8 @@ public sealed record Material(
     public LeafShape Leaf { get; init; }
 }
 
-/// <summary>One shape with one material. Cell is the mesh detail in meters. Things pass through parts that are not solid.</summary>
-public sealed record ModelPart(string Name, Material Material, float Cell, SdfNode Shape, bool Solid = true);
+/// <summary>One shape with one material. Cell is the mesh detail in meters. Things pass through parts that are not solid. Bone carries the whole part, on animals.</summary>
+public sealed record ModelPart(string Name, Material Material, float Cell, SdfNode Shape, bool Solid = true, string? Bone = null);
 
 public sealed record PointLight(Vector3 Position, Vector3 Color, float Power);
 
@@ -38,6 +38,8 @@ public sealed record Model(string Name, IReadOnlyList<ModelPart> Parts, PointLig
     public Lid? Lid { get; init; }
     /// <summary>The middle of a handle along X, for things that are carried in one hand.</summary>
     public Vector3? Grip { get; init; }
+    /// <summary>The bones of an animal.</summary>
+    public Beasts.Rig? Rig { get; init; }
     /// <summary>Where smoke rises.</summary>
     public IReadOnlyList<Vector3> Smokes { get; init; } = [];
     /// <summary>Where flames burn, and how wide the fire is there.</summary>

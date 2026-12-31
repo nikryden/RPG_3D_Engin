@@ -1,0 +1,16 @@
+model lilypad
+# The leaf of a water lily, 0.24 m wide, floating with its notch at +X. Where they grow: Lilies.cs.
+# It is thicker than a real one, but most of that is below the water.
+material pad kind=plain color=#3b5a26 rough=0.28
+material rim kind=plain color=#7a5a34 rough=0.4
+part pad pad cell=0.0058 solid=no
+  subtract
+    smooth 0.004
+      cylinder 0.116 0.017 at 0 -0.0065 0
+      cone 0.030 0.010 0.004 at 0 0.003 0
+    plate 0.05 0.012 0 0.13 0.030 0.13 -0.030 rot 90 0 0
+part rim rim cell=0.0055 solid=no
+  subtract
+    cylinder 0.1200 0.016 at 0 -0.0075 0
+    cylinder 0.1125 0.05
+    plate 0.05 0.008 0 0.14 0.031 0.14 -0.031 rot 90 0 0

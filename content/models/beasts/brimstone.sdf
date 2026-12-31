@@ -1,0 +1,26 @@
+model brimstone
+coat brimstone
+# A butterfly, 0.066 m from tip to tip, facing +Z with its wings spread. The pattern on them is in beast.hlsl.
+material body  kind=plain color=#1c1510 rough=0.9
+material fore  kind=wing color=#d8cc40 rough=0.7 scale=0.034 glow=1
+material hind  kind=wing color=#d8cc40 rough=0.7 scale=0.034 glow=0
+
+bone body    -    0 0 0         0 0 0.006 fur=0
+bone abdomen body 0 0 -0.003    0 -0.002 -0.017 fur=0
+bone foreL   body 0.0015 0.001 0.001   0.030 0.001 0.020 fur=0
+bone hindL   body 0.0015 0.0005 -0.001 0.024 0.0005 -0.012 fur=0
+
+part thorax body cell=0.0008 bone=body
+  union
+    limb 0 0 -0.003 0.0024  0 0 0.004 0.0022
+    sphere 0.0017 at 0 0.0002 0.0072
+    both
+      limb 0.0005 0.001 0.008 0.0007  0.0055 0.004 0.018 0.0006
+      sphere 0.0009 at 0.0055 0.004 0.018
+part tail body cell=0.0009 bone=abdomen
+  limb 0 0 -0.003 0.0020  0 -0.002 -0.017 0.0010
+part front_L fore cell=0.0011 bone=foreL
+  plate 0.0011 0.001 0.002 0.008 0.011 0.018 0.020 0.026 0.0245 0.033 0.0265 0.0315 0.0205 0.0305 0.014 0.027 0.006 0.021 0.0005 0.012 -0.0025 0.002 -0.002 rot 90 0 0 at 0 0.001 0
+part rear_L hind cell=0.0011 bone=hindL
+  plate 0.0011 0.001 0 0.012 -0.001 0.022 -0.003 0.026 -0.008 0.0265 -0.013 0.0235 -0.0175 0.0195 -0.0235 0.013 -0.0225 0.006 -0.0180 0.002 -0.008 rot 90 0 0 at 0 0.0004 0
+mirror

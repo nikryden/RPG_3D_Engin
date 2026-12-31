@@ -111,6 +111,7 @@ Each one ends in something you can run. We do not start the next until the curre
 | **M3a6 Indoors** (done) | Follow somebody home at night and climb up to the bedroom | Dirty leaded glass to look through, plank floors, stairs, a ladder, hearths and stoves, kitchens, people who sleep upstairs |
 | **M3a7 Repairs** (done) | Walk up all stairs, open a chest, stand on a porch in the rain | Deeper houses with room for stairs, feet on every step and rung, beams that hold each other up, chests that open, roofs that keep rain off, splashes and rings |
 | **M3a8 At work** (done) | Watch Torvin split wood and carry it to the houses, then wade into the lake | A lantern that hangs in the hand, logs with bark and rings that split in two, wood racks that fill up, dough that is folded and pushed, waves that run up the beach, muddy water, mud stirred up by feet |
+| **M3a9 Animals** (done) | Stand still by the lake, follow a dog on its round, open the barn | Fish that swim in shoals, frogs, butterflies, water lilies, dogs and cats with fur and a will of their own, a red barn with stalls, coop and hay loft, ready for cows and chickens |
 | **M3b Live** | Spend a full day in a hamlet of about 5 people | Scripts, containers, inventory, bread chain, save game |
 | **M4 Create** | Ask an AI for "a crooked windmill" and place it | MCP server, model and script workshop, material library, glTF import |
 | **M5 Sound** | Hear the place: voices, wind, layered music | Mixer, 3D sound, music system, voice lines, TTS plug-in |

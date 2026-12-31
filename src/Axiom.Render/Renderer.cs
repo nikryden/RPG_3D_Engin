@@ -253,6 +253,7 @@ public sealed unsafe class Renderer : IDisposable
                 if (shadows && (straw || m.Kind == MaterialKind.Glass)) continue; // light shines through
                 bool plant = m.Kind is MaterialKind.Bark or MaterialKind.Foliage or MaterialKind.Petal;
                 var wanted = model.Bends ? shadows ? pipelines.PersonShadow : pipelines.Person
+                    : model.IsBeast ? shadows ? pipelines.BeastShadow : pipelines.Beast
                     : shadows ? plant ? pipelines.PlantShadow : pipelines.Shadow : plant ? (level == 0 || straw) && m.Kind == MaterialKind.Foliage && m.Leaf != LeafShape.Needle ? pipelines.Leaf : pipelines.Plant : pipelines.Surface;
                 if (wanted != bound)
                 {
@@ -268,6 +269,11 @@ public sealed unsafe class Renderer : IDisposable
                     }
                     var surface = SurfaceUniforms.Of(m);
                     SDL_PushGPUFragmentUniformData(commands, 1, (nint)(&surface), (uint)sizeof(SurfaceUniforms));
+                }
+                if (model.IsBeast)
+                {
+                    view.Fur = m.Kind == MaterialKind.Fur ? m.Glow : 0;
+                    SDL_PushGPUVertexUniformData(commands, 0, (nint)(&view), (uint)sizeof(ViewUniforms));
                 }
                 SDL_DrawGPUIndexedPrimitives(pass, piece.IndexCount, count, piece.FirstIndex, piece.VertexOffset, 0);
             }

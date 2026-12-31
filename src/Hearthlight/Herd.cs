@@ -1,0 +1,108 @@
+using System.Numerics;
+using Axiom.Core.Beasts;
+using Axiom.Core.World;
+using Pose = Axiom.Core.People.Pose;
+using Axiom.Render;
+using Axiom.Sim;
+using Axiom.Sim.Wild;
+
+/// <summary>Draws the animals.</summary>
+internal sealed class Herd(ModelLibrary models)
+{
+    /// <summary>Animals further away than this are too small to see.</summary>
+    private const float SmallSight = 34;
+
+    public void AddTo(Scene scene, GameWorld world, Vector3 eye, float between, float seconds)
+    {
+        foreach (var fish in world.Wildlife.Water.Fish) AddFish(scene, fish, eye, between);
+        foreach (var pet in world.Wildlife.Pets) AddPet(scene, world, pet, eye, between, seconds);
+        foreach (var lily in world.Wildlife.Shore.Lilies) AddLily(scene, world, lily, eye);
+        foreach (var frog in world.Wildlife.Shore.Frogs) AddFrog(scene, world, frog, eye, between);
+        foreach (var butterfly in world.Wildlife.Shore.Butterflies) AddButterfly(scene, butterfly, eye, between);
+    }
+
+    private readonly Dictionary<string, BeastMover> movers = [];
+
+    private void AddPet(Scene scene, GameWorld world, Pet pet, Vector3 eye, float between, float seconds)
+    {
+        if (!models.Has(pet.Model) || models[pet.Model].Rig is not { } rig) return;
+        if (!movers.TryGetValue(pet.Name, out var mover) || mover.Body.Rig != rig) movers[pet.Name] = mover = new(new(rig), pet.Cat, pet.Own);
+        var at = pet.PositionAt(between);
+        float far = Vector3.Distance(at, eye);
+        var pose = mover.Update(new(at, pet.FacingAt(between))
+        {
+            Stride = pet.StrideAt(between), Speed = pet.Speed, Act = pet.Act, ActTime = pet.ActTime + between * Physics.Step, Wag = pet.Wag, Prowl = pet.Prowl,
+            Sniffing = pet.Sniffing, Panting = pet.Panting, Air = pet.Air, LookAt = pet.LookAt,
+            Ground = pet.Balancing || far > 24 ? null : (x, z) => world.FootingAt(x, z, at.Y),
+        }, seconds);
+        // Fur is many thin layers. Further away fewer will do.
+        int layers = far < 4 ? 16 : far < 9 ? 9 : far < 22 ? 5 : 0;
+        scene.Add(models[pet.Model], Place(at, pet.FacingAt(between)), pose, pet.Coat, pet.Own, layers, world.Terrain.WaterAt(at.X, at.Z)?.Level);
+    }
+
+    /// <summary>Lily pads lie on the waves and follow their slope.</summary>
+    private void AddLily(Scene scene, GameWorld world, Lily lily, Vector3 eye)
+    {
+        string name = lily.Flower ? "water/lily" : "water/lilypad";
+        if (Vector3.Distance(lily.Position, eye) > 60 || !models.Has(name)) return;
+        const float d = 0.25f;
+        var p = lily.Position;
+        float Height(float x, float z) => Swell.Height(x, z, lily.Depth, scene.WaterTime, world.Wind);
+        float here = Height(p.X, p.Z);
+        var up = Vector3.Normalize(new(here - Height(p.X + d, p.Z), d, here - Height(p.X, p.Z + d)));
+        scene.Add(models[name], Matrix4x4.CreateScale(lily.Scale) * Matrix4x4.CreateRotationY(lily.Turn) * Matrix4x4.CreateFromQuaternion(Pose.Between(Vector3.UnitY, up))
+            * Matrix4x4.CreateTranslation(p + new Vector3(0, here + 0.0005f, 0)));
+    }
+
+    private void AddFrog(Scene scene, GameWorld world, Frog frog, Vector3 eye, float between)
+    {
+        var at = frog.PositionAt(between);
+        if (Vector3.Distance(at, eye) > SmallSight || !models.Has("beasts/frog") || models["beasts/frog"].Rig is not { } rig) return;
+        var pose = new RigPose(rig);
+        FrogStance.At(frog.Act, frog.ActTimeAt(between), frog.Flight).Pose(pose, frog.Breath, frog.Sac);
+        // On the ground it sits as steep as the shore is.
+        var turn = Matrix4x4.CreateRotationY(frog.FacingAt(between));
+        if (frog.Act == FrogAct.Sit && !world.Terrain.WaterAt(at.X, at.Z).HasValue || frog.Act == FrogAct.Sit && MathF.Abs(world.Terrain.Height(at.X, at.Z) - at.Y) < 0.02f)
+            turn *= Matrix4x4.CreateFromQuaternion(Pose.Between(Vector3.UnitY, world.Terrain.Normal(at.X, at.Z)));
+        scene.Add(models["beasts/frog"], Matrix4x4.CreateScale(frog.Size) * turn * Matrix4x4.CreateTranslation(at), pose, Coat.Frog, frog.Own, water: world.Terrain.WaterAt(at.X, at.Z)?.Level);
+    }
+
+    private void AddButterfly(Scene scene, Butterfly butterfly, Vector3 eye, float between)
+    {
+        string name = "beasts/" + butterfly.Coat.ToString().ToLowerInvariant();
+        var at = butterfly.PositionAt(between);
+        if (Vector3.Distance(at, eye) > SmallSight || !models.Has(name) || models[name].Rig is not { } rig) return;
+        var pose = new RigPose(rig);
+        float nose = butterfly.NoseAt(between);
+        Flutter.Pose(pose, butterfly.WingsAt(between), nose);
+        scene.Add(models[name], Matrix4x4.CreateRotationZ(-butterfly.RollAt(between)) * Place(at, butterfly.FacingAt(between), nose, 1.25f), pose, butterfly.Coat, butterfly.Own);
+    }
+
+    /// <summary>The animal of a sort that is closest to the player, for pictures.</summary>
+    public static Vector3? Find(GameWorld world, string sort)
+    {
+        if (sort == "lily") return world.Wildlife.Shore.Lilies.Select(l => (Vector3?)l.Position).MinBy(p => Vector3.DistanceSquared(p!.Value, world.Player.Position));
+        IEnumerable<Creature> all = sort switch
+        {
+            "frog" => world.Wildlife.Shore.Frogs,
+            "dog" => world.Wildlife.Pets.Where(p => !p.Cat),
+            "cat" => world.Wildlife.Pets.Where(p => p.Cat),
+            _ when world.Wildlife.Pets.Any(p => p.Name == sort) => world.Wildlife.Pets.Where(p => p.Name == sort),
+            "butterfly" => world.Wildlife.Shore.Butterflies,
+            _ => world.Wildlife.Water.Fish.Where(f => f.Kind.Model.EndsWith(sort) || sort == "fish"),
+        };
+        return all.MinBy(c => Vector3.DistanceSquared(c.Position, world.Player.Position))?.PositionAt(1);
+    }
+
+    private void AddFish(Scene scene, Fish fish, Vector3 eye, float between)
+    {
+        var at = fish.PositionAt(between);
+        if (Vector3.Distance(at, eye) > SmallSight * fish.Length / 0.25f || !models.Has(fish.Kind.Model) || models[fish.Kind.Model].Rig is not { } rig) return;
+        var pose = new RigPose(rig);
+        FishSwim.Pose(pose, fish.MotionAt(between));
+        scene.Add(models[fish.Kind.Model], Place(at, fish.FacingAt(between), fish.Pitch, fish.Size), pose, fish.Kind.Coat, fish.Own);
+    }
+
+    private static Matrix4x4 Place(Vector3 at, float facing, float up = 0, float size = 1) =>
+        Matrix4x4.CreateScale(size) * Matrix4x4.CreateRotationX(-up) * Matrix4x4.CreateRotationY(facing) * Matrix4x4.CreateTranslation(at);
+}

@@ -1,0 +1,56 @@
+model frog
+coat frog
+# A brown frog, 0.085 m long, facing +Z. It is made with half stretched legs, so that they can bend both ways.
+material skin  kind=slick color=#585c2e rough=0.35
+material iris  kind=plain color=#b08a28 rough=0.08
+material pupil kind=plain color=#060504 rough=0.05
+
+bone body   -      0 0.030 -0.010  0 0.034 0.016 thick=0.022
+bone rump   body   0 0.030 -0.010  0 0.024 -0.036 thick=0.018
+bone head   body   0 0.034 0.016  0 0.034 0.046 thick=0.020
+bone throat head   0 0.026 0.022  0 0.022 0.034 thick=0.010
+bone armL   body   0.015 0.026 0.016  0.034 0.020 0.010 thick=0.007
+bone foreL  armL   0.034 0.020 0.010  0.040 0.010 0.028 thick=0.005
+bone handL  foreL  0.040 0.010 0.028  0.046 0.006 0.040 thick=0.005
+bone thighL rump   0.012 0.024 -0.032  0.044 0.024 -0.046 thick=0.009
+bone shinL  thighL 0.044 0.024 -0.046  0.060 0.020 -0.076 thick=0.007
+bone heelL  shinL  0.060 0.020 -0.076  0.072 0.016 -0.096 thick=0.005
+bone footL  heelL  0.072 0.016 -0.096  0.088 0.012 -0.122 thick=0.006
+
+part skin skin cell=0.0017
+  smooth 0.007
+    pebble 0.050 0.032 0.066 at 0 0.030 -0.004
+    pebble 0.030 0.022 0.030 at 0 0.029 -0.026
+    pebble 0.046 0.025 0.044 at 0 0.0335 0.024
+    pebble 0.030 0.017 0.028 at 0 0.0315 0.040
+    both
+      smooth 0.004
+        sphere 0.0068 at 0.0132 0.0440 0.0265
+        limb 0.014 0.026 0.016 0.0068  0.034 0.020 0.010 0.0050
+        limb 0.034 0.020 0.010 0.0048  0.040 0.010 0.028 0.0034
+        limb 0.012 0.024 -0.032 0.0105  0.044 0.024 -0.046 0.0068
+        limb 0.044 0.024 -0.046 0.0064  0.060 0.020 -0.076 0.0040
+        limb 0.060 0.020 -0.076 0.0036  0.072 0.016 -0.096 0.0030
+part sac skin cell=0.0015 bone=throat
+  pebble 0.030 0.015 0.026 at 0 0.0270 0.0250
+part hand_L skin cell=0.0009 bone=handL
+  smooth 0.0015
+    limb 0.040 0.010 0.028 0.0026  0.0425 0.0085 0.033 0.0022
+    limb 0.0425 0.0085 0.033 0.0015  0.0520 0.0060 0.0385 0.0011
+    limb 0.0425 0.0085 0.033 0.0015  0.0480 0.0055 0.0430 0.0011
+    limb 0.0425 0.0085 0.033 0.0015  0.0410 0.0055 0.0440 0.0011
+    limb 0.0425 0.0085 0.033 0.0015  0.0370 0.0060 0.0390 0.0011
+part foot_L skin cell=0.0010 bone=footL
+  union
+    smooth 0.0015
+      limb 0.072 0.016 -0.096 0.0028  0.077 0.0148 -0.104 0.0024
+      limb 0.077 0.0148 -0.104 0.0016  0.0960 0.0125 -0.1130 0.0011
+      limb 0.077 0.0148 -0.104 0.0016  0.0955 0.0120 -0.1235 0.0011
+      limb 0.077 0.0148 -0.104 0.0016  0.0890 0.0115 -0.1300 0.0011
+      limb 0.077 0.0148 -0.104 0.0016  0.0790 0.0120 -0.1270 0.0011
+    plate 0.0014 0.077 -0.102 0.0935 -0.1120 0.0900 -0.1170 0.0930 -0.1220 0.0870 -0.1230 0.0870 -0.1275 0.0815 -0.1225 0.0790 -0.1250 rot 90 0 0 at 0 0.0130 0
+part eye_L iris cell=0.0008 bone=head
+  sphere 0.0052 at 0.0160 0.0452 0.0280
+part pupil_L pupil cell=0.0006 bone=head
+  pebble 0.0040 0.0036 0.0060 at 0.0197 0.0455 0.0285
+mirror
