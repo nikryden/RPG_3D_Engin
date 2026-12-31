@@ -23,6 +23,7 @@ public sealed unsafe class Renderer : IDisposable
     private readonly GrassLayer grass;
     private readonly TraceLayer traces;
     private readonly WaterLayer water;
+    private readonly GlassLayer glass;
     private readonly Lens lens;
     private readonly SDL_GPUTexture* sunMaps, lampMaps;
     private SDL_GPUTexture* multisampled, nearness, depth;
@@ -48,6 +49,7 @@ public sealed unsafe class Renderer : IDisposable
         grass = new(device, pipelines);
         traces = new(device);
         water = new(pipelines);
+        glass = new(pipelines, water);
         lens = new(device, pipelines);
         sunMaps = CreateTexture(Pipelines.DepthFormat, DepthTarget | Readable, Single, Views.SunMapSize, Views.SunMapSize, 3);
         lampMaps = CreateTexture(Pipelines.DepthFormat, DepthTarget | Readable, Single, Views.LampMapSize, Views.LampMapSize, 6);
@@ -108,8 +110,9 @@ public sealed unsafe class Renderer : IDisposable
         list.Begin(scene);
         int main = list.AddView(scene, view, eye, openNear: false, smallest: 0);
         // Views are numbered in order: the camera, 3 for the sun, then 6 for the lamp.
-        for (int i = 0; i < 3; i++) list.AddView(scene, frame.SunMaps[i], eye, openNear: true, smallest: frame.ShadowTexel[i] * 2, shadow: i);
-        for (int i = 0; lamp && i < 6; i++) list.AddView(scene, frame.LampMaps[i], eye, openNear: false, smallest: 0.05f, shadow: 1);
+        int home = scene.Rooms.FindIndex(r => r.Holds(camera.Target)) + 1;
+        for (int i = 0; i < 3; i++) list.AddView(scene, frame.SunMaps[i], eye, openNear: true, smallest: frame.ShadowTexel[i] * 2, shadow: i, home);
+        for (int i = 0; lamp && i < 6; i++) list.AddView(scene, frame.LampMaps[i], eye, openNear: false, smallest: 0.05f, shadow: 1, home, indoors: frame.LampPosition.W > 1);
         list.Upload(commands);
         grass.Prepare(commands, scene.Grass);
         traces.Prepare(commands, scene.Traces);
@@ -145,7 +148,7 @@ public sealed unsafe class Renderer : IDisposable
     private void DrawWorld(SDL_GPUCommandBuffer* commands, Scene scene, FrameUniforms frame, ViewUniforms view, int number)
     {
         // First everything solid. Water and rain come in a second pass, because water needs a finished picture to bend.
-        bool wet = water.Prepare(scene, view.ViewProjection), more = wet || scene.Smokes.Count + scene.Fires.Count > 0;
+        bool wet = water.Prepare(scene, view.ViewProjection), windows = glass.Prepare(scene, list, number, view.Eye.AsVector3()), more = wet || windows || scene.Smokes.Count > 0;
         float falling = MathF.Max(scene.Weather.Rain, scene.Weather.Snowfall);
         var empty = Vector3.Zero;
         if (!scene.Sky) empty = new(MathF.Pow(Background.X, 2.2f), MathF.Pow(Background.Y, 2.2f), MathF.Pow(Background.Z, 2.2f));
@@ -205,7 +208,8 @@ public sealed unsafe class Renderer : IDisposable
         pass = SDL_BeginGPURenderPass(commands, colors, 1, &depthTarget);
         SDL_BindGPUFragmentSamplers(pass, 0, maps, 2);
         if (more) list.Triangles += water.Draw(commands, pass, scene, view, Width, Height, behind, behindNearness);
-        if (more) water.DrawFlames(commands, pass, scene, view);
+        if (windows) glass.Draw(commands, pass, view, list.Buffer, maps, behind, behindNearness);
+        if (more) water.Bind(pass, behind, behindNearness);
         if (more) water.DrawMist(commands, pass, scene, view);
         if (falling > 0)
         {

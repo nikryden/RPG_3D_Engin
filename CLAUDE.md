@@ -7,7 +7,7 @@ The game is original: no names, characters, maps, text, art or music from other 
 - Build: `dotnet build -c Release`   Test: `dotnet test -c Release`
 - Tool: `src/Axiom.Tool/bin/Release/net11.0/axiom.exe check|render <file.sdf> [--out f.png --size 512 --views 4 --yaw --pitch]`
 - Game: `src/Hearthlight/bin/Release/net11.0/Hearthlight.exe`; options are listed at the top of its Program.cs
-- See a change without a window: `Hearthlight.exe --shot out/a.png --time 18 --yaw 75 --play walk|run|prints|carry|throw|edit|ground|water|swim|talk|jump|climb-fence|climb-rock --weather rain --seconds 3 --turn 150` (`--turn` looks back afterwards)
+- See a change without a window: `Hearthlight.exe --shot out/a.png --time 18 --yaw 75 --play walk|run|prints|carry|throw|edit|ground|water|swim|talk|jump|climb-fence|climb-rock|upstairs --weather rain --seconds 3 --turn 150` (`--turn` looks back afterwards)
 - See a movement: add `--frames 12 --from 1 --turn 80 --world nowhere` for pictures side by side, drawn as in play. `--mood sad` works too
 
 ## Map
@@ -30,8 +30,13 @@ The game is original: no names, characters, maps, text, art or music from other 
 - `Feeler` finds with rays what can be climbed, `Climber` moves the body, `Climbing` poses it. The way of the feet is `Climbing.Way`. Physics rests meanwhile.
 - The sword hangs on the joint `Cape` (`Hanging`). ClimbTests measures that it stays clear of the arms.
 - `Vertex.Data` on people means 3 bones with weights, blood, beard and openness; pictures have their own vertex stream. See person.hlsl.
-- A static model named `*-roof` is hidden while the player is in its `room`. One named `*-door` opens by itself (`Doors` in Axiom.Sim).
+- A static model named `*-roof` has the `room` below it. `Room.Holds` and `RoomAt` in common.hlsl must match. Shaders set `Here`: indoors there is no weather, little sky, and only lamps of the same house. One named `*-door` opens by itself (`Doors` in Axiom.Sim).
 - Houses are made of pieces in `content/models/house` (`use`), and have three models: walls, `-roof` and the door. The `form` of the roof is in both files and must match.
+- Floors above are reached by a `Rise`: `stairs` (a slope in `BakedModel.Solid`) or `ladder` (`Ladder`, taken by `Climber`). `Paths` has one `Floor` for the ground and one for each rise. Every upper floor needs one; UpstairsTests walks them all.
+- Under a roof, keep 0.35 m free between railing and thatch, or nobody gets past the stairs. A place on an upper floor has its height in `above`.
+- Furniture is in `content/models/home`, one thing each, and stands 0.10 above the ground in houses. A model has at most one `light`.
+- Windows (`Pane`) are drawn after water by `GlassLayer`, pane by pane from far to near, with flames in between. They cast no shadow, so the sun shines in. Look is in glass.hlsl.
+- Only a lamp outdoors or in the player's own house casts shadows. Furniture casts them only there.
 - `SdfNode.GrainAt` tells which beam, board or stone a place is on. `BakedModel.Grained` stores it per triangle, building.hlsl draws it. New shapes with pieces override it.
 - Thatch is a solid body plus loose straw: `grow` with `leaf=straw`. Straw casts no shadow.
 - Finished models and shaders are kept in `model-cache` and `shader-cache` next to the program. They notice changes by themselves.

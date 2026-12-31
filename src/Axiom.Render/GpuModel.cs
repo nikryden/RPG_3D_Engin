@@ -12,6 +12,9 @@ public sealed unsafe class GpuModel : IDisposable
 {
     internal readonly record struct Piece(Material Material, uint FirstIndex, uint IndexCount, int VertexOffset, nint Picture = 0);
 
+    /// <summary>One window. Panes are drawn one by one, because glass must be drawn from back to front.</summary>
+    internal readonly record struct Pane(Material Material, uint FirstIndex, uint IndexCount, int VertexOffset, Vector3 Middle);
+
     private readonly GpuDevice device;
     internal SDL_GPUBuffer* Vertices { get; }
     internal SDL_GPUBuffer* Indices { get; }
@@ -19,6 +22,8 @@ public sealed unsafe class GpuModel : IDisposable
     internal SDL_GPUBuffer* Places { get; }
     /// <summary>For each level of detail, the pieces to draw.</summary>
     internal IReadOnlyList<Piece[]> Levels { get; }
+    /// <summary>For each level of detail, its windows.</summary>
+    internal IReadOnlyList<Pane[]> Panes { get; }
     /// <summary>Scratch space for the renderer: which copies to draw at each level.</summary>
     internal List<Matrix4x4>[] Visible { get; }
     internal Vector3 Center { get; }
@@ -44,12 +49,21 @@ public sealed unsafe class GpuModel : IDisposable
         var indices = new List<uint>();
         var places = new List<Vector2>();
         var levels = new List<Piece[]>();
+        var panes = new List<Pane[]>();
+        var windows = new Dictionary<Mesh, Pane[]>(ReferenceEqualityComparer.Instance);
         var stored = new Dictionary<Mesh, (uint Index, int Vertex)>(ReferenceEqualityComparer.Instance);
         foreach (var parts in model.Levels)
         {
             var pieces = new List<Piece>();
+            var glass = new List<Pane>();
             foreach (var (material, mesh, covering) in parts)
             {
+                if (material.Kind == MaterialKind.Pane)
+                {
+                    if (!windows.TryGetValue(mesh, out var known2)) windows[mesh] = known2 = Split(material, mesh, vertices, indices);
+                    glass.AddRange(known2);
+                    continue;
+                }
                 // Levels may share a mesh.
                 bool known = stored.TryGetValue(mesh, out var at);
                 if (!known) stored[mesh] = at = ((uint)indices.Count, vertices.Count);
@@ -61,8 +75,9 @@ public sealed unsafe class GpuModel : IDisposable
                 indices.AddRange(mesh.Indices);
             }
             levels.Add([.. pieces]);
+            panes.Add([.. glass]);
         }
-        Levels = levels;
+        (Levels, Panes) = (levels, panes);
         Visible = [.. levels.Select(_ => new List<Matrix4x4>())];
         (Light, Bends, Smokes, Fires) = (model.Light, model.Bends, model.Smokes, model.Fires);
         Bounds = model.Bounds;
@@ -76,6 +91,25 @@ public sealed unsafe class GpuModel : IDisposable
         Vertices = device.Upload<Vertex>([.. vertices], SDL_GPUBufferUsageFlags.SDL_GPU_BUFFERUSAGE_VERTEX);
         if (places.Count > 0) Places = device.Upload<Vector2>([.. places], SDL_GPUBufferUsageFlags.SDL_GPU_BUFFERUSAGE_VERTEX);
         Indices = device.Upload<uint>([.. indices], SDL_GPUBufferUsageFlags.SDL_GPU_BUFFERUSAGE_INDEX);
+    }
+
+    /// <summary>Stores a mesh so that the triangles of each connected piece follow each other.</summary>
+    private static Pane[] Split(Material material, Mesh mesh, List<Vertex> vertices, List<uint> indices)
+    {
+        var root = Enumerable.Range(0, mesh.Vertices.Length).ToArray();
+        int Root(int i) { while (root[i] != i) i = root[i] = root[root[i]]; return i; }
+        for (int i = 0; i < mesh.Indices.Length; i++) root[Root((int)mesh.Indices[i])] = Root((int)mesh.Indices[i - i % 3]);
+        int start = vertices.Count;
+        vertices.AddRange(mesh.Vertices);
+        var panes = new List<Pane>();
+        foreach (var piece in Enumerable.Range(0, mesh.TriangleCount).GroupBy(t => Root((int)mesh.Indices[t * 3])))
+        {
+            uint first = (uint)indices.Count;
+            foreach (int t in piece) indices.AddRange(mesh.Indices.AsSpan(t * 3, 3));
+            var middle = piece.Aggregate(Vector3.Zero, (sum, t) => sum + mesh.Vertices[mesh.Indices[t * 3]].Position) / piece.Count();
+            panes.Add(new(material, first, (uint)indices.Count - first, start, middle));
+        }
+        return [.. panes];
     }
 
     /// <summary>Shadow is the number of the shadow map, or -1 for what the player sees.</summary>

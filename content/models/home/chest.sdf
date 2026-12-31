@@ -1,0 +1,20 @@
+model chest
+# For clothes and blankets.
+material oak    kind=wood color=#6b4c30 rough=0.6 scale=9
+material iron   kind=metal color=#2a2725 rough=0.55 scale=11
+
+part chest oak cell=0.03
+  union
+    box 0.90 0.40 0.44 at 0 0.24 0
+    boards 0.92 0.40 0.46 0.135 at 0 0.24 0
+    intersect
+      cylinder 0.28 0.96 at 0 0.36 0 rot 0 0 90
+      box 1 0.4 1 at 0 0.65 0
+part bands iron cell=0.016 solid=no
+  union
+    ring 2
+      box 0.045 0.42 0.485 at 0.32 0.24 0
+      subtract
+        cylinder 0.292 0.045 at 0.32 0.36 0 rot 0 0 90
+        box 1 0.4 1 at 0.32 0.25 0
+    box 0.10 0.12 0.02 at 0 0.42 0.24

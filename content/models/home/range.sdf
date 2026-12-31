@@ -1,0 +1,23 @@
+model range
+# A cooker built of stones, with an iron plate on top and a fire inside.
+material stone  kind=stone color=#827a6c rough=0.9 scale=3
+material iron   kind=metal color=#2a2725 rough=0.55 scale=11
+
+material embers kind=ember color=#1a1310 rough=0.95 scale=9 glow=2.6
+light 0.02 0.34 0.62 color=#ff9a50 power=3
+part cooker stone cell=0.045
+  subtract
+    fieldstone 0.20 0.035
+      box 1.24 0.76 0.72 at 0 0.38 0
+    box 0.36 0.34 0.60 at 0 0.34 0.24
+part plate iron cell=0.02
+  union
+    box 1.20 0.035 0.72 at 0 0.815 0.02 round 0.008
+    torus 0.13 0.009 at -0.30 0.835 0.03
+    torus 0.13 0.009 at 0.30 0.835 0.03
+    box 0.44 0.03 0.03 at 0 0.53 0.40
+part embers embers cell=0.022 solid=no
+  union
+    pebble 0.34 0.10 0.30 at 0 0.18 0.16
+    rubble 0.10 0.09 0.10 4 at 0.07 0.23 0.20
+    rubble 0.11 0.09 0.10 8 at -0.07 0.23 0.17

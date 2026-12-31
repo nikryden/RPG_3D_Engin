@@ -33,6 +33,7 @@ public sealed class Walker : IDisposable
         WalkStairsCosAngleForwardContact = MathF.Cos(75 * MathF.PI / 180),
     };
     private readonly Feeler feeler;
+    internal Feeler Feeler => feeler;
     private readonly Climber climber;
     private Manner manner = Manner.Calm;
     private int gather, asked;
@@ -156,6 +157,8 @@ public sealed class Walker : IDisposable
         Footfall = MathF.Floor(Stride * 2) > MathF.Floor(half);
     }
 
+    internal IReadOnlyList<Ladder> Ladders { set => climber.Ladders = value; }
+
     internal void MoveTo(Vector3 position)
     {
         body.Position = before = position;
@@ -183,9 +186,13 @@ public sealed class Walker : IDisposable
         {
             var ahead = wish.LengthSquared() > 0.01f ? Vector3.Normalize(wish) : Forward;
             bool ready = handsFree && gather == 0 && (OnGround || Swimming || jump);
-            Ahead = ready ? climber.Look(Position, ahead, speed) : null;
-            if (!jump || !ready || Ahead is null || !climber.TryStart(Position, ahead, speed)) return false;
-            jump = false;
+            if (ready && OnGround && climber.TakeLadder(Position, wish)) jump = false;
+            else
+            {
+                Ahead = ready ? climber.Look(Position, ahead, speed) : null;
+                if (!jump || !ready || Ahead is null || !climber.TryStart(Position, ahead, speed)) return false;
+                jump = false;
+            }
         }
         (Ahead, Footfall, Landing, Splash, Swimming) = (null, false, 0, 0, false);
         float facing = Facing;

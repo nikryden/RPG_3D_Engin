@@ -49,13 +49,15 @@ internal sealed class Game : IDisposable
         var player = World.Player.PositionAt(between);
         Camera.Target = player + new Vector3(0, 1.45f, 0);
         Camera.Distance += (Zoom - Camera.Distance) * (1 - MathF.Exp(-seconds * 6));
-        KeepCameraInRoom(player);
+        Scene.Rooms.Clear();
+        Scene.Rooms.AddRange(Room.In(Map, RoomIn));
+        KeepCameraInRoom();
         KeepCameraAboveGround();
         Scene.WaterTime = World.Time + between * Physics.Step;
 
         Begin(player, World.Hour, seconds, wait);
         foreach (var (id, thing) in Map.Things)
-            if (!thing.Loose && !Covers(thing, player)) Draw(thing, Doors.IsDoor(thing.Model) ? World.Doors.Angle(id) : 0);
+            if (!thing.Loose && !IsHidden(thing)) Draw(thing, Doors.IsDoor(thing.Model) ? World.Doors.Angle(id) : 0);
         foreach (var body in World.Physics.Loose) Scene.Add(Models[body.Name], body.Pose(between));
         PressGrass(playing: true);
         foreach (var r in World.Wake.Ripples) Scene.Ripples.Add((new(r.Position, r.Strength), r.Age + between * Physics.Step));
@@ -75,28 +77,40 @@ internal sealed class Game : IDisposable
         folk.AddTo(Scene, World, 1, seconds);
     }
 
-    /// <summary>A roof over the player is not drawn, so the room can be seen.</summary>
-    private bool Covers(Thing thing, Vector3 player)
+    private Vector4? RoomIn(string model) => model.EndsWith("-roof") && Models.Has(model) ? Models.Baked[model].Room : null;
+
+    /// <summary>Furniture is not worth drawing when nobody can see it through the windows.</summary>
+    private bool IsHidden(Thing thing)
     {
-        if (!thing.Model.EndsWith("-roof") || !Models.Has(thing.Model)) return false;
-        var inside = Vector3.Transform(player - Map.PositionOf(thing), Quaternion.CreateFromAxisAngle(Vector3.UnitY, -thing.Turn * MathF.PI / 180));
-        var room = RoomOf(thing) / 2;
-        return MathF.Abs(inside.X) < room.X && MathF.Abs(inside.Z) < room.Y;
+        if (thing.Model.EndsWith("-roof") || Vector3.DistanceSquared(Map.PositionOf(thing), Camera.Position) < 22 * 22) return false;
+        var middle = Map.PositionOf(thing) + new Vector3(0, 0.3f, 0);
+        return Scene.Rooms.Any(r => r.Holds(middle, -0.3f) && Vector3.DistanceSquared(middle, r.At with { Y = middle.Y }) > 0.01f);
     }
 
-    private Vector2 RoomOf(Thing roof) => Models.Baked[roof.Model].Room ?? new Vector2(5, 4);
-
-    /// <summary>In a house the camera stays between the walls, unless it looks over them from above.</summary>
-    private void KeepCameraInRoom(Vector3 player)
+    /// <summary>In a house the camera stays between the walls and below the ceiling.</summary>
+    private void KeepCameraInRoom()
     {
-        const float walls = 3.2f;
-        if (Map.Things.Values.FirstOrDefault(t => Covers(t, player)) is not { } roof) return;
-        var turn = Quaternion.CreateFromAxisAngle(Vector3.UnitY, -roof.Turn * MathF.PI / 180);
-        Vector3 from = Vector3.Transform(Camera.Target - Map.PositionOf(roof), turn), way = Vector3.Transform(Vector3.Normalize(Camera.Position - Camera.Target), turn);
-        var room = RoomOf(roof) / 2 - new Vector2(0.55f);
-        float Until(float at, float goes, float wall) => MathF.Abs(goes) < 1e-4f ? 100 : MathF.Max((goes > 0 ? wall - at : wall + at) / MathF.Abs(goes), 0);
-        float most = MathF.Min(Until(from.X, way.X, room.X), Until(from.Z, way.Z, room.Y));
-        if (from.Y + way.Y * most < walls) Camera.Distance = MathF.Min(Camera.Distance, MathF.Max(most, 0.7f));
+        if (!Scene.Rooms.Any(r => r.Holds(Camera.Target, 0.4f) || r.Holds(Camera.Position))) return;
+        const float margin = 0.16f;
+        // Below a roof there is most to see from the middle.
+        foreach (var room in Scene.Rooms)
+            if (room.Holds(Camera.Target, 0.4f) && room.Within(Camera.Target) is var q)
+                Camera.Target -= Vector3.Transform(new(0, 0, q.Z - Math.Clamp(q.Z, -0.6f, 0.6f)), Quaternion.CreateFromAxisAngle(Vector3.UnitY, room.Turn))
+                    * Terrain.Smooth(room.Size.Z, room.Size.Z + 0.9f, q.Y);
+        var way = Vector3.Normalize(Camera.Position - Camera.Target);
+        var side = Vector3.Normalize(Vector3.Cross(way, Vector3.UnitY));
+        var up = Vector3.Cross(side, way);
+        float free = Camera.Distance;
+        // The picture has a width: its corners must not reach into a wall either.
+        foreach (var (x, y) in (ReadOnlySpan<(float, float)>)[(0, 0), (1, 1), (-1, 1), (1, -1), (-1, -1)])
+            if (World.FirstHit(Camera.Target, way * (Camera.Distance + margin) + (side * x + up * y) * margin) is { } far)
+                free = MathF.Min(free, far * (Camera.Distance + margin) - margin);
+        // Below a roof the eye stays clear of the rafters.
+        foreach (var room in Scene.Rooms)
+            if (room.Within(Camera.Target).Y > room.Size.Z && room.Holds(Camera.Target, -0.45f))
+                for (float far = 0.4f; far < free; far += 0.05f)
+                    if (!room.Holds(Camera.Target + way * far, -0.45f)) free = far;
+        Camera.Distance = MathF.Max(free, 0.3f);
     }
 
     private void Draw(Thing thing, float turned = 0)
@@ -109,6 +123,7 @@ internal sealed class Game : IDisposable
         Models.Update();
         Landscape.Update(center, wait);
         Scene.Clear();
+        Scene.Rooms.AddRange(Room.In(Map, RoomIn));
         Weather = Weather.Towards(Weather.Of(Map.Weather), seconds);
         Scene.Weather = Weather;
         (World.Wind, World.Weather) = (Weather.Wind, Weather);

@@ -1,0 +1,18 @@
+model ladder
+# People pass through it, because 'ladder' in the house tells them where to hold on.
+# Leans towards -X: its foot is at the origin, and it reaches a floor 2.56 m higher and 0.90 m further on.
+material pole kind=wood color=#6d5539 rough=0.7 scale=9
+part ladder pole cell=0.022 solid=no
+  union
+    capsule 0.034 3.56 at -0.590 1.680 0.24 rot 0 0 19.37
+    capsule 0.034 3.56 at -0.590 1.680 -0.24 rot 0 0 19.37
+    cylinder 0.020 0.50 at -0.091 0.260 0 rot 90 0 0
+    cylinder 0.020 0.50 at -0.183 0.520 0 rot 90 0 0
+    cylinder 0.020 0.50 at -0.274 0.780 0 rot 90 0 0
+    cylinder 0.020 0.50 at -0.366 1.040 0 rot 90 0 0
+    cylinder 0.020 0.50 at -0.457 1.300 0 rot 90 0 0
+    cylinder 0.020 0.50 at -0.548 1.560 0 rot 90 0 0
+    cylinder 0.020 0.50 at -0.640 1.820 0 rot 90 0 0
+    cylinder 0.020 0.50 at -0.731 2.080 0 rot 90 0 0
+    cylinder 0.020 0.50 at -0.823 2.340 0 rot 90 0 0
+    cylinder 0.020 0.50 at -0.914 2.600 0 rot 90 0 0

@@ -16,6 +16,12 @@ internal sealed class Climber(Feeler feeler)
     private float length, seconds, speed, reach, lean;
     private ClimbKind kind;
     private int look;
+    private Ladder ladder;
+    private float up, reaching;
+    private Vector3 from;
+
+    /// <summary>All ladders in the world.</summary>
+    public IReadOnlyList<Ladder> Ladders { get; set; } = [];
 
     /// <summary>What the body does now, or null when both feet are free.</summary>
     public Climb? Now { get; private set; }
@@ -42,6 +48,46 @@ internal sealed class Climber(Feeler feeler)
         return true;
     }
 
+    /// <summary>Whoever walks to a ladder, or on the floor above towards its top, takes hold of it.</summary>
+    public bool TakeLadder(Vector3 feet, Vector3 wish)
+    {
+        if (wish.LengthSquared() < 0.05f) return false;
+        var way = Vector3.Normalize(wish);
+        foreach (var one in Ladders)
+        {
+            float towards = Vector3.Dot(way, one.Ahead);
+            bool below = towards > 0.6f && Near(one.At(0), 0.45f), above = towards < -0.6f && Near(one.Landing, 0.45f);
+            if (!below && !above) continue;
+            (kind, ladder, up, reaching, from, forward, After) = (ClimbKind.Ladder, one, below ? 0 : 1, 0, feet, one.Ahead, default);
+            Now = one.Pose(feet, up);
+            return true;
+        }
+        return false;
+
+        bool Near(Vector3 place, float far) => MathF.Abs(place.Y - feet.Y) < 0.35f && ((place - feet) with { Y = 0 }).Length() < far;
+    }
+
+    private Vector3 OnLadder(Vector3 feet, Vector3 wish, bool jump, ref float facing)
+    {
+        facing += Math.Clamp(Walker.Turn(facing, ladder.Facing), -7 * Physics.Step, 7 * Physics.Step);
+        if (jump)
+        {
+            (Now, After) = (null, forward * -1.4f);
+            return feet;
+        }
+        // First the hands and feet have to get there. Up is 1.x while stepping off onto the floor.
+        reaching = MathF.Min(reaching + Physics.Step / 0.45f, 1);
+        float want = Math.Clamp(Vector3.Dot(wish, forward) / 1.9f, -1, 1) * (reaching < 1 ? 0 : 1), before = up;
+        up += want * Ladder.Speed * (1 + 0.3f * MathF.Sin(up * ladder.Length / Climbing.LadderStride * 2 * MathF.Tau)) * Physics.Step / ladder.Length;
+        if (up <= 0 && want < 0) (Now, up) = (null, 0);
+        else if (up > 1 && up >= 1 + (ladder.Landing - ladder.At(1)).Length() / ladder.Length) Now = null;
+        else Now = ladder.Pose(feet, MathF.Min(up, 1));
+        up = MathF.Max(up, 0);
+        Grip = MathF.Floor(MathF.Min(up, 1) * ladder.Length / 0.275f) != MathF.Floor(MathF.Min(before, 1) * ladder.Length / 0.275f);
+        var at = up <= 1 ? ladder.At(up) : ladder.At(1) + forward * ((up - 1) * ladder.Length);
+        return Vector3.Lerp(from, at, Terrain.Smooth(0, 1, reaching));
+    }
+
     private void Begin(Vector3 feet, Vector3 ahead, Hold found, float pace)
     {
         (start, forward, hold, speed, seconds) = (feet, ahead, found, pace, 0);
@@ -58,6 +104,7 @@ internal sealed class Climber(Feeler feeler)
     public Vector3 Advance(Vector3 feet, Vector3 wish, bool jump, ref float facing)
     {
         Grip = false;
+        if (kind == ClimbKind.Ladder) return OnLadder(feet, wish, jump, ref facing);
         if (kind == ClimbKind.Wall) return Along(feet, wish, jump, ref facing);
         float before = seconds / length;
         seconds += Physics.Step;

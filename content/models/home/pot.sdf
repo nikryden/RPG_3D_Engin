@@ -1,0 +1,10 @@
+model pot
+# A cooking pot with a lid. Can be carried. It is empty, so it weighs less than its shape says.
+material thin   kind=metal color=#2a2725 rough=0.55 scale=11 density=600
+part pot thin cell=0.012
+  union
+    cylinder 0.115 0.13 at 0 0.065 0 round 0.012
+    cylinder 0.126 0.012 at 0 0.140 0
+    sphere 0.016 at 0 0.160 0
+    ring 2
+      torus 0.024 0.006 at 0.140 0.105 0

@@ -1,143 +1,148 @@
 using System.Numerics;
+using Axiom.Core.Sdf;
 using Axiom.Core.World;
 using Mesh = Axiom.Core.Meshing.Mesh;
 
 namespace Axiom.Sim;
 
-/// <summary>Finds ways on foot around houses, trees, rocks and water. Knows a rectangle of the world as small squares.</summary>
+/// <summary>How somebody gets to the next corner of a way.</summary>
+public enum Going { Walk, Stairs, Ladder }
+
+/// <summary>A corner of a way. The height counts at the ends of stairs and ladders, elsewhere people follow the floor.</summary>
+public readonly record struct Corner(Vector3 At, Going Going)
+{
+    public Vector2 Flat => new(At.X, At.Z);
+}
+
+/// <summary>
+/// Finds ways on foot around houses, trees, rocks and water. Knows a rectangle of the world as small squares, and every
+/// upper floor of a house as squares of its own. Stairs and ladders join them.
+/// </summary>
 public sealed class Paths
 {
-    private const float Cell = 0.25f, Body = 0.27f;
-    private readonly Vector2 corner;
-    private readonly int width, depth;
-    private readonly bool[] blocked;
-    private readonly Terrain terrain;
+    private readonly record struct Link(int From, int To, Vector3 Foot, Vector3 Top, bool Ladder);
 
-    public Paths(Terrain terrain, Vector2 min, Vector2 max, IEnumerable<(Mesh Mesh, Matrix4x4 Place)> solids)
+    private readonly List<Floor> floors = [];
+    private readonly List<Link> links = [];
+
+    public Paths(Terrain terrain, Vector2 min, Vector2 max, IEnumerable<(Mesh Mesh, Matrix4x4 Place)> solids, IEnumerable<(Rise Rise, Matrix4x4 Place)>? rises = null)
     {
-        (this.terrain, corner) = (terrain, min);
-        (width, depth) = ((int)MathF.Ceiling((max.X - min.X) / Cell), (int)MathF.Ceiling((max.Y - min.Y) / Cell));
-        blocked = new bool[width * depth];
-        foreach (var (mesh, place) in solids) Mark(mesh, place);
-        Widen();
-        Parallel.For(0, depth, z =>
+        var all = solids.Select(s => Box(s.Mesh, s.Place) is var box ? (s.Mesh, s.Place, box.Low, box.High) : default).ToList();
+        var ways = (rises ?? []).Select(r => (Foot: Vector3.Transform(r.Rise.Foot, r.Place), Top: Vector3.Transform(r.Rise.Top, r.Place), r.Rise.Ladder)).ToList();
+        floors.Add(new(terrain, min, max, all, null));
+        // The floor that a way leads to reaches no further than its house.
+        const float house = 8;
+        floors.AddRange(ways.Select(w => new Floor(terrain, Flat(w.Top) - new Vector2(house), Flat(w.Top) + new Vector2(house), all, w.Top.Y)));
+        for (int i = 0; i < ways.Count; i++)
         {
-            for (int x = 0; x < width; x++)
-            {
-                var p = Middle(x, z);
-                float here = terrain.Height(p.X, p.Y);
-                bool steep = MathF.Abs(terrain.Height(p.X + 0.3f, p.Y) - here) + MathF.Abs(terrain.Height(p.X, p.Y + 0.3f) - here) > 0.32f;
-                if (steep || terrain.WaterAt(p.X, p.Y) is { } water && water.Level - here > 0.3f) blocked[z * width + x] = true;
-            }
-        });
-    }
-
-    private Vector2 Middle(int x, int z) => corner + new Vector2(x + 0.5f, z + 0.5f) * Cell;
-    private (int X, int Z) CellOf(Vector2 p) => (Math.Clamp((int)((p.X - corner.X) / Cell), 0, width - 1), Math.Clamp((int)((p.Y - corner.Y) / Cell), 0, depth - 1));
-    public bool IsFree(Vector2 p) => p.X >= corner.X && p.Y >= corner.Y && CellOf(p) is var (x, z) && (p - corner).X < width * Cell && (p - corner).Y < depth * Cell && !blocked[z * width + x];
-
-    /// <summary>Marks what is in the way between the shins and the top of the head.</summary>
-    private void Mark(Mesh mesh, Matrix4x4 place)
-    {
-        for (int i = 0; i < mesh.Indices.Length; i += 3)
-        {
-            Vector3 a = At(i), b = At(i + 1) - a, c = At(i + 2) - a;
-            int steps = Math.Clamp((int)(MathF.Max(MathF.Max(b.Length(), c.Length()), (b - c).Length()) / (Cell * 0.45f)) + 1, 1, 60);
-            for (int u = 0; u <= steps; u++)
-                for (int v = 0; v <= steps - u; v++)
-                {
-                    var p = a + b * u / steps + c * v / steps;
-                    int x = (int)MathF.Floor((p.X - corner.X) / Cell), z = (int)MathF.Floor((p.Z - corner.Y) / Cell);
-                    if (x < 0 || z < 0 || x >= width || z >= depth || blocked[z * width + x]) continue;
-                    if (p.Y - terrain.Height(p.X, p.Z) is > 0.25f and < 1.8f) blocked[z * width + x] = true;
-                }
+            var (foot, top, ladder) = ways[i];
+            int low = 0, high = i + 1;
+            var ahead = Vector3.Normalize((top - foot) with { Y = 0 });
+            int from = floors[low].NearestFree(Flat(foot - ahead * (ladder ? 0.45f : 0.15f))), to = floors[high].NearestFree(Flat(top + ahead * (ladder ? 0.4f : 0.1f)));
+            if (from < 0 || to < 0) continue;
+            if (ladder) (foot, top) = (new Ladder(foot, top).At(0), new Ladder(foot, top).Landing);
+            links.Add(new(Number(low, from), Number(high, to), foot, top, ladder));
         }
-        Vector3 At(int i) => Vector3.Transform(mesh.Vertices[mesh.Indices[i]].Position, place);
     }
 
-    /// <summary>People are not points.</summary>
-    private void Widen()
+    private readonly Dictionary<Mesh, (Vector3 Low, Vector3 High)> boxes = [];
+
+    /// <summary>How far something reaches in the world.</summary>
+    private (Vector3 Low, Vector3 High) Box(Mesh mesh, Matrix4x4 place)
     {
-        var before = (bool[])blocked.Clone();
-        int reach = (int)MathF.Ceiling(Body / Cell);
-        for (int z = 0; z < depth; z++)
-            for (int x = 0; x < width; x++)
-            {
-                if (!before[z * width + x]) continue;
-                for (int dz = -reach; dz <= reach; dz++)
-                    for (int dx = -reach; dx <= reach; dx++)
-                        if ((dx * dx + dz * dz) * Cell * Cell <= Body * Body && x + dx >= 0 && z + dz >= 0 && x + dx < width && z + dz < depth)
-                            blocked[(z + dz) * width + x + dx] = true;
-            }
+        if (!boxes.TryGetValue(mesh, out var box))
+        {
+            box = (new(float.MaxValue), new(float.MinValue));
+            foreach (var v in mesh.Vertices) box = (Vector3.Min(box.Low, v.Position), Vector3.Max(box.High, v.Position));
+            boxes[mesh] = box;
+        }
+        Vector3 low = new(float.MaxValue), high = new(float.MinValue);
+        for (int i = 0; i < 8; i++)
+        {
+            var p = Vector3.Transform(new((i & 1) == 0 ? box.Low.X : box.High.X, (i & 2) == 0 ? box.Low.Y : box.High.Y, (i & 4) == 0 ? box.Low.Z : box.High.Z), place);
+            (low, high) = (Vector3.Min(low, p), Vector3.Max(high, p));
+        }
+        return (low, high);
     }
+
+    private static Vector2 Flat(Vector3 p) => new(p.X, p.Z);
+    private static int Number(int floor, int cell) => floor << 24 | cell;
+
+    public bool IsFree(Vector2 p) => floors[0].IsFree(p);
+    public bool IsFree(Vector3 p) => floors[FloorAt(p)].IsFree(Flat(p));
+    /// <summary>True if somebody can walk straight from one place to the other.</summary>
+    public bool IsClear(Vector2 a, Vector2 b) => floors[0].IsClear(a, b);
+
+    /// <summary>The highest floor below somebody, which may be the open ground. Beds and steps lift people a little.</summary>
+    private int FloorAt(Vector3 p)
+    {
+        int best = 0;
+        for (int i = 1; i < floors.Count; i++)
+            if (floors[i].Level is { } level && p.Y > level - 0.3f && floors[i].HasGround(Flat(p)) && (best == 0 || level > floors[best].Level)) best = i;
+        return best;
+    }
+
+    /// <summary>How high feet stand at a place, on the floor that somebody is on.</summary>
+    public float GroundAt(Vector3 p) => floors[FloorAt(p)].GroundAt(Flat(p));
 
     /// <summary>The corners of the way from one place to another. The last one is always the goal, also when it is a bench or a bed.</summary>
-    public List<Vector2> Find(Vector2 from, Vector2 to)
+    public List<Corner> Find(Vector3 from, Vector3 to)
     {
-        int start = NearestFree(from), goal = NearestFree(to);
-        if (start < 0 || goal < 0) return [to];
+        int here = FloorAt(from), there = FloorAt(to);
+        int start = floors[here].NearestFree(Flat(from)), goal = floors[there].NearestFree(Flat(to));
+        if (start < 0 || goal < 0) return [new(to, Going.Walk)];
+        (start, goal) = (Number(here, start), Number(there, goal));
+        var before = Search(start, goal, Flat(to));
+        if (start != goal && !before.ContainsKey(goal)) return [new(to, Going.Walk)]; // no way: straight ahead, rather than never
+
+        var steps = new List<int> { goal };
+        while (steps[^1] != start) steps.Add(before[steps[^1]]);
+        steps.Reverse();
+        var way = new List<Corner>();
+        var at = Flat(from);
+        for (int i = 0; i < steps.Count;)
+        {
+            // Everything on one floor in one go, then the stairs.
+            int number = steps[i] >> 24, first = i;
+            while (i < steps.Count && steps[i] >> 24 == number) i++;
+            var floor = floors[number];
+            var end = i == steps.Count ? Flat(to) : floor.Middle(steps[i - 1] & 0xffffff);
+            foreach (var corner in floor.Straighten(at, end, steps[first..i].ConvertAll(n => n & 0xffffff))) way.Add(new(new(corner.X, floor.GroundAt(corner), corner.Y), Going.Walk));
+            if (i == steps.Count) break;
+            var link = links.First(l => (l.From, l.To) == (steps[i - 1], steps[i]) || (l.To, l.From) == (steps[i - 1], steps[i]));
+            var (near, far) = link.From == steps[i - 1] ? (link.Foot, link.Top) : (link.Top, link.Foot);
+            way.Add(new(near, Going.Walk));
+            way.Add(new(far, link.Ladder ? Going.Ladder : Going.Stairs));
+            at = Flat(far);
+        }
+        way[^1] = way[^1] with { At = to };
+        return way;
+    }
+
+    private Dictionary<int, int> Search(int start, int goal, Vector2 towards)
+    {
         var cost = new Dictionary<int, float> { [start] = 0 };
         var before = new Dictionary<int, int>();
         var queue = new PriorityQueue<int, float>();
-        queue.Enqueue(start, 0);
         var done = new HashSet<int>();
+        queue.Enqueue(start, 0);
         while (queue.TryDequeue(out int at, out _))
         {
             if (at == goal) break;
             if (!done.Add(at)) continue;
-            int x = at % width, z = at / width;
-            for (int dz = -1; dz <= 1; dz++)
-                for (int dx = -1; dx <= 1; dx++)
-                {
-                    if ((dx, dz) == (0, 0) || !Open(x + dx, z + dz) || !Open(x + dx, z) || !Open(x, z + dz)) continue;
-                    int next = (z + dz) * width + x + dx;
-                    float total = cost[at] + (dx != 0 && dz != 0 ? 1.4142f : 1);
-                    if (cost.TryGetValue(next, out float known) && known <= total) continue;
-                    (cost[next], before[next]) = (total, at);
-                    queue.Enqueue(next, total + Vector2.Distance(new(x + dx, z + dz), new(goal % width, goal / width)));
-                }
+            foreach (var (next, far) in floors[at >> 24].Around(at & 0xffffff)) Reach(at >> 24 << 24 | next, far);
+            foreach (var link in links)
+                if (link.From == at) Reach(link.To, 6);
+                else if (link.To == at) Reach(link.From, 6);
+
+            void Reach(int next, float far)
+            {
+                float total = cost[at] + far;
+                if (cost.TryGetValue(next, out float known) && known <= total) return;
+                (cost[next], before[next]) = (total, at);
+                queue.Enqueue(next, total + Vector2.Distance(floors[next >> 24].Middle(next & 0xffffff), towards));
+            }
         }
-        if (start != goal && !before.ContainsKey(goal)) return [to]; // no way: straight ahead, rather than never
-        var cells = new List<Vector2>();
-        for (int at = goal; at != start; at = before[at]) cells.Add(Middle(at % width, at / width));
-        cells.Reverse();
-
-        // Straight lines where nothing is in between.
-        var way = new List<Vector2>();
-        var here = IsFree(from) ? from : Middle(start % width, start / width);
-        if (!IsFree(from)) way.Add(here);
-        for (int i = 0; i < cells.Count;)
-        {
-            int far = i;
-            while (far + 1 < cells.Count && IsClear(here, cells[far + 1])) far++;
-            way.Add(here = cells[far]);
-            i = far + 1;
-        }
-        if (IsFree(to) && way.Count > 0) way[^1] = to;
-        else way.Add(to);
-        return way;
-    }
-
-    private bool Open(int x, int z) => x >= 0 && z >= 0 && x < width && z < depth && !blocked[z * width + x];
-
-    /// <summary>True if somebody can walk straight from one place to the other.</summary>
-    public bool IsClear(Vector2 a, Vector2 b)
-    {
-        int steps = (int)(Vector2.Distance(a, b) / (Cell * 0.4f)) + 1;
-        for (int i = 0; i <= steps; i++)
-            if (!IsFree(Vector2.Lerp(a, b, i / (float)steps))) return false;
-        return true;
-    }
-
-    private int NearestFree(Vector2 p)
-    {
-        var (cx, cz) = CellOf(p);
-        int best = -1;
-        float least = float.MaxValue;
-        for (int r = 0; r <= 14 && best < 0; r++)
-            for (int z = cz - r; z <= cz + r; z++)
-                for (int x = cx - r; x <= cx + r; x++)
-                    if (Open(x, z) && Vector2.DistanceSquared(Middle(x, z), p) is var far && far < least) (best, least) = (z * width + x, far);
-        return best;
+        return before;
     }
 }

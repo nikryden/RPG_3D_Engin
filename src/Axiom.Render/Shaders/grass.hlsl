@@ -123,7 +123,7 @@ Varyings GrassVertex(uint id : SV_VertexID, uint instance : SV_InstanceID)
     return o;
 }
 
-struct DropVaryings { float4 clip : SV_Position; float2 uv : TEXCOORD0; float2 look : TEXCOORD1; };
+struct DropVaryings { float4 clip : SV_Position; float2 uv : TEXCOORD0; float2 look : TEXCOORD1; float3 place : TEXCOORD2; };
 
 /// Rain and snow fall through a box around the camera. What leaves it on one side comes back on the other.
 DropVaryings DropVertex(uint id : SV_VertexID, uint instance : SV_InstanceID)
@@ -150,6 +150,7 @@ DropVaryings DropVertex(uint id : SV_VertexID, uint instance : SV_InstanceID)
     DropVaryings o;
     o.uv = corner;
     o.look = float2(snow ? 1 : 0, saturate(distance - 0.6) * (1 - smoothstep(9, 13, distance)));
+    o.place = p;
     o.clip = mul(float4(p, 1), ViewProjection);
     return o;
 }

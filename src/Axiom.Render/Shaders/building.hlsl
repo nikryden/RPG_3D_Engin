@@ -69,17 +69,31 @@ void Masonry(inout Material m, inout float height, float3 local, float3 n, float
     float3 lime = float3(0.235, 0.205, 0.165) * (0.55 + 0.8 * Fbm(q * 5));
     m.color = lerp(stone, lime, joint) * (1 - 0.45 * smoothstep(0.3, 0.7, gap) * (1 - joint));
     // Moss likes the joints and what faces up, near the ground.
-    float moss = smoothstep(0.52, 0.72, Fbm(local * 2.1 + 12) + 0.22 * gap + 0.25 * saturate(n.y) - 0.16 * local.y);
+    float moss = smoothstep(0.52, 0.72, Fbm(local * 2.1 + 12) + 0.22 * gap + 0.25 * saturate(n.y) - 0.16 * local.y) * (Here == 0);
     m.color = lerp(m.color, float3(0.050, 0.075, 0.018) * (0.5 + grain), 0.8 * moss);
     m.open *= 1 - 0.45 * smoothstep(0.35, 0.9, gap);
     m.roughness = lerp(0.78, 0.96, max(joint, moss));
     height = grain * 0.007 + Fbm(q * 2.4) * 0.012 * (1 - joint);
 }
 
+/// The same roof from the room below: clean, dry stalks from the ridge to the eaves, tied to thin rods.
+void Underside(inout Material m, inout float height, float across, float down, float near)
+{
+    across += (Fbm(float3(across * 1.6, down * 0.9, 4)) - 0.5) * 0.10;
+    float bundles = ValueNoise(float3(across * 9, down * 0.35, 2)), stalks = ValueNoise(float3(across * 85, down * 1.6, 1));
+    float row = down / 0.42 + (ValueNoise(float3(across * 0.8, 0, 7)) - 0.5) * 0.12, rod = abs(frac(row) - 0.5) * 0.42;
+    float on = 1 - smoothstep(0.011, 0.015, rod), beside = 1 - smoothstep(0.012, 0.050, rod);
+    float3 color = m.color * float3(1.10, 1.0, 0.80) * lerp(0.72, 1.15, bundles) * lerp(1, 0.45 + stalks, max(near, 0.15));
+    float3 wood = float3(0.115, 0.075, 0.045) * lerp(0.7, 1.3, ValueNoise(float3(across * 6, floor(row), 3)));
+    m.color = lerp(color * (1 - 0.45 * beside), wood, on);
+    height = (stalks * 0.004 + sqrt(saturate(1 - rod * rod * 5000)) * 0.013) * near;
+}
+
 /// The solid body of a thatched roof: the ends of thousands of stalks, laid in rows from the eaves to the ridge.
 void Thatched(inout Material m, inout float height, inout float thirst, float3 local, float3 side, float distance)
 {
     float away = exp(-distance / 16), turn = smoothstep(0.35, 0.65, abs(side.x) / (abs(side.x) + abs(side.z) + 1e-4));
+    if (Here != 0) { Underside(m, height, lerp(local.x, local.z, turn), local.y * 1.35, exp(-distance / 6)); return; }
     float across = lerp(local.x + local.z * 0.12, local.z + local.x * 0.12, turn), down = local.y * 1.35;
     float bundles = Fbm(float3(across * 4.2, down * 1.1, 2)), lean = (bundles - 0.5) * 0.25;
     float stalks = lerp(ValueNoise(float3((across + down * lean) * 95, down * 3.0, 1)), ValueNoise(float3((across - down * lean) * 160, down * 5.0, 9)), 0.45);
@@ -137,21 +151,59 @@ void Plastered(inout Material m, inout float height, inout float thirst, float3 
     thirst = 0.3;
 }
 
-/// Small panes in lead, each a little askew, some colored. Dark by day, and warm when it gets dark outside.
-void Leaded(inout Material m, inout float3 tilt, float3 local, float3 n, float3 side, float pixel)
+/// A floor of broad old planks, side by side along X, each in a few lengths that meet on a beam. Rubbed smooth where people walk.
+void Floored(inout Material m, inout float height, inout float3 tilt, float3 local, float3 side, float pixel)
 {
-    float2 wall = OnWall(local, side);
-    float2 grid = float2(wall.x * 1.45 + wall.y, wall.x * 1.45 - wall.y) * Look.z, pane = floor(grid), f = abs(frac(grid) - 0.5);
-    float blur = pixel * Look.z * 1.8, lead = smoothstep(0.445 - blur, 0.455 + blur, max(f.x, f.y)) / (1 + blur * 4);
-    float own = Hash2(pane + 3.3), other = Hash2(pane + 19.1), wave = Fbm2(wall * 30);
-    float3 old = lerp(float3(0.55, 0.80, 0.62), float3(1, 0.92, 0.70), other), glass = lerp(old, float3(1, 1, 1), 0.3);
-    if (own > 0.965) glass = float3(1.0, 0.42, 0.28); else if (own > 0.93) glass = float3(0.55, 0.85, 0.55); else if (own > 0.87) glass = float3(1.0, 0.75, 0.35);
-    float dark = smoothstep(0.55, 0.08, DayLight());
-    // Behind it is a room, brighter in the middle, with curtains and shadows.
-    float room = 0.25 + 0.95 * smoothstep(0.25, 0.75, Fbm2(wall * 2.1 + 5));
-    m.glow = BaseColor.rgb * glass * room * Look.w * lerp(0.02, 1, dark) * (1 - lead);
-    m.color = lerp(float3(0.022, 0.028, 0.026) * glass, float3(0.075, 0.075, 0.078), lead);
-    m.roughness = lerp(0.07 + 0.08 * wave, 0.55, lead);
-    float3 along = abs(n.z) > abs(n.x) ? float3(1, 0, 0) : float3(0, 0, 1);
-    tilt = (along * (own - 0.5) + float3(0, 1, 0) * (other - 0.5)) * 0.10 * (1 - lead) + (along + float3(0, 0.6, 0)) * (wave - 0.5) * 0.05;
+    const float wide = 0.215;
+    float row = floor(local.z / wide), across = frac(local.z / wide) - 0.5, shift = Hash2(float2(row, 5.7)), length = 1.7 + 1.3 * Hash2(float2(row, 2.1));
+    float part = floor(local.x / length + shift), ahead = (frac(local.x / length + shift) - 0.5) * length;
+    float own = Hash2(float2(part, row) + 11.3), other = Hash2(float2(row, part) + 47.9);
+    float seam = (0.5 - abs(across)) * wide, joint = length * 0.5 - abs(ahead), fine = saturate(1 - pixel * 90), coarse = saturate(1 - pixel * 20);
+    // Edges are worn round, and splintered a little.
+    float uneven = (ValueNoise(float3(local.x * 9, row * 3, 1)) - 0.5) * 0.004, close = min(seam + uneven, joint + uneven * 0.5);
+    float gap = 1 - smoothstep(0.0022 - pixel * 0.4, 0.0040 + pixel * 0.7, close), rounded = 1 - smoothstep(0.003, 0.016, close);
+
+    float3 w = float3(local.x + own * 31, local.y, local.z + other * 17) * float3(1, 1, 1);
+    // Flames of year rings along the plank, here and there bent around a knot.
+    float2 knotCell = float2(floor(w.x * 0.9), row), knotAt = float2(Hash2(knotCell + 3) - 0.5, (Hash2(knotCell + 8) - 0.5) * 0.10);
+    float2 toKnot = float2(frac(w.x * 0.9) - 0.5 - knotAt.x * 0.6, 0) / 0.9; toKnot.y = across * wide - knotAt.y;
+    float knot = Hash2(knotCell + 21) > 0.62 ? exp(-dot(toKnot * float2(9, 30), toKnot * float2(9, 30))) : 0;
+    float rings = frac((w.z * 11 + Fbm(float3(w.x * 0.55, w.z * 3.2, own * 9)) * 3.4 + own * 7) * 1.9 + knot * 2.4);
+    float late = smoothstep(0, 0.75, rings) * (1 - smoothstep(0.88, 1, rings));
+    float strands = ValueNoise(float3(w.x * 2.6, own * 40, w.z * 62)), fibers = ValueNoise(float3(w.x * 6, own * 60, w.z * 190));
+
+    float3 color = m.color * lerp(0.66, 1.30, own) * lerp(1, float3(1.12, 0.96, 0.82), other);
+    color *= lerp(1, lerp(0.66, 1.12, late), coarse) * lerp(1, 0.80 + 0.36 * strands, coarse) * lerp(1, 0.82 + 0.32 * fibers, fine);
+    color = lerp(color, m.color * 0.28, smoothstep(0.45, 0.95, knot) * 0.85);
+    // Two nails at the end of every length, with a dark stain around them.
+    float2 nail = float2(joint - 0.035, abs(abs(across) * wide - 0.066));
+    float iron = 1 - smoothstep(0.0045, 0.0060 + pixel, sqrt(dot(nail, nail)));
+    color *= 1 - 0.35 * exp(-dot(nail, nail) * 3500);
+
+    float walked = smoothstep(0.35, 0.68, Fbm(float3(local.x * 0.7, 3, local.z * 0.9))), stain = smoothstep(0.60, 0.74, Fbm(local * 1.6 + 60));
+    color = lerp(color, dot(color, float3(0.35, 0.45, 0.2)) * float3(1.18, 1.10, 0.96), 0.30 * walked) * (1 - 0.30 * stain);
+    m.color = lerp(lerp(color * (1 - 0.35 * rounded), 0.010, gap), 0.05, iron * 0.8);
+    m.open *= 1 - 0.6 * gap;
+    m.roughness = lerp(lerp(0.52, 0.33, walked) + (strands - 0.5) * 0.20 + 0.10 * own, 0.95, gap);
+    m.roughness = lerp(m.roughness, 0.4, iron);
+    // Every plank lies a hair higher or lower and is not quite level.
+    tilt += (float3(0, 0, 1) * (other - 0.5) + float3(1, 0, 0) * (own - 0.5) * 0.4) * 0.030 * abs(side.y);
+    height = (-0.006 * gap - 0.0035 * rounded) * saturate(1.3 - pixel * 170) + (strands * 0.0010 * coarse + fibers * 0.0005 * fine) + (own - 0.5) * 0.001;
+}
+
+/// Bricks burnt by hand, no two alike, in lime. Those near a fire are sooty (lower and in the middle).
+void Bricked(inout Material m, inout float height, float3 local, float3 side, float pixel)
+{
+    // Floors of brick are laid flat, walls in rows where every other one is shifted by half a brick.
+    float2 at = abs(side.y) > 0.7 ? local.xz : OnWall(local, side);
+    at += (float2(ValueNoise(local * 7), ValueNoise(local * 7 + 9)) - 0.5) * 0.008;
+    float row = floor(at.y / 0.078), x = at.x / 0.235 + frac(row * 0.5), brick = floor(x);
+    float2 f = float2(0.5 - abs(frac(x) - 0.5), 0.5 - abs(frac(at.y / 0.078) - 0.5)) * float2(0.235, 0.078);
+    float own = Hash2(float2(brick, row) + 5.1), other = Hash2(float2(row, brick) + 31.7), grain = Fbm(local * 45), blur = pixel * 0.8;
+    float joint = 1 - smoothstep(0.0055 - blur, 0.0095 + blur, min(f.x, f.y) + (grain - 0.5) * 0.004);
+    float3 color = m.color * lerp(0.55, 1.35, own) * lerp(float3(0.90, 0.80, 0.85), float3(1.10, 1.12, 1.0), other) * lerp(0.75, 1.2, grain);
+    color = lerp(color, float3(0.10, 0.075, 0.07), 0.6 * step(0.88, other));
+    m.color = lerp(color, float3(0.36, 0.31, 0.25) * lerp(0.6, 1.1, Fbm(local * 12)) * saturate(0.12 + 9 * dot(m.color, 0.33)), joint);
+    m.open *= 1 - 0.3 * joint;
+    height = -0.005 * joint * saturate(1 - pixel * 60) + grain * 0.003 + (own - 0.5) * 0.002;
 }

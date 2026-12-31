@@ -51,7 +51,8 @@ public sealed class Village(GameWorld world, IReadOnlyDictionary<string, PersonC
             for (int x = from.X; x <= to.X; x++)
                 foreach (var item in map.SceneryIn(x, z))
                     if (models.TryGetValue(item.Model, out var model) && model.Blocks) solids.Add((model.Solid, item.Transform));
-        return Task.Run(() => new Paths(map.Terrain, min, max, solids));
+        var rises = map.Things.Values.Where(t => !t.Loose && models.ContainsKey(t.Model)).SelectMany(t => models[t.Model].Rises.Select(r => (r, map.PlaceOf(t)))).ToList();
+        return Task.Run(() => new Paths(map.Terrain, min, max, solids, rises));
     }
 
     internal void Advance(Wishes wishes)
@@ -97,7 +98,7 @@ public sealed class Village(GameWorld world, IReadOnlyDictionary<string, PersonC
         var ahead = aim with { Y = 0 };
         ahead = ahead.LengthSquared() > 1e-4f ? Vector3.Normalize(ahead) : world.Player.Forward;
         return people.Select(p => (Person: p, To: (p.Position - world.Player.Position) with { Y = 0 }))
-            .Where(x => x.To.Length() is > 0.01f and < TalkDistance && Vector3.Dot(Vector3.Normalize(x.To), ahead) > 0.3f)
+            .Where(x => x.To.Length() is > 0.01f and < TalkDistance && MathF.Abs(x.Person.Position.Y - world.Player.Position.Y) < 1.3f && Vector3.Dot(Vector3.Normalize(x.To), ahead) > 0.3f)
             .OrderBy(x => x.To.Length()).Select(x => x.Person).FirstOrDefault();
     }
 

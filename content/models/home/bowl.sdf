@@ -1,0 +1,8 @@
+model bowl
+# Turned from birch. Can be carried.
+material pine   kind=wood color=#94714a rough=0.65 scale=10
+
+part bowl pine cell=0.006
+  subtract
+    cone 0.050 0.110 0.075 at 0 0.0375 0
+    cone 0.038 0.099 0.075 at 0 0.050 0

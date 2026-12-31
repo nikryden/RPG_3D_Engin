@@ -18,6 +18,8 @@ internal sealed unsafe class DrawList(GpuDevice device) : IDisposable
     private readonly List<GpuModel> touched = [];
     private Matrix4x4[] places = new Matrix4x4[1024];
     private int used;
+    /// <summary>For each thing in the scene 0, or 1 + the number of the house it stands in.</summary>
+    private byte[] insides = [];
     private uint capacity;
     private SDL_GPUBuffer* buffer;
     private SDL_GPUTransferBuffer* transfer;
@@ -33,15 +35,24 @@ internal sealed unsafe class DrawList(GpuDevice device) : IDisposable
         (used, Triangles) = (scene.Bones.Count, 0);
         if (used > places.Length) Array.Resize(ref places, used * 2);
         scene.Bones.CopyTo(places);
+        if (insides.Length < scene.Items.Count) insides = new byte[scene.Items.Count * 2];
+        for (int i = 0; i < scene.Items.Count; i++)
+        {
+            var (model, world) = scene.Items[i];
+            // Houses themselves are larger than any furniture.
+            insides[i] = (byte)(model.Radius < 2 ? scene.Rooms.FindIndex(r => r.Holds(Vector3.Transform(model.Center, world))) + 1 : 0);
+        }
     }
 
-    /// <summary>Finds what one view sees. Returns the number to pass to <see cref="Batches"/>.</summary>
-    public int AddView(Scene scene, in Matrix4x4 view, Vector3 eye, bool openNear, float smallest, int shadow = -1)
+    /// <summary>Finds what one view sees. Shadows of furniture count only in the house where the player is, and shadows of a lamp indoors only for that furniture and the house. Returns the number to pass to <see cref="Batches"/>.</summary>
+    public int AddView(Scene scene, in Matrix4x4 view, Vector3 eye, bool openNear, float smallest, int shadow = -1, int home = 0, bool indoors = false)
     {
         Span<Vector4> planes = stackalloc Vector4[6];
         Views.Planes(view, openNear, planes);
-        foreach (var (model, world) in scene.Items)
+        for (int i = 0; i < scene.Items.Count; i++)
         {
+            var (model, world) = scene.Items[i];
+            if (shadow >= 0 && (insides[i] > 0 ? insides[i] != home : indoors && model.Radius < 2)) continue;
             var center = Vector3.Transform(model.Center, world);
             float radius = model.Radius * new Vector3(world.M11, world.M12, world.M13).Length();
             if (radius < smallest || !Views.Sees(planes, center, radius)) continue;
@@ -75,6 +86,8 @@ internal sealed unsafe class DrawList(GpuDevice device) : IDisposable
         int end = view + 1 < viewStarts.Count ? viewStarts[view + 1] : batches.Count;
         return CollectionsMarshal.AsSpan(batches)[viewStarts[view]..end];
     }
+
+    public Matrix4x4 PlaceAt(uint number) => places[number];
 
     public void Upload(SDL_GPUCommandBuffer* commands)
     {

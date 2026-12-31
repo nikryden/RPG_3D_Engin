@@ -95,11 +95,11 @@ Material Dress(PersonVaryings i, float3 n, float distance, float4 drawn)
         m.roughness = lerp(0.40, 0.72, wear);
         height = grain * 0.0010 * exp(-distance / 3);
     }
-    float wet = max(Weather.x * 0.8, smoothstep(0.10, 0, i.data.x));
+    float wet = max(Weather.x * 0.8 * (Here == 0), smoothstep(0.10, 0, i.data.x));
     m.color *= 1 - thirst * wet;
     m.roughness *= lerp(1, 0.55, wet);
     // Snow settles on shoulders and heads.
-    float snow = Weather.y * smoothstep(0.55, 0.95, n.y + (Fbm(at * 30) - 0.5) * 0.5) * (kind == 12 || kind == 14 ? 0 : 0.75);
+    float snow = (Here == 0) * Weather.y * smoothstep(0.55, 0.95, n.y + (Fbm(at * 30) - 0.5) * 0.5) * (kind == 12 || kind == 14 ? 0 : 0.75);
     m.color = lerp(m.color, float3(0.78, 0.82, 0.88), snow);
     m.normal = Bump(n, i.position, height, 0.6);
     return m;
@@ -122,6 +122,7 @@ Drawn PersonFragment(PersonVaryings input, bool front : SV_IsFrontFace)
     else drawn.a = 1;
     float3 n = normalize(input.normal) * (front ? 1 : -1), toCamera = CameraPosition.xyz - input.position;
     float distance = length(toCamera);
+    Here = RoomAt(input.position);
     Drawn result = Lit(Dress(input, n, distance, drawn), input.position, n, toCamera / distance, distance);
     result.color.a = drawn.a;
     return result;

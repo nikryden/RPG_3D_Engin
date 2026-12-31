@@ -1,0 +1,30 @@
+model hearth
+# An open fireplace of field stones, with a beam of oak over it. The origin is on the floor at the inside of the wall, and it opens towards +Z. The hole behind it, 1.10 m wide and
+# 0.95 m deep, belongs to the walls and the chimney of the house.
+material masonry kind=stone color=#7b7468 rough=0.9 scale=3
+material lime   kind=plaster color=#cbb896 rough=0.95 scale=1.2
+material oak    kind=wood color=#4e3a27 rough=0.75 scale=7
+material soot   kind=brick color=#1f1916 rough=0.95
+material iron   kind=metal color=#24211f rough=0.7 scale=9
+part hearth masonry cell=0.045
+  fieldstone 0.27 0.045
+    union
+      box 0.36 1.26 0.60 at 0.75 0.63 0.24
+      box 0.36 1.26 0.60 at -0.75 0.63 0.24
+      box 1.98 0.10 1.10 at 0 0.07 0.45
+part hood lime cell=0.08
+  crooked 0.02 0.8
+    intersect
+      box 1.80 1.30 0.46 at 0 2.10 0.13
+      box 3 3 0.62 at 0 2.05 -0.05 rot -9 0 0
+part mantel oak cell=0.04
+  crooked 0.02 0.7
+    union
+      box 2.06 0.24 0.40 at 0 1.37 0.26
+      box 2.16 0.055 0.50 at 0 1.51 0.28
+part lining soot cell=0.045
+  subtract
+    box 1.14 1.02 0.98 at 0 0.60 -0.47
+    box 1.00 0.90 1.10 at 0 0.57 -0.35
+part fireback iron cell=0.03 solid=no
+  box 0.74 0.66 0.05 at 0 0.44 -0.86

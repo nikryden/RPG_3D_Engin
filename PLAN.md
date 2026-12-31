@@ -108,7 +108,8 @@ Each one ends in something you can run. We do not start the next until the curre
 | **M3a+++ Alive** (done) | Walk over sand, through barley and into a rose bush | Footprints that press and slide, plants that make way, oak and beech leaves, high meadows with flowers, a new walk and sprint, real flames |
 | **M3a4 Moving** (done) | Sprint, jump a fence, climb a mountain and look sad | Walk and sprint in four clear moments, moods, breath, climbing over, up and along rock, a sword that swings, snapshots |
 | **M3a5 Houses** (done) | Walk around three different houses at noon and after dark | Swooping roofs of loose straw, old beams with real grain, field stones, worn plaster, leaded windows that light up, doors that open, a market table, barrels |
-| **M3b Live** | Spend a full day in a hamlet of about 5 people | House interiors, scripts, containers, inventory, bread chain, save game |
+| **M3a6 Indoors** (done) | Follow somebody home at night and climb up to the bedroom | Dirty leaded glass to look through, plank floors, stairs, a ladder, hearths and stoves, kitchens, people who sleep upstairs |
+| **M3b Live** | Spend a full day in a hamlet of about 5 people | Scripts, containers, inventory, bread chain, save game |
 | **M4 Create** | Ask an AI for "a crooked windmill" and place it | MCP server, model and script workshop, material library, glTF import |
 | **M5 Sound** | Hear the place: voices, wind, layered music | Mixer, 3D sound, music system, voice lines, TTS plug-in |
 | **M6 Adventure** | Play a one-hour original story | Combat, companions, quests, crime and reputation, magic |
@@ -147,6 +148,6 @@ Done when: the tests pass, the lantern shows at over 120 fps, and the PNG matche
 
 ## 9. Defaults, easy to change now
 
-- **Camera:** free orbit, from high overview down to over-the-shoulder; roofs fade when you go inside.
+- **Camera:** free orbit, from high overview down to over-the-shoulder; it stays in the room when you go inside.
 - **Look:** stylized and painterly with strong light, not photorealistic. It suits math-made shapes.
 - **Mode:** single player.

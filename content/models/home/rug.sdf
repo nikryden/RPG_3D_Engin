@@ -1,0 +1,17 @@
+model rug
+# Woven from rags, 1.9 x 1.2 m.
+material red    kind=cloth color=#7a3228 rough=0.95 scale=30
+material cream  kind=cloth color=#b3a27c rough=0.95 scale=30
+material blue   kind=cloth color=#3b4a5e rough=0.95 scale=30
+part red red cell=0.03 solid=no
+  crooked 0.006 0.4
+    row 4 0.48
+      box 0.20 0.030 1.20 at 0 0.004 0
+part cream cream cell=0.03 solid=no
+  crooked 0.006 0.4
+    row 5 0.48
+      box 0.09 0.030 1.20 at 0 0.004 0
+part blue blue cell=0.03 solid=no
+  crooked 0.006 0.4
+    row 8 0.24
+      box 0.11 0.028 1.20 at 0.0 0.003 0

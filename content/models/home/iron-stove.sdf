@@ -1,0 +1,45 @@
+model iron-stove
+# A stove of cast iron. Its pipe goes up and then back into the chimney, 0.55 m behind the origin and 1.85 m high.
+material iron   kind=metal color=#2a2725 rough=0.55 scale=11
+
+material embers kind=ember color=#1a1310 rough=0.95 scale=9 glow=3
+material brass  kind=metal color=#a98a4c rough=0.35 scale=10
+material brick  kind=brick color=#7a4a37 rough=0.9
+light 0 0.42 0.52 color=#ff9a50 power=6
+part plate brick cell=0.05
+  box 1.10 0.08 1.05 at 0 0.03 0.10
+part stove iron cell=0.02
+  union
+    subtract
+      union
+        box 0.62 0.50 0.50 at 0 0.47 0 round 0.02
+        box 0.72 0.045 0.60 at 0 0.74 0 round 0.012
+        box 0.68 0.04 0.56 at 0 0.23 0 round 0.01
+      box 0.34 0.24 0.30 at 0 0.44 0.20
+    ring 2
+      box 0.05 0.20 0.05 at 0.27 0.13 0.20
+      box 0.05 0.20 0.05 at 0.27 0.13 -0.20
+    # the bars of the door
+    row 5 0.07
+      box 0.014 0.25 0.016 at 0 0.44 0.262
+    box 0.40 0.022 0.022 at 0 0.57 0.265
+    box 0.40 0.022 0.022 at 0 0.31 0.265
+    # rings on top, where pots stand
+    torus 0.105 0.008 at -0.17 0.765 0.05
+    torus 0.085 0.008 at 0.18 0.765 0.07
+part pipe iron cell=0.024
+  union
+    cylinder 0.072 1.14 at 0 1.32 -0.14
+    sphere 0.074 at 0 1.88 -0.14
+    cylinder 0.072 0.55 at 0 1.88 -0.40 rot 90 0 0
+    cylinder 0.088 0.03 at 0 1.10 -0.14
+    cylinder 0.088 0.03 at 0 1.62 -0.14
+part knobs brass cell=0.012 solid=no
+  union
+    sphere 0.018 at 0.225 0.44 0.275
+    box 0.60 0.014 0.014 at 0 0.70 0.33
+part embers embers cell=0.022 solid=no
+  union
+    pebble 0.34 0.10 0.26 at 0 0.35 0.14
+    rubble 0.10 0.09 0.10 3 at 0.07 0.40 0.17
+    rubble 0.10 0.08 0.10 6 at -0.08 0.40 0.15

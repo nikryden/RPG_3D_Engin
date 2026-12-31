@@ -1,0 +1,10 @@
+model pan
+# A frying pan. Can be carried.
+material iron   kind=metal color=#2a2725 rough=0.55 scale=11
+
+part pan iron cell=0.0065
+  union
+    subtract
+      cone 0.105 0.130 0.045 at 0 0.0225 0
+      cone 0.097 0.122 0.045 at 0 0.031 0
+    box 0.022 0.012 0.24 at 0 0.040 0.235 rot -8 0 0

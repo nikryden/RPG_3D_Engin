@@ -64,10 +64,7 @@ internal sealed unsafe class WaterLayer(Pipelines pipelines)
         SDL_PushGPUVertexUniformData(commands, 0, (nint)(&view), (uint)sizeof(ViewUniforms));
         SDL_PushGPUVertexUniformData(commands, 1, (nint)(&water), (uint)sizeof(WaterUniforms));
         SDL_PushGPUFragmentUniformData(commands, 1, (nint)(&water), (uint)sizeof(WaterUniforms));
-        var pictures = stackalloc SDL_GPUTextureSamplerBinding[2];
-        pictures[0] = new() { texture = behind, sampler = pipelines.SmoothSampler };
-        pictures[1] = new() { texture = nearness, sampler = pipelines.ExactSampler };
-        SDL_BindGPUFragmentSamplers(pass, 2, pictures, 2);
+        Bind(pass, behind, nearness);
 
         long triangles = 0;
         foreach (var model in visible)
@@ -82,12 +79,19 @@ internal sealed unsafe class WaterLayer(Pipelines pipelines)
         return triangles;
     }
 
-    /// <summary>Flames and sparks. They share the lists of the mist.</summary>
-    public void DrawFlames(SDL_GPUCommandBuffer* commands, SDL_GPURenderPass* pass, Scene scene, ViewUniforms view)
+    /// <summary>The picture and the distances without water, for everything that is drawn over them.</summary>
+    public void Bind(SDL_GPURenderPass* pass, SDL_GPUTexture* behind, SDL_GPUTexture* nearness)
     {
-        if (scene.Fires.Count == 0) return;
-        var eye = view.Eye.AsVector3();
-        var near = scene.Fires.OrderBy(f => Vector3.DistanceSquared(f.AsVector3(), eye)).Take(MostFalls).Reverse().ToList();
+        var pictures = stackalloc SDL_GPUTextureSamplerBinding[2];
+        pictures[0] = new() { texture = behind, sampler = pipelines.SmoothSampler };
+        pictures[1] = new() { texture = nearness, sampler = pipelines.ExactSampler };
+        SDL_BindGPUFragmentSamplers(pass, 2, pictures, 2);
+    }
+
+    /// <summary>Flames and sparks of fires, the furthest first. They share the lists of the mist.</summary>
+    public void DrawFlames(SDL_GPUCommandBuffer* commands, SDL_GPURenderPass* pass, IEnumerable<Vector4> fireplaces, ViewUniforms view)
+    {
+        var near = fireplaces.TakeLast(MostFalls).ToList();
         var fires = new MistUniforms();
         for (int i = 0; i < near.Count; i++) (fires[i], fires[MostFalls + i]) = (near[i], new(near[i].X * 3.7f + near[i].Z * 1.9f, 0, 0, 0));
         SDL_BindGPUGraphicsPipeline(pass, pipelines.Flames);

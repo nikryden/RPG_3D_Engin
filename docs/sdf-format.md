@@ -14,13 +14,15 @@ Text, in meters, Y is up. `#` starts a comment. Children are indented with space
 | Line | Meaning |
 |---|---|
 | `model NAME` | Name of the model |
-| `material NAME kind= color= rough= scale= glow= density=` | Surface. Kinds: plain, metal, wood, stone, glass, leaf, cloth, rock (natural, with cracks, lichen and moss), straw (thatch), plaster (worn off here and there), pane (leaded window, lit after dark; `scale` panes per meter), ember (charred wood and coals, cracks glow with `glow`), and bark, foliage and petal for plants. Foliage has `leaf=` beech (oval with teeth), oak (lobes), lance (narrow) or ivy. `scale` is pattern detail per meter. `density` is kg per cubic meter; each kind has a sensible default |
+| `material NAME kind= color= rough= scale= glow= density=` | Surface. Kinds: plain, metal, wood, stone, glass, leaf, cloth, rock (natural, with cracks, lichen and moss), straw (thatch), plaster (worn off here and there), pane (leaded window: dirty glass that one can see through, lit after dark; `scale` panes per meter), planks (a floor: planks along X with nails, knots and wear; use it on a flat box of at least the size of a cell), brick, ember (charred wood and coals, cracks glow with `glow`), and bark, foliage and petal for plants. Foliage has `leaf=` beech (oval with teeth), oak (lobes), lance (narrow) or ivy. `scale` is pattern detail per meter. `density` is kg per cubic meter; each kind has a sensible default |
 | `light X Y Z color= power=` | One lamp in the model |
 | `fire X Y Z SIZE` | Flames and sparks of a fire about SIZE meters wide. The `light` of the model then flickers |
 | `smoke X Y Z` | Smoke rises here, as from a chimney. There can be several |
 | `form NAME` | Shapes below it, to be used again anywhere further down with `like NAME` (which can be placed like a shape) |
 | `use NAME at X Y Z rot X Y Z scale S` | Puts another model into this one: `use house/window at 0 1.6 2.9`. Looks in this folder and those above. Same named parts become one |
-| `room X Z` | For models named `*-roof`: length and width of the room below. The roof is not drawn while the player is in it |
+| `room X Z EAVES RIDGE` | For models named `*-roof`: length and width of the house below, and how high the inside is at its long walls and at the ridge. In there it does not rain, daylight is dim, and lamps light only that house |
+| `stairs X Y Z X Y Z WIDTH` | A slope to walk on, from the middle of the foot to the middle of the top. At most 45 degrees. Draw the steps with `solid=no`. Whoever climbs needs 2 m above them, so the hole in the floor must be long enough |
+| `ladder X Y Z X Y Z` | The middle of the foot and of the place where it leans on the floor above. Draw it with `solid=no`. Villagers find their way over stairs and ladders by themselves |
 | `part NAME MATERIAL cell= solid=yes/no` | A shape with one material. `cell` is mesh detail in meters. Things pass through parts that are not solid |
 
 **Shapes** (centered on the origin, axis along Y)

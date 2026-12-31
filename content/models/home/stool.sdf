@@ -1,0 +1,8 @@
+model stool
+material pine   kind=wood color=#94714a rough=0.65 scale=10
+
+part stool pine cell=0.02
+  union
+    cylinder 0.17 0.04 at 0 0.43 0
+    ring 3
+      cylinder 0.021 0.45 at 0.115 0.215 0 rot 0 0 -11

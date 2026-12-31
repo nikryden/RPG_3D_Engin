@@ -10,7 +10,7 @@ cbuffer Frame : register(b0, space3)
     float4 Horizon;
     float4 Glow;
     float4 Ground;
-    float4 LampPosition;     // w: 1 when there is a lamp
+    float4 LampPosition;     // w: 0 without a lamp, else 1 + the number of its room
     float4 LampColor;        // color times power
     float4 Air;              // fog distance (0 is none), seconds, stars, number of other lamps
     float4 Weather;          // wet ground, snow on the ground, clouds, falling rain. Each 0 to 1
@@ -18,8 +18,44 @@ cbuffer Frame : register(b0, space3)
     float4 Prints;           // where footprints are known: middle x and z, half the size, meters for a value of 1
     row_major float4x4 SunMaps[3];
     row_major float4x4 LampMaps[6];
-    float4 Others[12];       // lamps without shadows: place and color of each
+    float4 Others[20];       // lamps without shadows: place and color of each. The place has the number of its room in w
+    float4 Rooms[8];         // houses nearby: middle x and z, sine and cosine of the turn, then half length, half width, height where the roof closes in, height of the ridge
 };
+
+/// The house that the pixel is in, from 1, or 0 in the open. Lights only reach what is in the same house.
+static int Here = 0;
+
+float3 InRoom(int i, float3 p)
+{
+    float4 at = Rooms[i * 2];
+    float2 d = p.xz - at.xy;
+    return float3(d.x * at.w - d.y * at.z, p.y, d.x * at.z + d.y * at.w);
+}
+
+/// Must match Room.Holds.
+int RoomAt(float3 p)
+{
+    for (int i = 0; i < 4; i++)
+    {
+        float4 size = Rooms[i * 2 + 1];
+        if (size.x <= 0) break;
+        float3 q = InRoom(i, p);
+        if (abs(q.x) < size.x && abs(q.z) < size.y * min(1, (size.w - q.y) / (size.w - size.z))) return i + 1;
+    }
+    return 0;
+}
+
+/// How much of the sky's light gets through the windows to a point in a house. It is darker in the corners.
+float RoomLight(float3 p, float3 n)
+{
+    if (Here == 0) return 1;
+    float4 at = Rooms[Here * 2 - 2], size = Rooms[Here * 2 - 1];
+    float3 q = InRoom(Here - 1, p);
+    float2 side = abs(float2(n.x * at.w - n.z * at.z, n.x * at.z + n.z * at.w)), gap = max(size.xy - abs(q.xz) - 0.16, 0);
+    float2 dark = 1 - 0.5 * exp(-gap * 2.6) * (1 - side);
+    // Little finds its way out again under a roof, where light falls on slopes close by.
+    return 0.46 * dark.x * dark.y * lerp(1, 1.9, smoothstep(size.z - 0.5, size.z + 0.3, q.y));
+}
 
 float3 SkyColor(float3 dir)
 {

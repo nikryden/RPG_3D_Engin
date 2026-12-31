@@ -30,7 +30,8 @@ public sealed partial class BakedModel
     public Mesh Solid { get; }
     public Bounds Bounds { get; }
     /// <summary>See <see cref="Model.Room"/>.</summary>
-    public Vector2? Room { get; }
+    public Vector4? Room { get; }
+    public IReadOnlyList<Rise> Rises { get; } = [];
     public PointLight? Light { get; }
     public IReadOnlyList<Vector3> Smokes { get; } = [];
     public IReadOnlyList<Vector4> Fires { get; } = [];
@@ -42,7 +43,7 @@ public sealed partial class BakedModel
     public BakedModel(Model model, bool levels = true)
     {
         Name = model.Name;
-        (Light, Smokes, Fires, Room) = (model.Light, model.Smokes, model.Fires, model.Room);
+        (Light, Smokes, Fires, Room, Rises) = (model.Light, model.Smokes, model.Fires, model.Room, model.Rises);
         if (model.Plant is { } plant)
         {
             // A plant is only a plant: its leaves are not solid and its weight is the wood.
@@ -70,8 +71,10 @@ public sealed partial class BakedModel
         Bounds = model.Parts.Select(p => p.Shape.Bounds).Concat(model.Growths.Select(g => g.Form.Bounds.Grow(g.Depth + g.Length))).Where(b => !b.IsEmpty).Aggregate((a, b) => a.Union(b));
 
         var solid = model.Parts.Where(p => p.Solid).ToList();
-        var coarse = Bake(solid, 2.5f);
-        Solid = Mesh.Join((coarse.Count > 0 ? coarse : Bake(solid, 1)).Select(p => p.Mesh));
+        // Floors and windows are thin, so they keep all their detail.
+        static bool Thin(ModelPart p) => p.Material.Kind is MaterialKind.Planks or MaterialKind.Pane;
+        var coarse = Bake(solid.Where(p => !Thin(p)), 2.5f).Concat(Bake(solid.Where(Thin), 1)).ToList();
+        Solid = Mesh.Join((coarse.Count > 0 ? coarse : Bake(solid, 1)).Select(p => p.Mesh).Concat(Rises.Where(r => !r.Ladder).Select(r => r.Slope())));
         Blocks = Solid.TriangleCount > 0;
         var fine = baked[0].Count == model.Parts.Count ? [.. baked[0].Where((_, i) => model.Parts[i].Solid)] : Bake(solid, 1);
         Mass = fine.Sum(p => p.Mesh.Volume() * p.Material.Density);

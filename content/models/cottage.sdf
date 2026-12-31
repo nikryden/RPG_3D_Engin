@@ -4,7 +4,7 @@ model cottage
 material plaster kind=plaster color=#c9ad7c rough=0.95 scale=1.2
 material timber  kind=wood color=#57442f rough=0.85 scale=7
 material footing kind=stone color=#7d776b rough=0.9 scale=3
-material planks  kind=wood color=#7a5d3e rough=0.75 scale=6
+material floor   kind=planks color=#86623c rough=0.5
 material iron    kind=metal color=#2c2a28 rough=0.62 scale=9
 smoke -4.95 9.3 -0.5
 
@@ -20,6 +20,9 @@ use house/window-small at -1.95 4.22 2.80
 use house/window at 1.6 1.62 -2.88 rot 0 180 0
 use house/window at -2.2 1.62 -2.88 rot 0 180 0
 use house/doorway at 1.5 0 2.88
+use house/hearth at -4.0 0 -0.5 rot 0 90 0
+use house/stairs at 3.43 0.04 2.20
+stairs 3.43 0.04 2.20 3.43 2.85 -0.75 0.80
 
 use house/flowerbox at 4.40 1.02 -0.6 rot 0 90 0
 use house/lamp at 0.52 1.98 2.92
@@ -51,6 +54,7 @@ part walls plaster cell=0.10
     box 1.00 0.70 0.70 at 4.2 4.55 0
     box 1.00 1.00 1.00 at 1.6 1.62 -2.8
     box 1.00 1.00 1.00 at -2.2 1.62 -2.8
+    box 1.40 1.05 1.10 at -4.25 0.60 -0.5
 
 part frame timber cell=0.07
   crooked 0.05 1.1
@@ -60,7 +64,7 @@ part frame timber cell=0.07
         box 0.26 3.00 0.26 at 4.22 1.60 -2.82
         # ends of the beams that carry the floor below the roof
         row 9 0.98
-          box 0.15 0.18 0.62 at 0 2.98 2.86
+          box 0.15 0.18 3.17 at 0 2.66 1.585
         # the gable
         box 0.20 0.24 6.05 at 4.27 2.92 0
         box 0.17 0.19 3.30 at 4.27 5.02 0
@@ -113,20 +117,39 @@ part footing footing cell=0.06
         box 0.42 0.80 0.42 at 0.28 -0.12 4.70
         box 0.42 0.80 0.42 at 2.72 -0.12 4.70
     box 8.04 8.00 5.24 at 0 1.00 0
+    box 1.40 1.05 1.10 at -4.25 0.60 -0.5
     box 1.16 3.00 2.00 at 1.5 1.50 2.8
 
 part chimney footing cell=0.065
-  fieldstone 0.34 0.075
-    crooked 0.06 1.2
-      smooth 0.40
-        box 1.00 4.6 1.90 at -4.72 1.5 -0.5
-        box 0.72 9.2 0.84 at -4.92 4.2 -0.5
-        box 0.98 0.20 1.10 at -4.92 8.45 -0.5
+  subtract
+    fieldstone 0.34 0.075
+      crooked 0.06 1.2
+        smooth 0.40
+          box 1.00 4.6 1.90 at -4.72 1.5 -0.5
+          box 0.72 9.2 0.84 at -4.92 4.2 -0.5
+          box 0.98 0.20 1.10 at -4.92 8.45 -0.5
+    # the hearth, and inside the house there is no chimney
+    box 1.40 1.05 1.10 at -4.25 0.60 -0.5
+    box 2.00 9.00 4.00 at -3.10 4.00 -0.5
 
 part chimneypot plaster cell=0.04
   subtract
     cone 0.24 0.17 0.55 at -4.92 9.05 -0.5
     cylinder 0.12 1 at -4.92 9.2 -0.5
 
-part floor planks cell=0.08
-  boards 8.10 5.30 0.08 0.24 rot 90 0 0
+part floor floor cell=0.16
+  box 8.10 0.40 5.30 at 0 -0.16 0
+part upstairs floor cell=0.09
+  subtract
+    box 8.10 0.10 5.30 at 0 2.80 0
+    box 0.86 1.00 2.40 at 3.43 2.80 0.45
+part rails timber cell=0.035
+  union
+    box 0.075 1.02 0.075 at 2.96 3.34 1.67
+    box 0.075 1.02 0.075 at 2.96 3.34 0.65
+    box 0.075 1.02 0.075 at 2.96 3.34 -0.38
+    box 0.075 1.02 0.075 at 3.88 3.34 1.67
+    box 0.06 0.07 2.13 at 2.96 3.84 0.645
+    box 0.05 0.06 2.05 at 2.96 3.38 0.645
+    box 0.98 0.07 0.06 at 3.42 3.84 1.67
+    box 0.98 0.06 0.05 at 3.42 3.38 1.67

@@ -1,0 +1,37 @@
+model pan-rack
+# Pans, ladles and herbs on a rail for the wall. The wall is at -Z, and the origin 0.30 m below the rail.
+material oak    kind=wood color=#6b4c30 rough=0.6 scale=9
+material iron   kind=metal color=#2a2725 rough=0.55 scale=11
+material copper kind=metal color=#a8623a rough=0.36 scale=12
+
+material herbs  kind=leaf color=#5f6d3c rough=0.9 scale=30
+part rail oak cell=0.022
+  union
+    box 1.20 0.09 0.03 at 0 0.30 0.015
+    box 1.20 0.025 0.15 at 0 0.355 0.075
+part hooks iron cell=0.011 solid=no
+  union
+    row 6 0.20
+      cylinder 0.005 0.05 at 0 0.275 0.045
+    # a frying pan
+    cylinder 0.105 0.028 at -0.50 -0.06 0.050 rot 90 0 0
+    box 0.022 0.24 0.012 at -0.50 0.14 0.045
+    # a ladle and a strainer
+    cylinder 0.006 0.27 at 0.10 0.12 0.045
+    sphere 0.038 at 0.10 -0.02 0.055
+    cylinder 0.006 0.27 at 0.30 0.12 0.045
+    cylinder 0.045 0.012 at 0.30 -0.03 0.045 rot 90 0 0
+part pans copper cell=0.013 solid=no
+  union
+    subtract
+      cylinder 0.095 0.085 at -0.30 -0.04 0.075 rot 90 0 0
+      cylinder 0.085 0.085 at -0.30 -0.04 0.090 rot 90 0 0
+    box 0.020 0.22 0.012 at -0.30 0.16 0.045
+    subtract
+      cylinder 0.075 0.075 at -0.10 0.00 0.070 rot 90 0 0
+      cylinder 0.066 0.075 at -0.10 0.00 0.084 rot 90 0 0
+    box 0.018 0.18 0.012 at -0.10 0.16 0.045
+part bundles herbs cell=0.022 solid=no
+  rough 0.014 30
+    smooth 0.02
+      cone 0.075 0.012 0.24 at 0.50 0.13 0.075

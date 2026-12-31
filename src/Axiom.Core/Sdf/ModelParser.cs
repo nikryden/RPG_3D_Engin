@@ -32,13 +32,15 @@ public static partial class ModelParser
         PointLight? light = null;
         var fires = new List<Vector4>();
         Plant? plant = null;
-        Vector2? room = null;
+        Vector4? room = null;
+        var rises = new List<Rise>();
         var used = new Dictionary<string, Model>();
 
         for (int i = 0; i < lines.Count;)
         {
             var line = lines[i++];
             if (line.Indent != 0) throw new ModelException(line.Number, "unexpected indent");
+            float At(int k) => Number(line, Word(line, k, "a number"));
             switch (line.Words[0])
             {
                 case "model": name = Word(line, 1, "a name"); break;
@@ -53,14 +55,15 @@ public static partial class ModelParser
                 case "part": parts.Add(ReadPart(lines, ref i, line, materials)); break;
                 case "form": lines.Forms[Word(line, 1, "a name")] = Combine(ReadChildren(lines, ref i, line)); break;
                 case "use": ReadUse(line, folder, depth, used, parts, growths, smokes); break;
-                case "room": room = new(Positive(line, Word(line, 1, "x z")), Positive(line, Word(line, 2, "x z"))); break;
+                case "room": room = new(At(1), At(2), At(3), At(4)); break;
+                case "stairs" or "ladder": rises.Add(new(new(At(1), At(2), At(3)), new(At(4), At(5), At(6)), line.Words[0] == "ladder" ? 0.5f : Positive(line, Word(line, 7, "a width")), line.Words[0] == "ladder")); break;
                 case "plant": plant = ReadPlant(lines, ref i, line, materials); break;
                 default: throw new ModelException(line.Number,
-                    $"unknown '{line.Words[0]}', expected model, material, light, smoke, fire, room, form, use, part, grow, bloom or plant");
+                    $"unknown '{line.Words[0]}', expected model, material, light, smoke, fire, room, stairs, ladder, form, use, part, grow, bloom or plant");
             }
         }
         if (parts.Count + growths.Count == 0 == plant is null) throw new ModelException(1, "a model needs either parts or a plant");
-        return new(name, parts, light, plant) { Growths = growths, Smokes = smokes, Fires = fires, Room = room };
+        return new(name, parts, light, plant) { Growths = growths, Smokes = smokes, Fires = fires, Room = room, Rises = rises };
     }
 
     private static Source Split(string text)
@@ -235,8 +238,8 @@ public static partial class ModelParser
     private static float TypicalDensity(MaterialKind kind) => kind switch
     {
         MaterialKind.Metal => 7800,
-        MaterialKind.Wood or MaterialKind.Bark => 650,
-        MaterialKind.Stone or MaterialKind.Plaster or MaterialKind.Rock or MaterialKind.Glass or MaterialKind.Pane => 2500,
+        MaterialKind.Wood or MaterialKind.Planks or MaterialKind.Bark => 650,
+        MaterialKind.Stone or MaterialKind.Brick or MaterialKind.Plaster or MaterialKind.Rock or MaterialKind.Glass or MaterialKind.Pane => 2500,
         MaterialKind.Leaf or MaterialKind.Cloth => 200,
         _ => 1000,
     };

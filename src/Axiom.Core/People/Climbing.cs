@@ -3,12 +3,12 @@ using Axiom.Core.World;
 
 namespace Axiom.Core.People;
 
-/// <summary>Up onto something, over something thin, or along a steep wall of rock.</summary>
-public enum ClimbKind { Up, Over, Wall }
+/// <summary>Up onto something, over something thin, along a steep wall of rock, or on a ladder.</summary>
+public enum ClimbKind { Up, Over, Wall, Ladder }
 
 /// <summary>
 /// One moment of a climb. Time goes from 0 to 1. Edge is the place in the world where the hands hold on, and Height how
-/// far it was above the feet at the start. On a wall Reach counts pairs of holds, and Lean is how far the wall leans away.
+/// far it was above the feet at the start. On a wall or a ladder Reach counts pairs of holds, and Lean is how far the wall leans away.
 /// </summary>
 public readonly record struct Climb(ClimbKind Kind, float Time, Vector3 Edge, float Height, float Reach = 0, float Lean = 0);
 
@@ -17,6 +17,8 @@ public static class Climbing
 {
     /// <summary>Meters that the body moves along a wall for one hold with each hand.</summary>
     public const float WallStride = 0.62f;
+    /// <summary>The same on a ladder: two rungs.</summary>
+    public const float LadderStride = 0.55f;
 
     /// <summary>How close to an edge the body comes before it goes up.</summary>
     public const float Near = 0.42f;
@@ -24,7 +26,8 @@ public static class Climbing
     /// <summary>Edge is seen from the feet, with +Z ahead.</summary>
     public static Stance At(Skeleton s, in Climb climb, Vector3 edge) => climb.Kind switch
     {
-        ClimbKind.Wall => Wall(s, climb.Reach, climb.Lean),
+        ClimbKind.Wall => Wall(s, climb.Reach, climb.Lean, WallStride, 1.72f, 0.60f),
+        ClimbKind.Ladder => Wall(s, climb.Reach, climb.Lean, LadderStride, 1.70f, 0.62f),
         ClimbKind.Over => Over(s, climb.Time, edge),
         _ => Up(s, climb.Time, edge, climb.Height),
     };
@@ -116,7 +119,7 @@ public static class Climbing
     }
 
     /// <summary>On a wall, one hand and the opposite foot move while the other two hold.</summary>
-    private static Stance Wall(Skeleton s, float reach, float lean)
+    private static Stance Wall(Skeleton s, float reach, float lean, float stride, float high, float low)
     {
         const float holding = 0.66f, away = 0.36f;
         var stance = Stance.Standing(s);
@@ -131,8 +134,8 @@ public static class Climbing
         {
             ref var half = ref side > 0 ? ref stance.Left : ref stance.Right;
             float hand = Hold(reach + (side > 0 ? 0 : 0.5f), out float handOff), foot = Hold(reach + (side > 0 ? 0.5f : 0), out float footOff);
-            half.Hand = new(0.24f * side, 1.72f - WallStride * hand, away - 0.02f - 0.13f * handOff);
-            half.Foot = new(0.17f * side, 0.60f - WallStride * foot, away - 0.15f - 0.10f * footOff);
+            half.Hand = new(0.24f * side, high - stride * hand, away - 0.02f - 0.13f * handOff);
+            half.Foot = new(0.17f * side, low - stride * foot, away - 0.15f - 0.10f * footOff);
             half.FootPitch = -0.35f + 0.5f * footOff;
             half.Knee = new(0.75f * side, 0.3f, 1);
             half.Elbow = new(0.8f * side, -0.8f, -0.5f);

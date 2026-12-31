@@ -22,6 +22,7 @@ internal static class Scripts
         if (play == "edit") Edit(game, editor);
         else if (play == "ground") PaintSamples(game, editor);
         else if (play is "water" or "swim") Water(game, editor, play == "swim", (int)(value("--seconds", 1.5f) * 60), new(value("--at", 3), value("--z", -11)));
+        else if (play == "upstairs") Upstairs(game, (int)(value("--seconds", 6) * 60));
         else if (play == "prints") Prints(game, editor, (int)(value("--seconds", 6) * 60), value("--run", 0) > 0);
         else if (play?.StartsWith("climb-") == true) Climb(game, play[6..], (int)(value("--seconds", 1.5f) * 60), value("--run", 0) > 0);
         else Walk(game, play, (int)(value("--seconds", 1.5f) * 60), value("--run", 0) > 0);
@@ -95,6 +96,25 @@ internal static class Scripts
             bool jump = !begun && world.Player.Ahead is not null;
             world.Advance(new(way * (run ? 5.6f : 1.9f), Jump: jump));
             begun |= world.Player.Climbing is not null;
+            film?.Step(i);
+        }
+    }
+
+    /// <summary>Goes up the nearest stairs or ladder, and on in the direction of the camera.</summary>
+    private static void Upstairs(Game game, int steps)
+    {
+        var world = game.World;
+        var (foot, top, ladder) = game.Map.Things.Values.SelectMany(t => game.Models.Baked[t.Model].Rises, (t, r) =>
+            (Foot: Vector3.Transform(r.Foot, game.Map.PlaceOf(t)), Top: Vector3.Transform(r.Top, game.Map.PlaceOf(t)), r.Ladder)).MinBy(r => Vector3.Distance(r.Foot, world.Player.Position));
+        var ahead = Vector3.Normalize((top - foot) with { Y = 0 });
+        world.Restart(new(foot.X - ahead.X * (ladder ? 1 : 0.1f), foot.Z - ahead.Z * (ladder ? 1 : 0.1f)));
+        bool up = false;
+        for (int i = 0; i < steps; i++)
+        {
+            var gap = top + ahead * (ladder ? 0.6f : 0.25f) - world.Player.Position;
+            // Once there, wherever the camera looks.
+            up |= gap.Length() < 0.2f;
+            world.Advance(new(up ? game.FromCamera(0, 1) * 1.9f : Vector3.Normalize(gap with { Y = 0 }) * 1.9f));
             film?.Step(i);
         }
     }

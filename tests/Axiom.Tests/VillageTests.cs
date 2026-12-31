@@ -46,12 +46,13 @@ public class VillageTests
         // A square of walls around the start, with a door on the side of +Z.
         var model = Models.Value["cottage"];
         var paths = new Paths(map.Terrain, new(-12, -12), new(12, 12), [(model.Solid, Matrix4x4.CreateTranslation(0, map.Terrain.Height(0, 0), 0))]);
-        var way = paths.Find(new(0, -8), new(0, 0));
+        float land = map.Terrain.Height(0, 0);
+        var way = paths.Find(new(0, map.Terrain.Height(0, -8), -8), new(0, land, 0)).ConvertAll(c => c.Flat);
         Assert.Equal(new Vector2(0, 0), way[^1]);
         Assert.True(way.Count >= 3, "it must go around the house");
         for (var (i, at) = (0, new Vector2(0, -8)); i < way.Count; at = way[i++]) Assert.True(paths.IsClear(at, way[i]));
         Assert.Contains(Enumerable.Range(1, way.Count - 1), i => Crosses(way[i - 1], way[i]));
-        Assert.False(paths.IsFree(new(4.2f, 0)));
+        Assert.False(paths.IsFree(new Vector2(4.2f, 0)));
 
         static bool Crosses(Vector2 a, Vector2 b) => (a.Y - 2.74f) * (b.Y - 2.74f) <= 0 && MathF.Abs(a.X + (b.X - a.X) * (2.74f - a.Y) / (b.Y - a.Y + 1e-6f) - 1.5f) < 0.6f;
     }
@@ -72,7 +73,8 @@ public class VillageTests
             {
                 var duty = p.Card.DutyAt(world.Hour)!;
                 var place = map.Places[duty.Place];
-                bool there = !p.Walking && p.Act == duty.Act && Vector2.Distance(Flat(p.Position), new(place.X, place.Z)) < 0.05f;
+                bool there = !p.Walking && p.Act == duty.Act && Vector2.Distance(Flat(p.Position), new(place.X, place.Z)) < 0.05f
+                    && (p.Act != Act.Sleep || MathF.Abs(p.Position.Y - map.PositionOf(place).Y) < 0.05f);
                 late[p.Key] = there ? 0 : late.GetValueOrDefault(p.Key) + Physics.Step;
                 if (there) arrived.Add((p.Key, duty.Hour));
                 Assert.True(late[p.Key] < 45, $"{p.Key} does not get to {duty.Place}, and is at {p.Position}");

@@ -11,9 +11,9 @@ public sealed class Villager
     private readonly BodyID body;
     private readonly HashSet<string> known = [.. PersonCard.Always];
     private Duty? duty;
-    private List<Vector2> way = [];
+    private List<Corner> way = [];
     private int next;
-    private float waited, facingBefore, strideBefore, bed;
+    private float waited, facingBefore, strideBefore, raised;
     private Vector3 before;
 
     /// <summary>The name of the .person file, and of the body.</summary>
@@ -33,6 +33,8 @@ public sealed class Villager
     public bool Listening { get; internal set; }
     /// <summary>The mood of the hour, as it shows in the body.</summary>
     public Manner Manner { get; private set; }
+    /// <summary>On a ladder, how it is climbed.</summary>
+    public Climb? Climbing { get; private set; }
     /// <summary>What the player may ask, in the order it came up.</summary>
     public IReadOnlyList<string> Topics => [.. known.Where(t => Card.Answers.Any(a => a.Topic == t))];
 
@@ -48,6 +50,7 @@ public sealed class Villager
         (Position, Facing, Act) = (map.PositionOf(place), place.Turn * MathF.PI / 180, duty?.Act ?? Act.Stand);
         ActTime = key.Sum(c => c) % 7;
         Manner = Manner.Of(card.MoodAt(hour));
+        raised = Position.Y - map.Terrain.Height(Position.X, Position.Z);
         (before, facingBefore) = (Position, Facing);
     }
 
@@ -64,22 +67,25 @@ public sealed class Villager
         var mood = Manner.Of(Card.MoodAt(hour));
         if (Manner != mood) Manner = Manner.Mix(Manner, mood, 0.02f);
         Speaking = MathF.Max(Speaking - Physics.Step, 0);
-        if (Card.DutyAt(hour) is { } now && now != duty && !Listening)
+        // Nobody turns back in the middle of the stairs.
+        if (Card.DutyAt(hour) is { } now && now != duty && !Listening && !(Walking && way[next].Going != Going.Walk))
         {
             duty = now;
-            if (Goal(map) is { } to) (way, next, waited) = (paths.Find(Flat(Position), new(to.X, to.Z)), 0, 0);
+            if (Goal(map) is { } to) (way, next, waited) = (paths.Find(Position, map.PositionOf(to)), 0, 0);
             Begin(Act.Stand);
         }
 
-        float wanted = 0, height = map.Terrain.Height(Position.X, Position.Z);
+        float wanted = 0;
         var place = Goal(map);
         if (Listening)
         {
             if (Act != Act.Sleep) FaceTo(Flat(player.Position) - Flat(Position), 4);
         }
+        else if (Walking && way[next].Going == Going.Stairs) Rise();
+        else if (Walking && way[next].Going == Going.Ladder) Climb();
         else if (Walking)
         {
-            var gap = way[next] - Flat(Position);
+            var gap = way[next].Flat - Flat(Position);
             bool last = next == way.Count - 1;
             wanted = last ? MathF.Min(Pace, 0.35f + gap.Length() * 1.6f) : Pace;
             var ahead = Avoid(gap.Length() > 0.001f ? Vector2.Normalize(gap) : Forward(), player, others, paths, ref wanted);
@@ -90,10 +96,10 @@ public sealed class Villager
             var step = Vector2.Normalize(Vector2.Lerp(Forward(), ahead, 0.6f) + Forward() * 0.001f) * Speed * Physics.Step;
             if (step.Length() >= gap.Length()) step = gap;
             Position = Position with { X = Position.X + step.X, Z = Position.Z + step.Y };
-            if ((way[next] - Flat(Position)).Length() < (last ? 0.02f : 0.18f)) next++;
-            float half = Stride * 2;
-            Stride += step.Length() / Gait.StrideLength(Speed, Manner);
-            Footfall = MathF.Floor(Stride * 2) > MathF.Floor(half);
+            // The foot of the stairs has to be met, a corner may be cut.
+            bool exact = last || way[next + 1].Going != Going.Walk;
+            if ((way[next].Flat - Flat(Position)).Length() < (last ? 0.02f : exact ? 0.06f : 0.18f)) next++;
+            Tread(step.Length());
         }
         else if (place is not null)
         {
@@ -101,10 +107,71 @@ public sealed class Villager
             if (MathF.Abs(turn) < 0.15f && Act != duty!.Act) Begin(duty.Act);
         }
         if (!Walking || Listening) Speed = MathF.Max(Speed - 5 * Physics.Step, 0);
-        // Beds are higher than the ground.
-        bed += Math.Clamp((!Walking && Act == Act.Sleep && place is not null ? place.Above : 0) - bed, -Physics.Step, Physics.Step);
-        Position = Position with { Y = map.Terrain.Height(Position.X, Position.Z) + bed };
+        float land = map.Terrain.Height(Position.X, Position.Z);
+        if (Walking && way[next].Going != Going.Walk) raised = Position.Y - land;
+        else
+        {
+            // Beds are higher than the floor, and the floor is higher than the ground.
+            float to = !Walking && Act == Act.Sleep && place is not null ? map.PositionOf(place).Y : paths.GroundAt(Position);
+            raised += Math.Clamp(to - land - raised, -1.2f * Physics.Step, 1.2f * Physics.Step);
+        }
+        Position = Position with { Y = land + raised };
         bodies.MoveKinematic(body, Position + new Vector3(0, Walker.Height / 2, 0), Quaternion.Identity, Physics.Step);
+    }
+
+    private void Tread(float far)
+    {
+        float half = Stride * 2;
+        Stride += far / Gait.StrideLength(Speed, Manner);
+        Footfall = MathF.Floor(Stride * 2) > MathF.Floor(half);
+    }
+
+    /// <summary>Goes straight up or down the stairs, step by step.</summary>
+    private void Rise()
+    {
+        Vector3 from = way[next - 1].At, to = way[next].At;
+        Vector2 along = Flat(to) - Flat(from), left = Flat(to) - Flat(Position);
+        float off = FaceTo(along, 5);
+        Speed += Math.Clamp(Pace * 0.55f * Math.Clamp(1.25f - MathF.Abs(off), 0, 1) - Speed, -5 * Physics.Step, 2.5f * Physics.Step);
+        float far = MathF.Min(Speed * Physics.Step, left.Length());
+        if (left.Length() > 1e-4f) left -= Vector2.Normalize(left) * far;
+        var at = Flat(to) - left;
+        Position = new(at.X, float.Lerp(to.Y, from.Y, left.Length() / along.Length()), at.Y);
+        Tread(far);
+        if (left.Length() < 0.01f) next++;
+    }
+
+    /// <summary>Turns to the ladder, takes hold of it, climbs, and steps off.</summary>
+    private void Climb()
+    {
+        Vector3 from = way[next - 1].At, to = way[next].At;
+        bool up = to.Y > from.Y;
+        // The way ends at the ladder below and on the floor above.
+        var (low, high) = up ? (from, to) : (to, from);
+        var ladder = Ladder.Between(low, high);
+        Speed = 0;
+        float off = FaceTo(Flat(ladder.Ahead), 5);
+        if (Climbing is null && MathF.Abs(off) > 0.35f) return;
+        // Three straight pieces: on the ladder, and from its top to the floor.
+        float total = ladder.Length, now = Math.Clamp((Position.Y - low.Y) / (high.Y - low.Y), 0, 1);
+        float step = Ladder.Speed * (Manner.Pace * 0.5f + 0.5f) * Physics.Step, rung = MathF.Floor(now * total / 0.275f);
+        var top = ladder.At(1);
+        if (up && now >= 0.9999f || !up && now >= 0.9999f && Vector3.Distance(Position, top) > 0.01f)
+        {
+            var goal = up ? to : top;
+            var rest = goal - Position;
+            Position = rest.Length() <= step ? goal : Position + Vector3.Normalize(rest) * step;
+            Climbing = ladder.Pose(Position, 1);
+            if (up && Position == goal) Finish();
+            return;
+        }
+        now = Math.Clamp(now + (up ? step : -step) / total, 0, 1);
+        Position = ladder.At(now);
+        Climbing = ladder.Pose(Position, now);
+        Footfall = MathF.Floor(now * total / 0.275f) != rung;
+        if (!up && now <= 0) Finish();
+
+        void Finish() => (Climbing, next) = (null, next + 1);
     }
 
     private static Vector2 Flat(Vector3 p) => new(p.X, p.Z);
@@ -130,14 +197,15 @@ public sealed class Villager
     {
         var aside = Vector2.Zero;
         bool stop = false;
-        Look(Flat(player.Position), true);
+        // Whoever is on another floor is not in the way.
+        if (MathF.Abs(player.Position.Y - Position.Y) < 1.5f) Look(Flat(player.Position), true);
         foreach (var other in others)
-            if (other != this) Look(Flat(other.Position), false);
+            if (other != this && MathF.Abs(other.Position.Y - Position.Y) < 1.5f) Look(Flat(other.Position), false);
         waited = stop ? waited + Physics.Step : MathF.Max(waited - Physics.Step, 0);
         if (stop && waited < 1.6f) speed = 0;
         if (aside == Vector2.Zero) return ahead;
         var around = Vector2.Normalize(ahead + aside);
-        return paths.IsFree(Flat(Position) + around * 0.4f) ? around : ahead;
+        return paths.IsFree(Position + new Vector3(around.X, 0, around.Y) * 0.4f) ? around : ahead;
 
         void Look(Vector2 at, bool isPlayer)
         {

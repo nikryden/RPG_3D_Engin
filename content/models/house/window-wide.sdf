@@ -12,5 +12,5 @@ part windows timber cell=0.045
       box 0.09 1.10 0.16 at -0.32 0 -0.10
       box 0.09 1.10 0.16 at 0.32 0 -0.10
       box 1.90 0.05 0.08 at 0 0.22 -0.10
-part panes pane cell=0.05 solid=no
+part panes pane cell=0.05
   box 1.94 1.14 0.05 at 0 0 -0.13

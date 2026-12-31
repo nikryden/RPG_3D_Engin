@@ -19,6 +19,8 @@ public sealed class Scene
     public List<Push> Pushes { get; } = [];
     /// <summary>Footprints, or null for none.</summary>
     public Traces? Traces { get; set; }
+    /// <summary>The insides of houses. The nearest 4 are dark and dry, and keep the light of their lamps.</summary>
+    public List<Room> Rooms { get; } = [];
     /// <summary>The surfaces of lakes and rivers, in world coordinates.</summary>
     public List<GpuModel> Water { get; } = [];
     /// <summary>Where waterfalls land. The nearest 32 have mist.</summary>
@@ -67,6 +69,7 @@ public sealed class Scene
         Pressed.Clear();
         Pushes.Clear();
         Water.Clear();
+        Rooms.Clear();
         Falls.Clear();
         Smokes.Clear();
         Fires.Clear();

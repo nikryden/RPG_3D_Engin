@@ -1,0 +1,8 @@
+model loaf
+# Fresh from the oven. Can be carried.
+material crust kind=plain color=#8a5a2c rough=0.85 density=400
+part loaf crust cell=0.014
+  subtract
+    pebble 0.27 0.14 0.17 at 0 0.062 0
+    box 0.012 0.04 0.12 at 0.05 0.135 0 rot 0 25 0
+    box 0.012 0.04 0.12 at -0.04 0.135 0 rot 0 25 0

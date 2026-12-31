@@ -1,0 +1,77 @@
+model counter
+# A kitchen counter, 1.9 m long, with everything for baking on it. Its back is at -Z.
+material oak    kind=wood color=#6b4c30 rough=0.6 scale=9
+material pine   kind=wood color=#94714a rough=0.65 scale=10
+material clay   kind=plain color=#6f4a35 rough=0.55
+material ware   kind=plain color=#cfc4ab rough=0.35
+material sack   kind=cloth color=#a08a62 rough=0.95 scale=26
+
+material flour  kind=plain color=#d9d0ba rough=0.95
+material egg    kind=plain color=#c9a27c rough=0.45
+material dark   kind=metal color=#2a2725 rough=0.55 scale=11
+part body oak cell=0.03
+  union
+    box 1.90 0.07 0.66 at 0 0.885 0.01 round 0.008
+    ring 2
+      box 0.07 0.85 0.07 at 0.88 0.425 0.26
+      box 0.07 0.85 0.07 at 0.88 0.425 -0.26
+    boards 1.76 0.76 0.03 0.19 at 0 0.47 -0.27
+    box 0.04 0.78 0.54 at 0.90 0.46 0
+    box 0.04 0.78 0.54 at -0.90 0.46 0
+    box 1.80 0.035 0.56 at 0 0.12 0
+part doors pine cell=0.026
+  union
+    box 0.42 0.60 0.028 at -0.62 0.43 0.275
+    box 0.42 0.60 0.028 at -0.17 0.43 0.275
+    box 0.88 0.14 0.03 at -0.40 0.79 0.275
+    box 0.80 0.03 0.50 at 0.46 0.46 0
+part knobs dark cell=0.01 solid=no
+  union
+    sphere 0.016 at -0.45 0.46 0.305
+    sphere 0.016 at -0.34 0.46 0.305
+    sphere 0.016 at -0.62 0.79 0.305
+    sphere 0.016 at -0.18 0.79 0.305
+part board pine cell=0.018
+  union
+    box 0.62 0.025 0.42 at -0.10 0.935 0.05 round 0.005
+    cylinder 0.028 0.34 at 0.06 0.985 0.15 rot 0 24 90
+    cylinder 0.013 0.52 at 0.06 0.985 0.15 rot 0 24 90
+part dough flour cell=0.014 solid=no
+  union
+    pebble 0.23 0.09 0.19 at -0.20 0.975 0.02
+    pebble 0.42 0.012 0.28 at -0.08 0.950 0.04
+part bowls clay cell=0.014
+  union
+    subtract
+      cone 0.075 0.155 0.12 at 0.44 0.980 0.02
+      cone 0.055 0.142 0.12 at 0.44 0.998 0.02
+    # a tall jar for spoons
+    subtract
+      cylinder 0.055 0.17 at -0.80 1.005 -0.14
+      cylinder 0.044 0.17 at -0.80 1.030 -0.14
+    smooth 0.03
+      pebble 0.22 0.26 0.22 at 0.24 0.66 0.02
+      cylinder 0.055 0.10 at 0.24 0.77 0.02
+part spoons pine cell=0.011 solid=no
+  union
+    cylinder 0.007 0.30 at -0.81 1.12 -0.14 rot 8 0 5
+    pebble 0.05 0.075 0.018 at -0.825 1.28 -0.12
+    cylinder 0.007 0.28 at -0.785 1.11 -0.15 rot -7 0 -9
+    pebble 0.045 0.07 0.018 at -0.762 1.26 -0.17
+part eggs egg cell=0.012 solid=no
+  union
+    pebble 0.044 0.040 0.056 at 0.41 0.985 0.03
+    pebble 0.044 0.040 0.056 at 0.47 0.985 -0.01 rot 0 50 0
+    pebble 0.044 0.040 0.056 at 0.46 0.990 0.06 rot 0 110 0
+part jars ware cell=0.014
+  union
+    smooth 0.02
+      cylinder 0.065 0.15 at 0.70 0.995 -0.15
+      cylinder 0.045 0.04 at 0.70 1.080 -0.15
+    smooth 0.02
+      cylinder 0.052 0.11 at 0.85 0.975 -0.13
+      cylinder 0.036 0.04 at 0.85 1.040 -0.13
+part flour sack cell=0.022
+  smooth 0.05
+    pebble 0.36 0.40 0.32 at 0.64 0.30 0.02
+    cylinder 0.05 0.10 at 0.63 0.54 0.02 rot 0 0 12

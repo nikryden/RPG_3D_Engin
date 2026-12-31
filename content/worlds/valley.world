@@ -7,11 +7,11 @@ thing crate at -3.9 0.29 -1.2 turn 11.5 scale 1 loose
 thing crate at -4.6 0.29 -1 turn -5.7 scale 1 loose
 thing crate at -4.2 0.85 -1.1 turn 28.6 scale 1 loose
 thing crate at -1.4 0.29 -2.1 turn 51.6 scale 1 loose
-thing bed at 0.52 0.1 -16.3 turn 0 scale 1 fixed
-thing bed at 7.28 0.1 -16.3 turn 0 scale 1 fixed
-thing bed at 16.9 0.1 -5.08 turn -90 scale 1 fixed
-thing bed at 16.9 0.1 1.08 turn -90 scale 1 fixed
-thing bed at -9.964 0.1 -15.382 turn 25 scale 1 fixed
+thing bed at 1.15 2.91 -16.25 turn 90 scale 1 fixed
+thing bed at 4 2.91 -16.25 turn 90 scale 1 fixed
+thing bed at 16.85 2.91 -4.4 turn 0 scale 1 fixed
+thing bed at 16.85 2.91 -1.6 turn 0 scale 1 fixed
+thing bed at -9.547 2.66 -15.742 turn 115 scale 1 fixed
 thing campfire at 4 0 -3 turn 0 scale 1 fixed
 thing bench at 4 0 -0.8 turn 180 scale 1 fixed
 thing bench at 1.8 0 -3 turn 90 scale 1 fixed
@@ -212,8 +212,8 @@ thing garden/hydrangea at 2.6 0 5.6 turn 80 scale 1 fixed
 thing stones at -7.6 0 -2.6 turn 40 scale 1 fixed
 thing stones at 21 0 -1.6 turn 140 scale 1 fixed
 thing lantern at 6.6 0.2 -14.2 turn 0 scale 1 loose
-thing lantern at 14.4 0.2 0.8 turn 0 scale 1 loose
-thing lantern at -5.825 0.2 -16.87 turn 0 scale 1 loose
+thing lantern at 13.9 0.88 -1.85 turn 0 scale 1 loose
+thing lantern at -8.717 0.88 -13.37 turn 0 scale 1 loose
 thing cottage at 3.9 0.06 -14.8 turn 0 scale 1 fixed
 thing cottage-roof at 3.9 0.06 -14.8 turn 0 scale 1 fixed
 thing oak-door at 4.85 0.06 -12.06 turn 0 scale 1 fixed
@@ -234,12 +234,59 @@ thing barrel at -9.204 0 -11.102 turn 10 scale 1 fixed
 thing stall at 0.4 0 -7.9 turn 28 scale 1 fixed
 thing pumpkins at -1.15 0 -7.6 turn 50 scale 1 fixed
 thing field/basket at 1.75 0 -8.9 turn 100 scale 1 fixed
-place bed-alma at 0.52 0.52 -16.3 turn 0
-place bed-edda at 16.9 0.52 1.08 turn -90
-place bed-joss at 7.28 0.52 -16.3 turn 0
-place bed-maren at -9.964 0.52 -15.382 turn 25
-place bed-torvin at 16.9 0.52 -5.08 turn -90
+thing home/hearthfire at -0.5 0.18 -15.3 turn 90 scale 1 fixed
+thing home/counter at 5.5 0.1 -17.05 turn 0 scale 1 fixed
+thing home/dresser at 3.35 0.1 -17.16 turn 0 scale 1 fixed
+thing home/pan-rack at 7 1.55 -17.4 turn 0 scale 1 fixed
+thing home/sacks at 7 0.1 -17 turn 0 scale 1 fixed
+thing home/dining at 2.2 0.1 -13.45 turn 0 scale 1 fixed
+thing home/chair at 2.55 0.1 -12.75 turn 180 scale 1 fixed
+thing home/chair at 1.8 0.1 -14.12 turn 6 scale 1 fixed
+thing home/rug at 1.95 0.1 -15.35 turn 90 scale 1 fixed
+thing home/stool at 0.6 0.1 -13.85 turn 0 scale 1 fixed
+thing home/chest at 0.55 0.1 -17.05 turn 0 scale 1 fixed
+thing home/shelf at -0.1 1.65 -13.25 turn 90 scale 1 fixed
+thing home/loaf at 4.95 1.02 -16.92 turn 20 scale 1 loose
+thing home/bowl at 3.85 0.97 -17.05 turn 0 scale 1 loose
+thing home/nightstand at 2.58 2.91 -16.35 turn 0 scale 1 fixed
+thing home/rug at 2.7 2.91 -14.7 turn 0 scale 1 fixed
+thing home/chest at 1.5 2.91 -13.35 turn 180 scale 1 fixed
+thing home/hearthfire at 18.4 0.18 -0.4 turn -90 scale 1 fixed
+thing home/range at 17.62 0.1 -2.06 turn -90 scale 1 fixed
+thing home/pan-rack at 18 1.65 -2.06 turn -90 scale 1 fixed
+thing home/dresser at 17.76 0.1 -4.9 turn -90 scale 1 fixed
+thing home/counter at 15.8 0.1 -5.34 turn 0 scale 1 fixed
+thing home/sacks at 13.9 0.1 -5.3 turn -90 scale 1 fixed
+thing home/dining at 14.1 0.1 -1.4 turn -90 scale 1 fixed
+thing home/chair at 13.4 0.1 -1.05 turn 90 scale 1 fixed
+thing home/chair at 14.77 0.1 -1.8 turn -90 scale 1 fixed
+thing home/rug at 16.25 0.1 -0.4 turn -90 scale 1 fixed
+thing home/stool at 16.55 0.1 -1.65 turn -90 scale 1 fixed
+thing home/shelf at 17.25 1.6 1.7 turn -180 scale 1 fixed
+thing home/pot at 17.6 0.95 -2.36 turn -60 scale 1 loose
+thing home/pan at 17.6 0.95 -1.76 turn -115 scale 1 loose
+thing home/nightstand at 16.95 2.91 -3 turn -90 scale 1 fixed
+thing home/rug at 15.3 2.91 -2.7 turn -90 scale 1 fixed
+thing home/chest at 13.95 2.91 -2 turn 90 scale 1 fixed
+thing home/iron-stove at -5.234 0.1 -16.595 turn -65 scale 1 fixed
+thing home/counter at -6.583 0.1 -17.786 turn 25 scale 1 fixed
+thing home/pan-rack at -6.731 1.6 -18.103 turn 25 scale 1 fixed
+thing home/dresser at -10.237 0.1 -16.203 turn 25 scale 1 fixed
+thing home/dining at -8.394 0.1 -13.742 turn 25 scale 1 fixed
+thing home/chair at -7.781 0.1 -13.255 turn 205 scale 1 fixed
+thing home/chair at -8.994 0.1 -14.201 turn 25 scale 1 fixed
+thing home/shelf at -4.074 1.55 -15.48 turn -65 scale 1 fixed
+thing home/chest at -4.234 0.1 -14.523 turn 205 scale 1 fixed
+thing home/pot at -5.207 0.9 -16.419 turn 25 scale 1 loose
+thing home/nightstand at -9.937 2.66 -14.567 turn 115 scale 1 fixed
+thing home/chest at -8.11 2.66 -13.488 turn 205 scale 1 fixed
+place bed-alma at 1.15 3.33 -16.25 turn 90
+place bed-edda at 16.85 3.33 -1.6 turn 0
+place bed-joss at 4 3.33 -16.25 turn 90
+place bed-maren at -9.547 3.08 -15.742 turn 115
+place bed-torvin at 16.85 3.33 -4.4 turn 0
 place block at 11.4 0 5.42 turn 180
+place chair-edda at 14.68 0 -1.8 turn -90
 place edda-bench-north at 11.2 0 -6.5 turn -90
 place edda-bench-south at 11.2 0 -5.7 turn -90
 place field-east at 9.6 0 15.35 turn -90
@@ -250,11 +297,14 @@ place fire-south-east at 4.42 0 -0.8 turn 180
 place fire-stand at 4.2 0 -4.7 turn 0
 place fire-west at 1.8 0 -2.62 turn 90
 place fire-west-north at 1.8 0 -3.42 turn 90
+place hearth-alma at 1.35 0 -15.3 turn -90
+place hearth-torvin at 16.6 0 -0.4 turn 90
 place herbs at 13.4 0 -8 turn 180
 place nets at -7.9 0 -9.2 turn -75
 place oven at 10.4 0 -11.6 turn 180
 place shore-north at -11.3 0 -10.2 turn -85
 place shore-south at -11.8 0 -1.6 turn -70
+place stove-maren at -5.898 0 -15.843 turn 136
 place table at 10.2 0 -8.95 turn 180
 place well-north at 1 0 2.6 turn 75
 place well-south at 2.1 0 2.85 turn -105

@@ -62,7 +62,7 @@ internal sealed class Folk : IDisposable
         bool chatting = person.Act == Act.Talk && !person.Walking;
         var motion = new Motion(person.PositionAt(between), person.FacingAt(between))
         {
-            Stride = person.StrideAt(between), Speed = person.Speed, ActTime = person.ActTime + between * Physics.Step, Ground = world.Terrain.Height, Manner = person.Manner,
+            Stride = person.StrideAt(between), Speed = person.Speed, ActTime = person.ActTime + between * Physics.Step, Climb = person.Climbing, Ground = world.Terrain.Height, Manner = person.Manner,
             Act = person.Listening && person.Act is not (Act.Sleep or Act.Sit or Act.Mend) ? person.Speaking > 0 ? Act.Talk : Act.Stand : person.Act,
             // In a talk between neighbors, one speaks and the other listens.
             Speaking = person.Speaking > 0 || chatting && MathF.Sin(world.Time * 0.9f + (person.Key.Length % 2) * MathF.PI) > 0.1f,

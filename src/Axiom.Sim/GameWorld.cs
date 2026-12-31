@@ -82,6 +82,8 @@ public sealed class GameWorld : IDisposable
             NeedGround(position, wait: true, around: 0);
             Physics.AddLoose(model, position, Quaternion.CreateFromAxisAngle(Vector3.UnitY, thing.Turn * MathF.PI / 180), thing.Scale, thing.Model);
         }
+        Player.Ladders = [.. Map.Things.Values.Where(t => !t.Loose && models.ContainsKey(t.Model)).SelectMany(t => models[t.Model].Rises.Where(r => r.Ladder)
+            .Select(r => new Ladder(Vector3.Transform(r.Foot, Map.PlaceOf(t)), Vector3.Transform(r.Top, Map.PlaceOf(t)))))];
         Village.Restart(models);
         Doors.Restart(Map);
     }
@@ -161,6 +163,9 @@ public sealed class GameWorld : IDisposable
         if (body.Y - Terrain.Height(body.X, body.Z) > 0.07f) return;
         Traces.Step(at, facing, side, Soil.At(Terrain, at.X, at.Y, Weather), Gait.Running(speed));
     }
+
+    /// <summary>How far along a line the first fixed or loose thing is, from 0 to 1, or null when nothing is in the way.</summary>
+    public float? FirstHit(Vector3 from, Vector3 way) => Player.Feeler.Ray(from, way / way.Length(), way.Length()) / way.Length();
 
     /// <summary>How deep feet stand in the ground at a place.</summary>
     public float SinkAt(Vector3 at) =>

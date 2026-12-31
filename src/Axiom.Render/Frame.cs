@@ -9,7 +9,8 @@ namespace Axiom.Render;
 
 [InlineArray(3)] internal struct SunMatrices { private Matrix4x4 first; }
 [InlineArray(6)] internal struct LampMatrices { private Matrix4x4 first; }
-[InlineArray(12)] internal struct SmallLamps { private Vector4 first; }
+[InlineArray(20)] internal struct SmallLamps { private Vector4 first; }
+[InlineArray(8)] internal struct Rooms { private Vector4 first; }
 
 /// <summary>Must match the Frame block in common.hlsl.</summary>
 [StructLayout(LayoutKind.Sequential)]
@@ -23,6 +24,8 @@ internal struct FrameUniforms
     public LampMatrices LampMaps;
     /// <summary>Lamps without shadows: place and color of each.</summary>
     public SmallLamps Others;
+    /// <summary>Houses nearby, see RoomAt in common.hlsl.</summary>
+    public Rooms Rooms;
 }
 
 /// <summary>Must match the View block in vertex.hlsl.</summary>
@@ -53,6 +56,7 @@ internal static class Views
 {
     public const int SunMapSize = 2048, LampMapSize = 1024;
     public const float LampRange = 12;
+    private const int MostLamps = 10, MostRooms = 4;
 
     /// <summary>Radius in meters of the area each sun shadow map covers, near to far.</summary>
     private static readonly float[] SunRadius = [7, 28, 120];
@@ -86,7 +90,14 @@ internal static class Views
         // By day the eye is used to the sun, and lamps seem weak.
         float dim = 1 - 0.80f * Terrain.Smooth(0.02f, 0.30f, scene.Light.SunDirection.Y) * (scene.Sky ? 1 : 0);
         // The lamp that matters most where the camera looks casts shadows. A few others only give light.
-        var lamps = new List<(float Weight, Vector3 Position, Vector3 Color)>();
+        var rooms = scene.Rooms.OrderBy(r => Vector3.DistanceSquared(r.At, camera.Target)).Take(MostRooms).ToList();
+        for (int i = 0; i < rooms.Count; i++)
+        {
+            var ((at, turn, size), (sin, cos)) = (rooms[i], MathF.SinCos(rooms[i].Turn));
+            (frame.Rooms[i * 2], frame.Rooms[i * 2 + 1]) = (new(at.X, at.Z, sin, cos), new(size.X / 2, size.Y / 2, at.Y + size.Z, at.Y + size.W));
+        }
+        int home = rooms.FindIndex(r => r.Holds(camera.Target));
+        var lamps = new List<(float Weight, Vector3 Position, Vector3 Color, int Room)>();
         foreach (var (model, world) in scene.Items)
         {
             if (model.Light is not { } lamp) continue;
@@ -100,12 +111,21 @@ internal static class Views
                 flicker = 1 + 0.09f * MathF.Sin(t * 9.1f) + 0.07f * MathF.Sin(t * 14.3f + 1) + 0.05f * MathF.Sin(t * 23.7f);
                 position += new Vector3(MathF.Sin(t * 7.3f), MathF.Sin(t * 11.9f), MathF.Sin(t * 8.7f)) * 0.018f;
             }
-            if (distance < 60 * 60) lamps.Add((lamp.Power / (distance + 2), position, lamp.Color * (lamp.Power * dim * flicker)));
+            // Lamps in a house light only that house, and are not seen from far away.
+            int room = rooms.FindIndex(r => r.Holds(position));
+            if (distance > 60 * 60 || room != home && (room >= 0 && distance > 20 * 20 || scene.Rooms.Count > MostRooms && room < 0 && scene.Rooms.Any(r => r.Holds(position)))) continue;
+            float strength = room >= 0 && room == home ? MathF.Max(dim, 0.6f) : dim;
+            lamps.Add((lamp.Power / (distance + 2) * (room == home ? 1 : 0.4f), position, lamp.Color * (lamp.Power * strength * flicker), room + 1));
         }
+        // Nobody sees the shadows in a room from outside, and working them out takes long.
         lamps.Sort((a, b) => b.Weight.CompareTo(a.Weight));
-        if (lamps.Count > 0) (frame.LampPosition, frame.LampColor) = (new(lamps[0].Position, 1), new(lamps[0].Color, 0));
-        int others = Math.Clamp(lamps.Count - 1, 0, 6);
-        for (int i = 0; i < others; i++) (frame.Others[i * 2], frame.Others[i * 2 + 1]) = (new(lamps[i + 1].Position, 1), new(lamps[i + 1].Color, 0));
+        int main = lamps.FindIndex(l => l.Room == 0 || l.Room == home + 1);
+        if (main > 0) lamps.Insert(0, lamps[main]);
+        if (main > 0) lamps.RemoveAt(main + 1);
+        if (main >= 0) (frame.LampPosition, frame.LampColor) = (new(lamps[0].Position, 1 + lamps[0].Room), new(lamps[0].Color, 0));
+        if (main >= 0) lamps.RemoveAt(0);
+        int others = Math.Min(lamps.Count, MostLamps);
+        for (int i = 0; i < others; i++) (frame.Others[i * 2], frame.Others[i * 2 + 1]) = (new(lamps[i].Position, lamps[i].Room), new(lamps[i].Color, 0));
         frame.Air.W = others;
         if (frame.LampPosition.W > 0)
             for (int i = 0; i < 6; i++) frame.LampMaps[i] = LampView(frame.LampPosition.AsVector3(), i);

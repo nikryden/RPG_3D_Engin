@@ -111,6 +111,8 @@ void MixGround(inout Material m, inout float height, inout float3 tilt, out floa
 
 Material Evaluate(float3 p, float3 local, float3 n, float3 v, float distance, float4 data, float4 more)
 {
+    Here = RoomAt(p);
+    float4 weather = Here > 0 ? 0 : Weather; // it does not rain in
     Material m;
     m.color = BaseColor.rgb;
     m.roughness = Look.y;
@@ -125,6 +127,7 @@ Material Evaluate(float3 p, float3 local, float3 n, float3 v, float distance, fl
     float height = 0, water = 0, thirst = 0.45; // thirst: how much darker it gets when wet
     float3 q = local * Look.z;
     int kind = (int)Look.x;
+    if (Here > 0 && (kind == 8 || kind == 9 && Look.w != LeafStraw)) discard; // branches of a tree close to a house stay outside
     // Houses and furniture are turned; their patterns need the side of the model, not that of the world.
     float3 side = cross(ddx(local), ddy(local));
     side /= max(length(side), 1e-12);
@@ -137,7 +140,8 @@ Material Evaluate(float3 p, float3 local, float3 n, float3 v, float distance, fl
     }
     else if (kind == 2) Timber(m, height, thirst, local, n, side, data, more.x, pixel);
     else if (kind == 3) Masonry(m, height, local, n, data, more.x, pixel);
-    else if (kind == 20) Leaded(m, tilt, local, n, side, pixel);
+    else if (kind == 22) Bricked(m, height, local, side, pixel);
+    else if (kind == 21) Floored(m, height, tilt, local, side, pixel);
     else if (kind == 4) // lit glass: brightest where we look past it at the lamp
     {
         float3 toLamp = LampPosition.xyz - p;
@@ -224,7 +228,7 @@ Material Evaluate(float3 p, float3 local, float3 n, float3 v, float distance, fl
         bool loose = data.x > 0.5;
         Stone stone = NaturalStone(p, n, loose ? PebbleColor(data.y) * 1.45 : m.color, 1 / Look.z, pixel);
         if (loose) { stone.tilt *= 0.30; stone.hollow *= 0.5; }
-        float moss = Moss(p + 31, Tilt(n, stone.tilt * 0.5), Weather.x * 0.4, stone.hollow) * (1 - smoothstep(2, 4, Look.z));
+        float moss = Moss(p + 31, Tilt(n, stone.tilt * 0.5), weather.x * 0.4, stone.hollow) * (1 - smoothstep(2, 4, Look.z));
         m.color = lerp(stone.color, MossColor(p, exp(-distance / 12)), moss);
         m.roughness = lerp(m.roughness, 0.95, moss);
         tilt = stone.tilt * lerp(1, 0.4, moss);
@@ -243,7 +247,7 @@ Material Evaluate(float3 p, float3 local, float3 n, float3 v, float distance, fl
     }
 
     // Rain darkens and polishes, puddles are mirrors, and snow lies on everything that faces up.
-    float wet = Weather.x * (kind == 4 ? 0 : 1), above = 1; // above: meters over the water of a lake or river
+    float wet = weather.x * (kind == 4 ? 0 : 1), above = 1; // above: meters over the water of a lake or river
     if (kind == 5 && more.y > 0)
     {
         above = 1 - more.y * 2.008;
@@ -271,10 +275,10 @@ Material Evaluate(float3 p, float3 local, float3 n, float3 v, float distance, fl
         m.roughness = lerp(m.roughness, 0.03, water);
         m.metal = 0;
     }
-    if (Weather.y > 0 && kind != 4 && kind != 11)
+    if (weather.y > 0 && kind != 4 && kind != 11)
     {
         float uneven = Fbm(p * 1.4) * 0.5 + Fbm(p * 7) * 0.2;
-        float lying = smoothstep(0.62, 0.40, uneven + 0.72 - Weather.y * 0.62 - (n.y - 0.45) * 0.75) * saturate(n.y * 3) * (kind == 9 ? m.open : 1) * smoothstep(-0.02, 0.06, above);
+        float lying = smoothstep(0.62, 0.40, uneven + 0.72 - weather.y * 0.62 - (n.y - 0.45) * 0.75) * saturate(n.y * 3) * (kind == 9 ? m.open : 1) * smoothstep(-0.02, 0.06, above);
         m.color = lerp(m.color, float3(0.78, 0.82, 0.88), lying);
         m.roughness = lerp(m.roughness, 0.75, lying);
         m.through *= 1 - lying;
@@ -302,6 +306,8 @@ Drawn Lit(Material m, float3 p, float3 n, float3 v, float distance)
     if (LampPosition.w > 0 && lamp2 < 144)
     {
         float fade = saturate(1 - lamp2 / 144);
+        // Walls and floors throw some of it back into the whole room.
+        if (Here > 0 && (int)LampPosition.w == Here + 1) color += m.color * (1 - m.metal) * LampColor.rgb * 0.022 * fade * m.open / (1 + 0.25 * lamp2);
         color += Shade(m, v, toLamp * rsqrt(lamp2), LampColor.rgb * LampLight(p, n) * fade * fade / (lamp2 + 0.9));
     }
 
@@ -309,16 +315,18 @@ Drawn Lit(Material m, float3 p, float3 n, float3 v, float distance)
     {
         float3 to = Others[i * 2].xyz - p;
         float far2 = dot(to, to), fade = saturate(1 - far2 / 144);
+        if ((int)Others[i * 2].w != Here && far2 > 1.4) continue; // a hearth lies in the wall
         if (fade > 0) color += Shade(m, v, to * rsqrt(far2), Others[i * 2 + 1].rgb * fade * fade / (far2 + 0.9));
     }
 
     float3 f0 = lerp(0.04, m.color, m.metal);
     float rim = pow(1 - saturate(dot(m.normal, v)), 5) * (1 - m.roughness) * (1 - m.soft);
-    color += Ambient(m.normal) * (m.color * (1 - m.metal) + m.through * 0.25) * m.open;
+    float sky = RoomLight(p, n);
+    color += Ambient(m.normal) * sky * (m.color * (1 - m.metal) + m.through * 0.25) * m.open;
     // Smooth surfaces mirror the sky itself, rough ones only its average.
     float3 mirrored = reflect(-v, m.normal);
-    float3 sky = lerp(SkyColor(float3(mirrored.x, max(mirrored.y, 0), mirrored.z)), Ambient(lerp(mirrored, m.normal, m.roughness * m.roughness)), smoothstep(0.05, 0.45, m.roughness));
-    color += sky * (f0 + (1 - f0) * rim) * (1 - m.soft) * m.open;
+    float3 mirror = sky * lerp(SkyColor(float3(mirrored.x, max(mirrored.y, 0), mirrored.z)), Ambient(lerp(mirrored, m.normal, m.roughness * m.roughness)), smoothstep(0.05, 0.45, m.roughness));
+    color += mirror * (f0 + (1 - f0) * rim) * (1 - m.soft) * m.open;
 
     if (Air.x > 0)
     {
