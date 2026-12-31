@@ -52,6 +52,7 @@ public static partial class ModelParser
         if (!leaves) throw new ModelException(start.Number, "a plant needs a leaves or needles line");
         double total = branchings.Aggregate((double)plant.Trunks * plant.Leaves.Count, (sum, b) => sum * b.Count);
         if (total > MostLeaves) throw new ModelException(start.Number, FormattableString.Invariant($"about {total:0} leaves are too many, the most is {MostLeaves}"));
+        if (plant.Leaves.Needles) plant = plant with { Leaf = plant.Leaf with { Leaf = LeafShape.Needle } };
         return plant with { Branchings = branchings };
     }
 

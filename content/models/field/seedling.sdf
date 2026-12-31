@@ -1,7 +1,7 @@
 model seedling
 # Young plants that came up not long ago.
 material stem kind=bark    color=#8fb05a rough=0.8 scale=5
-material leaf kind=foliage color=#7fb548 rough=0.5
+material leaf kind=foliage leaf=beech color=#7fb548 rough=0.5
 plant stem leaf seed=4
   trunk count=11 row=2.0 height=0.26 radius=0.004 wander=3 spread=0.03 lean=0.2
   branches count=5 from=0.65 to=0.98 length=0.05 angle=50 bend=10 thick=0.03

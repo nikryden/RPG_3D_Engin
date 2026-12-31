@@ -7,7 +7,7 @@ The game is original: no names, characters, maps, text, art or music from other 
 - Build: `dotnet build -c Release`   Test: `dotnet test -c Release`
 - Tool: `src/Axiom.Tool/bin/Release/net11.0/axiom.exe check|render <file.sdf> [--out f.png --size 512 --views 4 --yaw --pitch]`
 - Game: `src/Hearthlight/bin/Release/net11.0/Hearthlight.exe`; options are listed at the top of its Program.cs
-- See a change without a window: `Hearthlight.exe --shot out/a.png --time 18 --yaw 75 --play walk|carry|throw|edit|ground|water|swim|talk --weather rain --seconds 3`
+- See a change without a window: `Hearthlight.exe --shot out/a.png --time 18 --yaw 75 --play walk|run|prints|carry|throw|edit|ground|water|swim|talk --weather rain --seconds 3 --turn 150` (`--turn` looks back afterwards)
 
 ## Map
 - `src/Axiom.Core` shapes and plant recipes (`Sdf/`), mesher and plant growing (`Meshing/`), PNG, camera, terrain, water, daylight, weather, world files and undo (`World/`). No GPU code here.
@@ -21,7 +21,7 @@ The game is original: no names, characters, maps, text, art or music from other 
 
 ## Conventions
 - Meters, Y up, right-handed. Triangles counter-clockwise from outside. Colors linear inside, sRGB in files.
-- Structs and HLSL blocks must match: `FrameUniforms` common.hlsl, `ViewUniforms` vertex.hlsl, `SurfaceUniforms` surface.hlsl, `TileUniforms` grass.hlsl, `WaterUniforms` waves.hlsl, `MistUniforms` mist.hlsl, `LensUniforms` haze.hlsl, shrink.hlsl and lens.hlsl. `Swell` is written twice: Water.cs and waves.hlsl. So is the number of ripples: `Wake.Most` and `Ripples`.
+- Structs and HLSL blocks must match: `FrameUniforms` common.hlsl, `ViewUniforms` vertex.hlsl, `SurfaceUniforms` surface.hlsl, `TileUniforms` grass.hlsl, `PushUniforms` vertex.hlsl, `WaterUniforms` waves.hlsl, `MistUniforms` mist.hlsl, `LensUniforms` haze.hlsl, shrink.hlsl and lens.hlsl. `Swell` is written twice: Water.cs and waves.hlsl. So is the number of ripples: `Wake.Most` and `Ripples`.
 - Walls and boulders (`Rocks`) and loose stones (`StoneField`, one mesh per 16 m) come from the shape of land and water, waterfalls from river levels (`Waterfalls`, drawn by `FallingWater`). Neither is stored in world files.
 - Movements plan where hips, hands and feet are (`Stance`) and only then bend the limbs (`Pose.Reach`). Mix stances, not poses, or feet slide.
 - `Vertex.Data` on people means 3 bones with weights, blood, beard and openness; pictures have their own vertex stream. See person.hlsl.
@@ -31,6 +31,11 @@ The game is original: no names, characters, maps, text, art or music from other 
 - Leaves and blossoms that cover a shape are a `Growth` (`grow` and `bloom` in .sdf files), those on a plant are `Blossoms`.
 - Paint has seven kinds, one byte each. Cobble and field, the last two, move to bytes 6 and 7 in ground vertices because byte 5 is water nearby. That is full.
 - Ridges of a field run along X with a crest on every 0.75 m of Z (`Ploughed` in ground.hlsl). Crops in `content/models/field` are 2 m of one row.
+- Footprints (`Traces`) are a height field of 32 x 32 m around the player that wraps around; `Soil.At` says how a ground behaves. `Print` in ground.hlsl draws it. They are not saved.
+- Plants make way for people through `Trail`, `Pushes` and `Yield` in vertex.hlsl. How far is `GpuModel.Give`.
+- Leaves nearby are rough frames (`LeafBlade`); leaf.hlsl cuts out the shape. Every outline there must fit inside the frame.
+- Grass height comes from `GroundGrid` (far from paths is wild) and `Wildness`; its flowers are in flowers.hlsl. Flames are in flames.hlsl.
+- `Gait.StrideLength` and `Gait.Landing` are used by feet, step sounds and footprints alike.
 - Every change to a `WorldMap` goes through `WorldEditor`, or undo breaks. A `GroundTile` in use is never modified.
 - The simulation runs in fixed 1/60 s steps and must stay repeatable. Game rules go in Axiom.Sim, with a test.
 - Create nothing from Jolt before `Foundation.Init` (see `Physics`).

@@ -15,6 +15,7 @@ cbuffer Frame : register(b0, space3)
     float4 Air;              // fog distance (0 is none), seconds, stars, number of other lamps
     float4 Weather;          // wet ground, snow on the ground, clouds, falling rain. Each 0 to 1
     float4 ShadowTexel;      // size of one shadow texel in meters, for the 3 sun maps
+    float4 Prints;           // where footprints are known: middle x and z, half the size, meters for a value of 1
     row_major float4x4 SunMaps[3];
     row_major float4x4 LampMaps[6];
     float4 Others[12];       // lamps without shadows: place and color of each

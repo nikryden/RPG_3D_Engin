@@ -3,7 +3,7 @@ model cottage-roof
 material straw kind=straw color=#b09a70 rough=0.98
 material ridge kind=straw color=#8f7a54 rough=0.98
 material timber kind=wood color=#5a4330 rough=0.85 scale=9
-material ivy   kind=foliage color=#56752e rough=0.5
+material ivy   kind=foliage leaf=ivy color=#56752e rough=0.5
 material rose  kind=petal color=#d8597f rough=0.6
 material pale  kind=petal color=#f0c4c8 rough=0.6
 

@@ -88,7 +88,7 @@ public class NatureTests
             editor.Stroke(Brush.Paint, new(-9, 4), 6, 2, 1 / 60f, paint: Paint.Mud);
         }
         var grid = GroundGrid.Around(map.Terrain, 3.4f, -7.9f);
-        int at = ((4 - grid.Z) * GroundGrid.Side - 9 - grid.X) * 2;
+        int at = ((4 - grid.Z) * GroundGrid.Side - 9 - grid.X) * GroundGrid.Numbers;
         Assert.Equal(map.Terrain.Height(-9, 4), BitConverter.UInt32BitsToSingle(grid.Data[at]));
         Assert.Equal(255u, grid.Data[at + 1]); // fully bare, no meadow
         Assert.True(grid.Away(3, -8) < 2);

@@ -11,8 +11,8 @@ namespace Axiom.Render;
 /// <summary>Draws grass around the camera. The blades themselves are made in grass.hlsl; here is decided how many and where.</summary>
 internal sealed unsafe class GrassLayer : IDisposable
 {
-    private const float TileSize = 8, Reach = 58;
-    private const int BladesPerTile = 24_000;
+    private const float TileSize = 8, Reach = 58, FlowerReach = 48;
+    private const int BladesPerTile = 24_000, FlowersPerTile = 640, FlowerCorners = 72;
     /// <summary>Parts per blade: near, further, far.</summary>
     private static readonly int[] Detail = [4, 2, 1];
     private static readonly Material Look = new("grass", MaterialKind.Grass, Vector3.One);
@@ -31,12 +31,14 @@ internal sealed unsafe class GrassLayer : IDisposable
     private readonly SDL_GPUBuffer* grid, indices;
     private readonly SDL_GPUTransferBuffer* transfer;
     private readonly uint[] firstIndex = new uint[Detail.Length], indexCount = new uint[Detail.Length];
+    private readonly Pipelines pipelines;
+    private readonly List<Vector4> flowers = [];
     private GroundGrid? loaded;
 
-    public GrassLayer(GpuDevice device)
+    public GrassLayer(GpuDevice device, Pipelines pipelines)
     {
-        this.device = device;
-        int size = GroundGrid.Side * GroundGrid.Side * 2 * sizeof(uint);
+        (this.device, this.pipelines) = (device, pipelines);
+        int size = GroundGrid.Side * GroundGrid.Side * GroundGrid.Numbers * sizeof(uint);
         var info = new SDL_GPUBufferCreateInfo { size = (uint)size, usage = SDL_GPUBufferUsageFlags.SDL_GPU_BUFFERUSAGE_GRAPHICS_STORAGE_READ };
         grid = SDL_CreateGPUBuffer(device.Handle, &info);
         GpuDevice.Check(grid != null);
@@ -88,6 +90,7 @@ internal sealed unsafe class GrassLayer : IDisposable
         Span<Vector4> planes = stackalloc Vector4[6];
         Views.Planes(view.ViewProjection, false, planes);
         long triangles = 0;
+        flowers.Clear();
         int x0 = (int)MathF.Floor((eye.X - Reach) / TileSize), x1 = (int)MathF.Floor((eye.X + Reach) / TileSize);
         int z0 = (int)MathF.Floor((eye.Z - Reach) / TileSize), z1 = (int)MathF.Floor((eye.Z + Reach) / TileSize);
         for (int z = z0; z <= z1; z++)
@@ -96,7 +99,7 @@ internal sealed unsafe class GrassLayer : IDisposable
                 float left = x * TileSize, front = z * TileSize;
                 int gx = (int)left - loaded.X, gz = (int)front - loaded.Z, last = GroundGrid.Side - (int)TileSize - 1;
                 if (gx < 0 || gz < 0 || gx > last || gz > last) continue;
-                float Height(int dx, int dz) => BitConverter.UInt32BitsToSingle(loaded.Data[((gz + dz) * GroundGrid.Side + gx + dx) * 2]);
+                float Height(int dx, int dz) => BitConverter.UInt32BitsToSingle(loaded.Data[((gz + dz) * GroundGrid.Side + gx + dx) * GroundGrid.Numbers]);
                 float a = Height(0, 0), b = Height(8, 0), c = Height(0, 8), d = Height(8, 8), middle = Height(4, 4);
                 float low = MathF.Min(MathF.Min(MathF.Min(a, b), MathF.Min(c, d)), middle), high = MathF.Max(MathF.Max(MathF.Max(a, b), MathF.Max(c, d)), middle);
                 var center = new Vector3(left + TileSize / 2, (low + high) / 2, front + TileSize / 2);
@@ -111,10 +114,23 @@ internal sealed unsafe class GrassLayer : IDisposable
                 uint count = (uint)(BladesPerTile * keep);
                 int detail = distance < 9 ? 0 : distance < 24 ? 1 : 2;
                 tile.Place = new(left, front, TileSize, Detail[detail]);
-                SDL_PushGPUVertexUniformData(commands, 1, (nint)(&tile), (uint)sizeof(TileUniforms));
+                SDL_PushGPUVertexUniformData(commands, 2, (nint)(&tile), (uint)sizeof(TileUniforms));
                 SDL_DrawGPUIndexedPrimitives(pass, indexCount[detail], count, firstIndex[detail], 0, 0);
                 triangles += indexCount[detail] / 3 * count;
+                // Flowers stand between the blades, and need more triangles each.
+                if (distance < FlowerReach) flowers.Add(new(left, front, distance, 0));
             }
+        if (flowers.Count == 0) return triangles;
+        SDL_BindGPUGraphicsPipeline(pass, pipelines.Flowers);
+        SDL_BindGPUVertexStorageBuffers(pass, 0, &storage, 1);
+        foreach (var f in flowers)
+        {
+            tile.Place = new(f.X, f.Y, TileSize, FlowersPerTile);
+            SDL_PushGPUVertexUniformData(commands, 2, (nint)(&tile), (uint)sizeof(TileUniforms));
+            uint count = (uint)(FlowersPerTile / (1 + f.Z * f.Z / 400));
+            SDL_DrawGPUPrimitives(pass, FlowerCorners, count, 0, 0);
+            triangles += FlowerCorners / 3 * count;
+        }
         return triangles;
     }
 

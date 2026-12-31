@@ -17,21 +17,25 @@ internal sealed unsafe class Pipelines : IDisposable
     public const SDL_GPUTextureFormat NearnessFormat = SDL_GPUTextureFormat.SDL_GPU_TEXTUREFORMAT_R32_FLOAT;
     public const SDL_GPUSampleCount Samples = SDL_GPUSampleCount.SDL_GPU_SAMPLECOUNT_4;
 
-    private static readonly string[] SurfaceFiles = ["noise.hlsl", "common.hlsl", "light.hlsl", "rock.hlsl", "ground.hlsl", "surface.hlsl"];
+    private static readonly string[] SurfaceFiles = ["noise.hlsl", "common.hlsl", "light.hlsl", "rock.hlsl", "ground.hlsl", "leaf.hlsl", "surface.hlsl"];
 
     private readonly GpuDevice device;
     /// <summary>For each: solid surfaces, then plants, which sway and are seen from both sides.</summary>
     public SDL_GPUGraphicsPipeline* Surface { get; }
     public SDL_GPUGraphicsPipeline* Plant { get; }
+    /// <summary>Leaves nearby, with their outline cut out.</summary>
+    public SDL_GPUGraphicsPipeline* Leaf { get; }
     public SDL_GPUGraphicsPipeline* Shadow { get; }
     public SDL_GPUGraphicsPipeline* PlantShadow { get; }
     /// <summary>People, who bend at their joints.</summary>
     public SDL_GPUGraphicsPipeline* Person { get; }
     public SDL_GPUGraphicsPipeline* PersonShadow { get; }
     public SDL_GPUGraphicsPipeline* Grass { get; }
+    public SDL_GPUGraphicsPipeline* Flowers { get; }
     public SDL_GPUGraphicsPipeline* Water { get; }
     public SDL_GPUGraphicsPipeline* Drops { get; }
     public SDL_GPUGraphicsPipeline* Mist { get; }
+    public SDL_GPUGraphicsPipeline* Flames { get; }
     public SDL_GPUGraphicsPipeline* Sky { get; }
     public SDL_GPUSampler* ShadowSampler { get; }
     public SDL_GPUSampler* SmoothSampler { get; }
@@ -41,15 +45,18 @@ internal sealed unsafe class Pipelines : IDisposable
     public Pipelines(GpuDevice device)
     {
         this.device = device;
-        Surface = Create("SurfaceVertex", "SurfaceFragment", SurfaceFiles, uniforms: 2, textures: 2, Use.Surface);
-        Plant = Create("PlantVertex", "SurfaceFragment", SurfaceFiles, uniforms: 2, textures: 2, Use.Surface, bothSides: true);
+        Surface = Create("SurfaceVertex", "SurfaceFragment", SurfaceFiles, uniforms: 2, textures: 3, Use.Surface);
+        Plant = Create("PlantVertex", "SurfaceFragment", SurfaceFiles, uniforms: 2, textures: 3, Use.Surface, bothSides: true);
+        Leaf = Create("PlantVertex", "LeafFragment", SurfaceFiles, uniforms: 2, textures: 3, Use.Surface, bothSides: true, cut: true);
         Shadow = Create("ShadowVertex", "ShadowFragment", ["shadow.hlsl"], uniforms: 0, textures: 0, Use.Shadow);
         PlantShadow = Create("PlantShadowVertex", "ShadowFragment", ["shadow.hlsl"], uniforms: 0, textures: 0, Use.Shadow, bothSides: true);
-        Person = Create("PersonVertex", "PersonFragment", [.. SurfaceFiles, "person.hlsl"], uniforms: 2, textures: 3, Use.Surface, bothSides: true, people: true);
+        Person = Create("PersonVertex", "PersonFragment", [.. SurfaceFiles, "person.hlsl"], uniforms: 2, textures: 4, Use.Surface, bothSides: true, people: true);
         PersonShadow = Create("PersonShadowVertex", "ShadowFragment", ["shadow.hlsl"], uniforms: 0, textures: 0, Use.Shadow, bothSides: true, people: true);
-        Grass = Create("GrassVertex", "SurfaceFragment", SurfaceFiles, uniforms: 2, textures: 2, Use.Grass, bothSides: true);
+        Grass = Create("GrassVertex", "SurfaceFragment", SurfaceFiles, uniforms: 2, textures: 3, Use.Grass, bothSides: true);
+        Flowers = Create("FlowerVertex", "SurfaceFragment", SurfaceFiles, uniforms: 2, textures: 3, Use.Grass, bothSides: true);
         Water = Create("WaterVertex", "WaterFragment", ["noise.hlsl", "common.hlsl", "light.hlsl", "ground.hlsl", "waves.hlsl", "water.hlsl"], uniforms: 2, textures: 4, Use.Water);
         Drops = Create("DropVertex", "DropFragment", ["noise.hlsl", "common.hlsl", "drops.hlsl"], uniforms: 1, textures: 0, Use.Drops, bothSides: true);
+        Flames = Create("FlameVertex", "FlameFragment", ["noise.hlsl", "common.hlsl", "mist.hlsl", "flames.hlsl"], uniforms: 1, textures: 4, Use.Mist, bothSides: true);
         Mist = Create("MistVertex", "MistFragment", ["noise.hlsl", "common.hlsl", "mist.hlsl"], uniforms: 1, textures: 4, Use.Mist, bothSides: true);
         Sky = Create("SkyVertex", "SkyFragment", ["noise.hlsl", "common.hlsl", "sky.hlsl"], uniforms: 1, textures: 0, Use.Sky, bothSides: true);
 
@@ -83,12 +90,12 @@ internal sealed unsafe class Pipelines : IDisposable
 
     private enum Use { Surface, Shadow, Grass, Water, Drops, Mist, Sky }
 
-    private SDL_GPUGraphicsPipeline* Create(string vertexEntry, string fragmentEntry, string[] files, uint uniforms, uint textures, Use use, bool bothSides = false, bool people = false)
+    private SDL_GPUGraphicsPipeline* Create(string vertexEntry, string fragmentEntry, string[] files, uint uniforms, uint textures, Use use, bool bothSides = false, bool people = false, bool cut = false)
     {
         bool shadow = use == Use.Shadow, stored = use is Use.Surface or Use.Shadow or Use.Water, clear = use is Use.Sky or Use.Drops or Use.Mist;
-        string[] vertexFiles = use is Use.Grass or Use.Drops ? ["noise.hlsl", "vertex.hlsl", "grass.hlsl"]
-            : use == Use.Water ? ["noise.hlsl", "vertex.hlsl", "waves.hlsl", "water.hlsl"] : use == Use.Mist ? ["noise.hlsl", "vertex.hlsl", "mist.hlsl"] : ["noise.hlsl", "vertex.hlsl"];
-        var vertex = ShaderCompiler.Create(device, DxcShaderStage.Vertex, vertexEntry, vertexFiles, use is Use.Grass or Use.Water or Use.Mist ? 2u : 1, 0, clear || use == Use.Water ? 0u : 1);
+        string[] vertexFiles = use is Use.Grass or Use.Drops ? ["noise.hlsl", "vertex.hlsl", "grass.hlsl", "flowers.hlsl"]
+            : use == Use.Water ? ["noise.hlsl", "vertex.hlsl", "waves.hlsl", "water.hlsl"] : use == Use.Mist ? ["noise.hlsl", "vertex.hlsl", "mist.hlsl", "flames.hlsl"] : ["noise.hlsl", "vertex.hlsl"];
+        var vertex = ShaderCompiler.Create(device, DxcShaderStage.Vertex, vertexEntry, vertexFiles, use switch { Use.Grass => 3, Use.Surface or Use.Shadow or Use.Water or Use.Mist => 2u, _ => 1 }, 0, clear || use == Use.Water ? 0u : 1);
         var fragment = ShaderCompiler.Create(device, DxcShaderStage.Pixel, fragmentEntry, files, uniforms, textures, 0);
         // People have a second buffer, with places on a picture.
         var layout = stackalloc SDL_GPUVertexBufferDescription[2];
@@ -151,7 +158,7 @@ internal sealed unsafe class Pipelines : IDisposable
                 // Things between the sun and its map are flattened onto it instead of cut off.
                 enable_depth_clip = !shadow,
             },
-            multisample_state = new() { sample_count = shadow ? SDL_GPUSampleCount.SDL_GPU_SAMPLECOUNT_1 : Samples, enable_alpha_to_coverage = people && !shadow },
+            multisample_state = new() { sample_count = shadow ? SDL_GPUSampleCount.SDL_GPU_SAMPLECOUNT_1 : Samples, enable_alpha_to_coverage = (people || cut) && !shadow },
             depth_stencil_state = new()
             {
                 compare_op = clear ? SDL_GPUCompareOp.SDL_GPU_COMPAREOP_LESS_OR_EQUAL : SDL_GPUCompareOp.SDL_GPU_COMPAREOP_LESS,
@@ -177,13 +184,16 @@ internal sealed unsafe class Pipelines : IDisposable
     {
         SDL_ReleaseGPUGraphicsPipeline(device.Handle, Surface);
         SDL_ReleaseGPUGraphicsPipeline(device.Handle, Plant);
+        SDL_ReleaseGPUGraphicsPipeline(device.Handle, Leaf);
         SDL_ReleaseGPUGraphicsPipeline(device.Handle, Shadow);
         SDL_ReleaseGPUGraphicsPipeline(device.Handle, PlantShadow);
         SDL_ReleaseGPUGraphicsPipeline(device.Handle, Person);
         SDL_ReleaseGPUGraphicsPipeline(device.Handle, PersonShadow);
         SDL_ReleaseGPUGraphicsPipeline(device.Handle, Grass);
+        SDL_ReleaseGPUGraphicsPipeline(device.Handle, Flowers);
         SDL_ReleaseGPUGraphicsPipeline(device.Handle, Water);
         SDL_ReleaseGPUGraphicsPipeline(device.Handle, Drops);
+        SDL_ReleaseGPUGraphicsPipeline(device.Handle, Flames);
         SDL_ReleaseGPUGraphicsPipeline(device.Handle, Mist);
         SDL_ReleaseGPUGraphicsPipeline(device.Handle, Sky);
         SDL_ReleaseGPUSampler(device.Handle, ShadowSampler);

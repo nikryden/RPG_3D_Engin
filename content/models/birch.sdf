@@ -1,7 +1,7 @@
 model birch
 # About 7.5 m tall, with thin hanging twigs and golden leaves.
 material bark kind=bark    color=#d9d4c9 rough=0.7 scale=2.5
-material leaf kind=foliage color=#a8932e rough=0.5
+material leaf kind=foliage leaf=beech color=#a8932e rough=0.5
 
 plant bark leaf seed=11
   trunk height=7.6 radius=0.10 wander=3.5

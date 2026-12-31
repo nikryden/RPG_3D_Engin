@@ -2,12 +2,13 @@ namespace Axiom.Core.World;
 
 /// <summary>
 /// Heights and paint of the ground around one place, one point per meter, ready for the graphics card, which
-/// grows grass on it. Two numbers per point: the height, then in 8 bits each how bare and how much meadow it is
-/// painted, how near the water is (see <see cref="Terrain.Shore"/>), and how fast it flows (64 per m/s).
+/// grows grass on it. Four numbers per point: the height, then in 8 bits each how bare and how much meadow it is
+/// painted, how near the water is (see <see cref="Terrain.Shore"/>), and how fast it flows (64 per m/s). The third is
+/// how far paths and houses are, 0 to 255 for 9 meters, because grass is short where people walk. The last is free.
 /// </summary>
 public sealed record GroundGrid(int X, int Z, uint[] Data)
 {
-    public const int Side = 160;
+    public const int Side = 160, Numbers = 4;
     private const ulong BareLow = 0x00FF_FFFF_00FF_FFFF; // everything but meadow
 
     /// <summary>How far a place is from the middle, in meters.</summary>
@@ -16,12 +17,12 @@ public sealed record GroundGrid(int X, int Z, uint[] Data)
     public static GroundGrid Around(Terrain terrain, float centerX, float centerZ)
     {
         int x0 = (int)MathF.Floor(centerX) - Side / 2, z0 = (int)MathF.Floor(centerZ) - Side / 2;
-        var data = new uint[Side * Side * 2];
+        var data = new uint[Side * Side * Numbers];
         Parallel.For(0, Side, j =>
         {
             for (int i = 0; i < Side; i++)
             {
-                int at = (j * Side + i) * 2;
+                int at = (j * Side + i) * Numbers;
                 float height = terrain.Height(x0 + i, z0 + j);
                 data[at] = BitConverter.SingleToUInt32Bits(height);
                 data[at + 1] = terrain.Shore(x0 + i, z0 + j, height) << 16
@@ -33,6 +34,29 @@ public sealed record GroundGrid(int X, int Z, uint[] Data)
                 data[at + 1] |= Math.Min(sum, 255) | (uint)(paint >> 24 & 255) << 8;
             }
         });
+        // Distances to trodden ground, spread in two sweeps.
+        var away = new float[Side * Side];
+        for (int i = 0; i < away.Length; i++)
+        {
+            ulong paint = terrain.Edits.PaintAt(x0 + i % Side, z0 + i / Side);
+            away[i] = (paint & 255) + (paint >> (int)Paint.Cobble * 8 & 255) + (paint >> (int)Paint.Field * 8 & 255) > 90 ? 0 : 99;
+        }
+        for (int i = 0; i < away.Length; i++) Spread(i, -1);
+        for (int i = away.Length - 1; i >= 0; i--) Spread(i, 1);
+        for (int i = 0; i < away.Length; i++) data[i * Numbers + 2] = (uint)(Terrain.Smooth(1.5f, 9, away[i]) * 255);
         return new(x0, z0, data);
+
+        void Spread(int i, int way)
+        {
+            int x = i % Side, z = i / Side;
+            Take(way, 0, 1);
+            Take(0, way, 1);
+            Take(way, way, 1.414f);
+            Take(-way, way, 1.414f);
+            void Take(int dx, int dz, float step)
+            {
+                if (x + dx is >= 0 and < Side && z + dz is >= 0 and < Side) away[i] = MathF.Min(away[i], away[(z + dz) * Side + x + dx] + step);
+            }
+        }
     }
 }

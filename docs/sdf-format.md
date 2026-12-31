@@ -14,8 +14,9 @@ Text, in meters, Y is up. `#` starts a comment. Children are indented with space
 | Line | Meaning |
 |---|---|
 | `model NAME` | Name of the model |
-| `material NAME kind= color= rough= scale= glow= density=` | Surface. Kinds: plain, metal, wood, stone, glass, leaf, cloth, rock (natural, with cracks, lichen and moss), straw (thatch), plaster, and bark, foliage and petal for plants. `scale` is pattern detail per meter. `density` is kg per cubic meter; each kind has a sensible default |
+| `material NAME kind= color= rough= scale= glow= density=` | Surface. Kinds: plain, metal, wood, stone, glass, leaf, cloth, rock (natural, with cracks, lichen and moss), straw (thatch), plaster, ember (charred wood and coals, cracks glow with `glow`), and bark, foliage and petal for plants. Foliage has `leaf=` beech (oval with teeth), oak (lobes), lance (narrow) or ivy. `scale` is pattern detail per meter. `density` is kg per cubic meter; each kind has a sensible default |
 | `light X Y Z color= power=` | One lamp in the model |
+| `fire X Y Z SIZE` | Flames and sparks of a fire about SIZE meters wide. The `light` of the model then flickers |
 | `smoke X Y Z` | Smoke rises here, as from a chimney. There can be several |
 | `part NAME MATERIAL cell= solid=yes/no` | A shape with one material. `cell` is mesh detail in meters. Things pass through parts that are not solid |
 

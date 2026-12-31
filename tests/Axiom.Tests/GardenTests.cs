@@ -141,6 +141,6 @@ public class GardenTests
         var corner = map.Terrain.BuildChunk(0, 0, 1, skirt: false).Vertices.MinBy(v => Vector2.Distance(new(v.Position.X, v.Position.Z), new(5, 5)));
         Assert.Equal(paint >> 48 & 255, corner.Data >> 56);
         var grid = GroundGrid.Around(map.Terrain, 5, 5);
-        Assert.True((grid.Data[((5 - grid.Z) * GroundGrid.Side + 5 - grid.X) * 2 + 1] & 255) > 200);
+        Assert.True((grid.Data[((5 - grid.Z) * GroundGrid.Side + 5 - grid.X) * GroundGrid.Numbers + 1] & 255) > 200);
     }
 }

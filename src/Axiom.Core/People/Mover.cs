@@ -30,7 +30,8 @@ public sealed class Mover(Skeleton skeleton, int seed)
     public Skeleton Skeleton => skeleton;
     private readonly Pose pose = new(skeleton);
     private bool begun;
-    private float clock = seed * 7.13f, speed, going, wet, air, carrying, looking, shuffle, afloat, step, change = 1, facing = float.NaN;
+    private float clock = seed * 7.13f, speed, going, wet, air, carrying, looking, shuffle, afloat, hurry, bank, step, change = 1, facing = float.NaN;
+    private float speedBefore;
     private Act act;
     private Stance last;
     private Vector2 look;
@@ -46,6 +47,11 @@ public sealed class Mover(Skeleton skeleton, int seed)
         facing = m.Facing;
         Follow(ref speed, m.Speed, 9);
         Follow(ref going, m.Speed > 0.25f && !m.Swimming ? 1 : 0, 9);
+        // Speeding up leans the body forward, braking backward, and it leans into a bend.
+        float gain = seconds <= 0 ? 0 : Math.Clamp((m.Speed - speedBefore) / seconds, -9, 9);
+        speedBefore = m.Speed;
+        Follow(ref hurry, m.Airborne || m.Swimming ? 0 : gain * 0.022f, 7);
+        Follow(ref bank, m.Airborne || m.Swimming ? 0 : Math.Clamp(rate * speed * 0.012f, -0.20f, 0.20f), 6);
         Follow(ref wet, m.Swimming ? 1 : 0, 5);
         // Water is slow: it takes a moment to lie down for a stroke.
         Follow(ref afloat, m.Swimming ? MathF.Min(m.Speed, 1.2f) : 0, 2.5f);
@@ -66,6 +72,9 @@ public sealed class Mover(Skeleton skeleton, int seed)
         last = stance;
 
         if (going > 0.01f) stance = Stance.Mix(stance, Gait.At(s, m.Stride, MathF.Max(speed, 0.3f), Below(m)), going);
+        stance.Hips += new Vector3(hurry, 0, -bank) * 0.5f;
+        stance.Spine += new Vector3(hurry, 0, -bank) * 0.5f;
+        stance.Shift.X += bank * 0.12f;
         if (air > 0.01f) stance = Stance.Mix(stance, Flying(s, m.Rise), air);
         if (wet > 0.01f) stance = Stance.Mix(stance, Swimming.At(s, m.Stride, afloat), wet);
         if (m.Carried is { } thing) held = Vector3.Transform(thing.AsVector3() - m.Position, Quaternion.CreateFromAxisAngle(Vector3.UnitY, -m.Facing));

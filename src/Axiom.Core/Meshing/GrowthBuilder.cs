@@ -10,7 +10,7 @@ internal static class GrowthBuilder
     private static readonly int[] Thinning = [1, 5, 26];
 
     /// <summary>Distances in meters where the coarser levels start.</summary>
-    public static readonly float[] Reach = [14, 42];
+    public static readonly float[] Reach = [9, 42];
 
     private readonly record struct Spot(Vector3 At, Vector3 Out, float Deep, float Tint);
 
@@ -78,8 +78,13 @@ internal static class GrowthBuilder
             var normal = Vector3.Normalize(face * 0.6f + spot.Out * 0.7f);
             float dark = spot.Deep * spot.Deep * 0.85f, phase = dice.Next();
             uint first = (uint)vertices.Count;
-            void Point(float t, float across, float lift) => vertices.Add(new(spot.At + along * (t * l) + side * (across * w) + face * (lift * l), normal,
-                PlantBuilder.Pack(dark, 0, phase, spot.Tint, t, across * 0.5f + 0.5f, swing, t)));
+            ulong Data(float t, float across) => PlantBuilder.Pack(dark, 0, phase, spot.Tint, t, across * 0.5f + 0.5f, swing, t);
+            if (thin == 1)
+            {
+                LeafBlade.Add(vertices, indices, spot.At, along, side, face, normal, l, w, 0, growth.Material.Leaf == LeafShape.Lance, Data);
+                continue;
+            }
+            void Point(float t, float across, float lift) => vertices.Add(new(spot.At + along * (t * l) + side * (across * w) + face * (lift * l), normal, Data(t, across)));
             Point(0, 0, 0); Point(0.42f, -1, 0.10f); Point(0.42f, 1, 0.10f); Point(1, 0, -0.06f);
             indices.AddRange([first, first + 1, first + 2, first + 1, first + 3, first + 2]);
         }

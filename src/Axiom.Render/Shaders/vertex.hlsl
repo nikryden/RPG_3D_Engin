@@ -7,6 +7,14 @@ cbuffer View : register(b0, space1)
     float4 Wind;                        // direction x and z, strength
     float4 Falling;                     // rain, snowfall, snow on the ground
     uint FirstInstance;
+    float Give;                         // how far plants give way to people. Below 0 only twigs do
+};
+
+/// People who walk here, and where they were a moment ago. Must match PushUniforms in Pushes.cs.
+cbuffer Push : register(b1, space1)
+{
+    float4 Spots[32]; // the place of the feet, and how wide the body is. 0 ends the list
+    float4 Moves[32]; // the way they went: x and z, then how strongly plants still lean, and the speed
 };
 
 struct Placement { row_major float4x4 world; }; // world[0].w: the level of water nearby, or 0
@@ -41,6 +49,32 @@ float3 Blow(float3 p, float3 foot, float4 data, float4 more, float scale)
     return p + move * scale;
 }
 
+/// Plants make way for a body: what is where it stands moves out around it. Stems hold at the root, so they bend.
+float3 Yield(float3 p, float root, float give)
+{
+    float2 sum = 0;
+    float weights = 1e-5, shake = 0;
+    for (int i = 0; i < 32 && Spots[i].w > 0; i++)
+    {
+        float2 away = p.xz - Spots[i].xz;
+        float wide = Spots[i].w, reach = wide * 2.7, far = length(away), high = p.y - Spots[i].y;
+        if (far > reach || high < -0.6 || high > 2.1) continue;
+        // The nearer, the further it has to go. At the reach nothing moves.
+        float gap = wide * (1 - far / reach) * saturate((2.1 - high) * 3);
+        float2 push = normalize(away + Moves[i].xy * wide * 0.9 + 1e-4) * gap * Moves[i].z;
+        float weight = dot(push, push) + 1e-6;
+        sum += push * weight;
+        weights += weight;
+        shake = max(shake, gap / wide * Moves[i].w);
+    }
+    float bend = pow(saturate((p.y - root) / 0.60), 1.35) * give;
+    float2 push = sum / weights * bend;
+    push += float2(sin(Eye.w * 19 + p.y * 9 + p.x * 23), cos(Eye.w * 17 + p.y * 11 + p.z * 21)) * 0.010 * min(shake, 2) * bend;
+    p.xz += push;
+    p.y -= min(dot(push, push) * 1.3, max(p.y - root, 0) * 0.75);
+    return p;
+}
+
 Varyings SurfaceVertex(float3 position : TEXCOORD0, float3 normal : TEXCOORD1, float4 data : TEXCOORD2, float4 more : TEXCOORD3, uint instance : SV_InstanceID)
 {
     float4x4 world = Placements[FirstInstance + instance].world;
@@ -59,6 +93,7 @@ Varyings PlantVertex(float3 position : TEXCOORD0, float3 normal : TEXCOORD1, flo
     Varyings o = SurfaceVertex(position, normal, data, more, instance);
     float4x4 world = Placements[FirstInstance + instance].world;
     o.position = Blow(o.position, world[3].xyz, data, more, length(world[0].xyz));
+    if (Give != 0) o.position = Yield(o.position, world[3].y, Give > 0 ? Give : saturate(more.z * 9));
     o.clip = mul(float4(o.position, 1), ViewProjection);
     // Leaves right in front of the camera would hide everything. A point that is not a number removes its triangles.
     if (length(o.position - Eye.xyz) < 1.1) o.clip = asfloat(0x7fc00000);

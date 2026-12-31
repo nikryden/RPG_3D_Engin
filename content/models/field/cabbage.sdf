@@ -1,7 +1,7 @@
 model cabbage
 # Five heads of cabbage in two meters of a row.
 material stem kind=bark    color=#8fa06a rough=0.8 scale=5
-material leaf kind=foliage color=#6f9a72 rough=0.5
+material leaf kind=foliage leaf=beech color=#6f9a72 rough=0.5
 material head kind=petal   color=#a9c878 rough=0.5
 material heart kind=petal  color=#bcd890 rough=0.5
 plant stem leaf seed=5

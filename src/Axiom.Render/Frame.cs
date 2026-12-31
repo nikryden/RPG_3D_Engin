@@ -17,6 +17,8 @@ internal struct FrameUniforms
 {
     public Vector4 CameraPosition, SunDirection, LightDirection, LightColor, Zenith, Horizon, Glow, Ground;
     public Vector4 LampPosition, LampColor, Air, Weather, ShadowTexel;
+    /// <summary>Where footprints are known: the middle in x and z, half the size, and what 1 means in meters.</summary>
+    public Vector4 Prints;
     public SunMatrices SunMaps;
     public LampMatrices LampMaps;
     /// <summary>Lamps without shadows: place and color of each.</summary>
@@ -31,7 +33,9 @@ internal struct ViewUniforms
     public Vector4 RayRight, RayUp, RayForward;
     public Vector4 Eye, Wind, Falling;
     public uint FirstInstance;
-    private readonly uint unused1, unused2, unused3;
+    /// <summary>How far plants give way to people: 0 not at all, 1 like flowers. Below 0 only the twigs of a tree do.</summary>
+    public float Give;
+    private readonly uint unused1, unused2;
 }
 
 /// <summary>Must match the Surface block in surface.hlsl.</summary>
@@ -41,7 +45,7 @@ internal struct SurfaceUniforms
     public Vector4 BaseColor, Look;
 
     public static SurfaceUniforms Of(Material m) =>
-        new() { BaseColor = new(m.Color, 1), Look = new((float)m.Kind, m.Roughness, m.Scale, m.Glow) };
+        new() { BaseColor = new(m.Color, 1), Look = new((float)m.Kind, m.Roughness, m.Scale, m.Kind == MaterialKind.Foliage ? (float)m.Leaf : m.Glow) };
 }
 
 /// <summary>Works out what the camera and the lights see.</summary>
@@ -68,6 +72,7 @@ internal static class Views
             Ground = new(light.Ground, 0),
             Air = new(scene.Fog, scene.Time, light.Stars, 0),
             Weather = new(scene.Weather.Wet, scene.Weather.Snow, scene.Weather.Clouds, scene.Weather.Rain),
+            Prints = scene.Traces is { } traces ? new(traces.Center, Traces.Side / 2f / Traces.PerMeter - 1, TraceLayer.Highest) : default,
         };
         var forward = Vector3.Normalize(camera.Target - camera.Position);
         for (int i = 0; i < 3; i++)
@@ -87,7 +92,15 @@ internal static class Views
             if (model.Light is not { } lamp) continue;
             var position = Vector3.Transform(lamp.Position, world);
             float distance = Vector3.DistanceSquared(position, camera.Target);
-            if (distance < 60 * 60) lamps.Add((lamp.Power / (distance + 2), position, lamp.Color * (lamp.Power * dim)));
+            float flicker = 1;
+            if (model.Fires.Count > 0)
+            {
+                // Firelight is never still.
+                float t = scene.Time + position.X;
+                flicker = 1 + 0.09f * MathF.Sin(t * 9.1f) + 0.07f * MathF.Sin(t * 14.3f + 1) + 0.05f * MathF.Sin(t * 23.7f);
+                position += new Vector3(MathF.Sin(t * 7.3f), MathF.Sin(t * 11.9f), MathF.Sin(t * 8.7f)) * 0.018f;
+            }
+            if (distance < 60 * 60) lamps.Add((lamp.Power / (distance + 2), position, lamp.Color * (lamp.Power * dim * flicker)));
         }
         lamps.Sort((a, b) => b.Weight.CompareTo(a.Weight));
         if (lamps.Count > 0) (frame.LampPosition, frame.LampColor) = (new(lamps[0].Position, 1), new(lamps[0].Color, 0));

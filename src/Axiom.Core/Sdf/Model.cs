@@ -2,7 +2,10 @@ using System.Numerics;
 
 namespace Axiom.Core.Sdf;
 
-public enum MaterialKind { Plain, Metal, Wood, Stone, Glass, Ground, Leaf, Cloth, Bark, Foliage, Rock, Grass, Skin, Hair, Eye, Leather, Straw, Petal, Plaster }
+public enum MaterialKind { Plain, Metal, Wood, Stone, Glass, Ground, Leaf, Cloth, Bark, Foliage, Rock, Grass, Skin, Hair, Eye, Leather, Straw, Petal, Plaster, Ember }
+
+/// <summary>Beech: oval with small teeth. Oak: round lobes. Lance: long and narrow. Ivy: three points. Needle: not cut out. The numbers are used in leaf.hlsl.</summary>
+public enum LeafShape { Beech, Oak, Lance, Ivy, Needle }
 
 /// <summary>A surface described by numbers; the shader turns them into a pattern.</summary>
 public sealed record Material(
@@ -12,7 +15,11 @@ public sealed record Material(
     float Roughness = 0.7f,
     float Scale = 1,
     float Glow = 0,
-    float Density = 1000);
+    float Density = 1000)
+{
+    /// <summary>The outline of leaves, for foliage.</summary>
+    public LeafShape Leaf { get; init; }
+}
 
 /// <summary>One shape with one material. Cell is the mesh detail in meters. Things pass through parts that are not solid.</summary>
 public sealed record ModelPart(string Name, Material Material, float Cell, SdfNode Shape, bool Solid = true);
@@ -25,4 +32,6 @@ public sealed record Model(string Name, IReadOnlyList<ModelPart> Parts, PointLig
     public IReadOnlyList<Growth> Growths { get; init; } = [];
     /// <summary>Where smoke rises.</summary>
     public IReadOnlyList<Vector3> Smokes { get; init; } = [];
+    /// <summary>Where flames burn, and how wide the fire is there.</summary>
+    public IReadOnlyList<Vector4> Fires { get; init; } = [];
 }

@@ -15,12 +15,18 @@ public sealed class Scene
     public GroundGrid? Grass { get; set; }
     /// <summary>Things that press the grass down: a position and, in W, a radius. The first 16 count.</summary>
     public List<Vector4> Pressed { get; } = [];
+    /// <summary>Where people push plants aside, and did a moment ago. The nearest 32 count.</summary>
+    public List<Push> Pushes { get; } = [];
+    /// <summary>Footprints, or null for none.</summary>
+    public Traces? Traces { get; set; }
     /// <summary>The surfaces of lakes and rivers, in world coordinates.</summary>
     public List<GpuModel> Water { get; } = [];
     /// <summary>Where waterfalls land. The nearest 32 have mist.</summary>
     public List<Waterfall> Falls { get; } = [];
     /// <summary>The tops of chimneys and fires that smoke. The nearest 32 falls and smokes are drawn.</summary>
     public List<Vector3> Smokes { get; } = [];
+    /// <summary>Flames: the place and the width of the fire.</summary>
+    public List<Vector4> Fires { get; } = [];
     /// <summary>Rings that grow in the water: a position and, in W, a strength from 0 to 1, and an age in seconds. The last 48 count.</summary>
     public List<(Vector4 Place, float Age)> Ripples { get; } = [];
     /// <summary>Seconds, for waves. Separate, so things float exactly on the waves of the simulation.</summary>
@@ -40,6 +46,7 @@ public sealed class Scene
     {
         // A placement never uses its fourth column, so the level travels there. 0 means no water.
         world.M14 = water ?? 0;
+        foreach (var fire in model.Fires) Fires.Add(new(Vector3.Transform(fire.AsVector3(), world), fire.W * world.GetRow(1).AsVector3().Length()));
         foreach (var smoke in model.Smokes) Smokes.Add(Vector3.Transform(smoke, world));
         Items.Add((model, world));
     }
@@ -58,9 +65,11 @@ public sealed class Scene
         Items.Clear();
         Bones.Clear();
         Pressed.Clear();
+        Pushes.Clear();
         Water.Clear();
         Falls.Clear();
         Smokes.Clear();
+        Fires.Clear();
         Ripples.Clear();
     }
 }

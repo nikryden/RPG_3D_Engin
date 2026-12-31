@@ -16,8 +16,9 @@ using Axiom.Sim;
 //   --weather <kind>    sunny, cloudy, rain, storm, snow
 //   --time <hour>       start at this hour, 0 to 24
 //   --at <x> --z <z>    start at this place
-//   --shot <file.png>   save a picture without opening a window. Also: --yaw --pitch --zoom --width --height
-//   --play <what>       with --shot: first "walk", "carry", "throw", "edit", "ground", "water", "swim" or "talk", for --seconds
+//   --shot <file.png>   save a picture without opening a window. Also: --turn (turns the camera after the scene) --yaw --pitch --zoom --width --height
+//   --play <what>       with --shot: first "walk", "run", "prints" (over sand, mud and a field; --run 1 runs),
+//                       "carry", "throw", "edit", "ground", "water", "swim" or "talk", for --seconds
 //   --bench <seconds>   run without a frame limit while walking, print the speed after the first second, and exit
 string? Text(string name) => Array.IndexOf(args, name) is >= 0 and var i && i + 1 < args.Length ? args[i + 1] : null;
 float Value(string name, float fallback) =>
@@ -109,7 +110,7 @@ void Play(float bench)
             float Axis(Key plus, Key minus) => (window.IsDown(plus) ? 1 : 0) - (window.IsDown(minus) ? 1 : 0);
             var move = game.FromCamera(Axis(Key.Right, Key.Left), bench > 0 ? 1 : Axis(Key.Forward, Key.Back));
             bool heavy = world.Carrying?.Mass > 12;
-            move *= window.IsDown(Key.Run) || bench > 0 ? heavy ? 3.5f : 6 : heavy ? 1.9f : 2.6f;
+            move *= window.IsDown(Key.Run) || bench > 0 ? heavy ? 3.2f : 5.6f : heavy ? 1.4f : 1.9f;
             world.HoursPerSecond = window.IsDown(Key.PassTime) ? 1 : 1 / 60f;
 
             // The simulation always runs at 60 steps per second. After a long pause it skips instead of racing.

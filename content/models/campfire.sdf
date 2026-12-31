@@ -1,9 +1,9 @@
 model campfire
 material stone kind=stone color=#6f6c66 rough=0.9 scale=3
-material wood kind=wood color=#3a2a1c rough=0.9 scale=9
-material embers kind=plain color=#ff6a1c glow=4
-material flame kind=plain color=#ffa03a glow=7
-light 0 0.55 0 color=#ff9a48 power=42
+material wood kind=ember color=#1d1612 rough=0.95 scale=7 glow=0.35
+material embers kind=ember color=#1a1310 rough=0.95 scale=11 glow=2.4
+fire 0 0.10 0 0.40
+light 0 0.55 0 color=#ffae66 power=26
 part ring stone cell=0.03
   union
     ring 9
@@ -11,10 +11,10 @@ part ring stone cell=0.03
 part logs wood cell=0.02
   ring 5
     capsule 0.045 0.66 at 0.20 0.17 0 rot 0 0 52
-part embers embers cell=0.03 solid=no
-  pebble 0.66 0.12 0.66 at 0 0.04 0
-part flames flame cell=0.014 solid=no
-  smooth 0.05
-    cone 0.085 0.004 0.52 at 0.02 0.36 0.02 rot 4 0 -5
-    cone 0.065 0.004 0.36 at -0.10 0.27 0.05 rot 6 0 10
-    cone 0.060 0.004 0.32 at 0.08 0.25 -0.10 rot -12 0 -8
+part embers embers cell=0.022 solid=no
+  union
+    pebble 0.72 0.13 0.72 at 0 0.04 0
+    ring 7
+      rubble 0.12 0.10 0.11 3 at 0.21 0.10 0
+    ring 5
+      rubble 0.09 0.08 0.10 5 at 0.10 0.11 0.03

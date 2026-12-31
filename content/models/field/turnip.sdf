@@ -1,7 +1,7 @@
 model turnip
 # Eight turnips in two meters of a row. The thick foot of each stem is the turnip, and half of it shows.
 material root kind=bark    color=#b98aa4 rough=0.6 scale=2
-material leaf kind=foliage color=#5f8f3a rough=0.5
+material leaf kind=foliage leaf=beech color=#5f8f3a rough=0.5
 plant root leaf seed=8
   trunk count=8 row=2.0 height=0.26 radius=0.055 wander=2 spread=0.04 lean=0.15
   branches count=9 from=0.70 to=0.90 length=0.24 angle=30 bend=-22 thick=0.02

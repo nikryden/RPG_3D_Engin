@@ -31,6 +31,7 @@ public sealed class BakedModel
     public Bounds Bounds { get; }
     public PointLight? Light { get; }
     public IReadOnlyList<Vector3> Smokes { get; } = [];
+    public IReadOnlyList<Vector4> Fires { get; } = [];
     /// <summary>In kilograms: the volume of every solid part times its density.</summary>
     public float Mass { get; }
     /// <summary>Average weight of its solid parts in kg per cubic meter. Below 1000 it floats.</summary>
@@ -39,7 +40,7 @@ public sealed class BakedModel
     public BakedModel(Model model, bool levels = true)
     {
         Name = model.Name;
-        (Light, Smokes) = (model.Light, model.Smokes);
+        (Light, Smokes, Fires) = (model.Light, model.Smokes, model.Fires);
         if (model.Plant is { } plant)
         {
             // A plant is only a plant: its leaves are not solid and its weight is the wood.

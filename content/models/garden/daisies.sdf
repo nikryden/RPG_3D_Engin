@@ -1,6 +1,6 @@
 model daisies
 material stem  kind=bark    color=#6b8a45 rough=0.8 scale=5
-material leaf  kind=foliage color=#5f8038 rough=0.55
+material leaf  kind=foliage leaf=lance color=#5f8038 rough=0.55
 material white kind=petal   color=#f4f0e6 rough=0.6
 material heart kind=petal   color=#e8b428 rough=0.7
 plant stem leaf seed=5

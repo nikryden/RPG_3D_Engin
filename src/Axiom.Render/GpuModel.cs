@@ -30,7 +30,10 @@ public sealed unsafe class GpuModel : IDisposable
     public Bounds Bounds { get; }
     public PointLight? Light { get; }
     public IReadOnlyList<Vector3> Smokes { get; }
+    public IReadOnlyList<Vector4> Fires { get; }
     internal bool Bends { get; }
+    /// <summary>See <see cref="ViewUniforms.Give"/>.</summary>
+    internal float Give { get; }
     /// <summary>At the finest level.</summary>
     public int TriangleCount { get; }
 
@@ -56,8 +59,9 @@ public sealed unsafe class GpuModel : IDisposable
         }
         Levels = levels;
         Visible = [.. levels.Select(_ => new List<Matrix4x4>())];
-        (Light, Bends, Smokes) = (model.Light, model.Bends, model.Smokes);
+        (Light, Bends, Smokes, Fires) = (model.Light, model.Bends, model.Smokes, model.Fires);
         Bounds = model.Bounds;
+        Give = model.IsPlant ? model.Blocks ? -1 : 1 : model.Blocks ? 0.3f : 1;
         (Center, Radius) = (Bounds.Center, Bounds.Size.Length() / 2);
         reach = model.Reach ?? (model.IsPlant
             ? [MathF.Max(6, Radius * 1.5f), MathF.Max(17, Radius * 5), MathF.Max(40, Radius * 15)]

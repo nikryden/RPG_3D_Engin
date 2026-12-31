@@ -73,7 +73,7 @@ static void Render(string path, Dictionary<string, string> options)
     {
         float time = float.Parse(options.GetValueOrDefault("time", "0"), CultureInfo.InvariantCulture);
         var pose = new Pose(s);
-        (how switch { "stand" => Stance.Standing(s), "walk" => Gait.At(s, time, 1.4f), "brisk" => Gait.At(s, time, 2.6f), "run" => Gait.At(s, time, 6), "swim" => Swimming.At(s, time, 1.2f), "tread" => Swimming.At(s, time, 0), _ when Enum.TryParse<Act>(how, true, out var act) => Acts.At(s, act, time), _ => throw new ArgumentException($"nobody can '{how}'") }).Solve(pose);
+        (how switch { "stand" => Stance.Standing(s), "walk" => Gait.At(s, time, 1.9f), "brisk" => Gait.At(s, time, 2.6f), "run" => Gait.At(s, time, 5.6f), "swim" => Swimming.At(s, time, 1.2f), "tread" => Swimming.At(s, time, 0), _ when Enum.TryParse<Act>(how, true, out var act) => Acts.At(s, act, time), _ => throw new ArgumentException($"nobody can '{how}'") }).Solve(pose);
         return pose;
     }
     Bounds Part(string name)

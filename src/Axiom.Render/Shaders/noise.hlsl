@@ -55,7 +55,7 @@ float Fbm2(float2 p)
 float3 GrassTint(float2 xz)
 {
     float dry = smoothstep(0.46, 0.80, Fbm2(xz * 0.045) + (Noise2(xz * 0.8) - 0.5) * 0.22);
-    float3 tint = lerp(float3(0.062, 0.118, 0.020), float3(0.150, 0.148, 0.046), dry);
+    float3 tint = lerp(float3(0.066, 0.132, 0.018), float3(0.138, 0.150, 0.040), dry);
     return tint * lerp(0.75, 1.2, Noise2(xz * 0.31 + 40));
 }
 

@@ -67,6 +67,8 @@ public sealed class GameWorld : IDisposable
         Physics.Clear();
         sounds.Clear();
         Wake.Clear();
+        Traces.Clear();
+        Trail.Clear();
         Carrying = InReach = thrown = null;
 
         var at = player ?? new(Player.Position.X, Player.Position.Z);
@@ -93,6 +95,12 @@ public sealed class GameWorld : IDisposable
 
     /// <summary>The waves that things leave behind in water.</summary>
     public Wake Wake { get; } = new();
+    /// <summary>Footprints in soft ground.</summary>
+    public Traces Traces { get; } = new();
+    /// <summary>Where people pushed plants aside.</summary>
+    public Trail Trail { get; } = new();
+    /// <summary>What falls and lies on the ground. The game sets it.</summary>
+    public Weather Weather { get; set; } = Weather.Of(WeatherKind.Sunny);
 
     /// <summary>Moves the world forward by 1/60 second.</summary>
     public void Advance(Wishes wishes)
@@ -114,10 +122,46 @@ public sealed class GameWorld : IDisposable
             if (body != Carrying && Floating.Push(body, Terrain, Player.Position, Time, Wind) is > 0.8f and var hit)
                 sounds.Add(new(SoundKind.Splash, body.Center, Math.Clamp(hit / 7, 0.15f, 1), body.Mass));
         StirWater();
+        LeaveTraces();
         Physics.Advance();
         if (thrown is not null && --thrownSteps == 0) { thrown.Carried = false; thrown = null; }
         Listen();
     }
+
+    /// <summary>Feet leave prints, and bodies push plants aside.</summary>
+    private void LeaveTraces()
+    {
+        Traces.Advance(Player.Position);
+        if (Player.Depth < 0.1f && !Player.Swimming)
+        {
+            if (Player.Footfall) Print(Player.Position, Player.Facing, Player.Stride, (Player.Velocity with { Y = 0 }).Length());
+            if (Player.Landing > 1.5f)
+                foreach (float stride in (ReadOnlySpan<float>)[0, 0.5f]) Print(Player.Position, Player.Facing, stride, 0.3f);
+        }
+        Trail.Follow(Player, Player.Position, 0.27f, Player.Velocity.Length(), Time);
+        foreach (var person in Village.People)
+        {
+            if (Vector3.DistanceSquared(person.Position, Player.Position) > 24 * 24) continue;
+            if (person.Footfall) Print(person.Position, person.Facing, person.Stride, person.Speed);
+            Trail.Follow(person, person.Position, 0.27f, person.Speed, Time);
+        }
+    }
+
+    private void Print(Vector3 body, float facing, float stride, float speed)
+    {
+        // The left foot lands at whole strides, the right one halfway.
+        int side = (int)MathF.Floor(stride * 2) % 2 == 0 ? 1 : -1;
+        var (across, ahead) = Gait.Landing(speed);
+        float sin = MathF.Sin(facing), cos = MathF.Cos(facing);
+        var at = new Vector2(body.X + across * side * cos + ahead * sin, body.Z - across * side * sin + ahead * cos);
+        // Not on a floor or a rock above the ground.
+        if (body.Y - Terrain.Height(body.X, body.Z) > 0.07f) return;
+        Traces.Step(at, facing, side, Soil.At(Terrain, at.X, at.Y, Weather), Gait.Running(speed));
+    }
+
+    /// <summary>How deep feet stand in the ground at a place.</summary>
+    public float SinkAt(Vector3 at) =>
+        at.Y - Terrain.Height(at.X, at.Z) > 0.07f || Terrain.WaterAt(at.X, at.Z) is { } water && water.Level > at.Y + 0.1f ? 0 : Soil.At(Terrain, at.X, at.Z, Weather).Give * 0.6f;
 
     /// <summary>Everything at the surface that moves through the water leaves a wake.</summary>
     private void StirWater()

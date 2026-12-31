@@ -21,6 +21,7 @@ public sealed unsafe class Renderer : IDisposable
     private readonly Pipelines pipelines;
     private readonly DrawList list;
     private readonly GrassLayer grass;
+    private readonly TraceLayer traces;
     private readonly WaterLayer water;
     private readonly Lens lens;
     private readonly SDL_GPUTexture* sunMaps, lampMaps;
@@ -44,7 +45,8 @@ public sealed unsafe class Renderer : IDisposable
         this.device = device;
         pipelines = new(device);
         list = new(device);
-        grass = new(device);
+        grass = new(device, pipelines);
+        traces = new(device);
         water = new(pipelines);
         lens = new(device, pipelines);
         sunMaps = CreateTexture(Pipelines.DepthFormat, DepthTarget | Readable, Single, Views.SunMapSize, Views.SunMapSize, 3);
@@ -110,6 +112,9 @@ public sealed unsafe class Renderer : IDisposable
         for (int i = 0; lamp && i < 6; i++) list.AddView(scene, frame.LampMaps[i], eye, openNear: false, smallest: 0.05f, simpler: true);
         list.Upload(commands);
         grass.Prepare(commands, scene.Grass);
+        traces.Prepare(commands, scene.Traces);
+        var pushes = PushUniforms.Of(scene, eye);
+        SDL_PushGPUVertexUniformData(commands, 1, (nint)(&pushes), (uint)sizeof(PushUniforms));
 
         for (int i = 0; i < 3; i++) DrawShadows(commands, sunMaps, i, Views.Uniforms(scene, eye, frame.SunMaps[i]), main + 1 + i);
         for (int i = 0; lamp && i < 6; i++) DrawShadows(commands, lampMaps, i, Views.Uniforms(scene, eye, frame.LampMaps[i]), main + 4 + i);
@@ -140,7 +145,7 @@ public sealed unsafe class Renderer : IDisposable
     private void DrawWorld(SDL_GPUCommandBuffer* commands, Scene scene, FrameUniforms frame, ViewUniforms view, int number)
     {
         // First everything solid. Water and rain come in a second pass, because water needs a finished picture to bend.
-        bool wet = water.Prepare(scene, view.ViewProjection), more = wet || scene.Smokes.Count > 0;
+        bool wet = water.Prepare(scene, view.ViewProjection), more = wet || scene.Smokes.Count + scene.Fires.Count > 0;
         float falling = MathF.Max(scene.Weather.Rain, scene.Weather.Snowfall);
         var empty = Vector3.Zero;
         if (!scene.Sky) empty = new(MathF.Pow(Background.X, 2.2f), MathF.Pow(Background.Y, 2.2f), MathF.Pow(Background.Z, 2.2f));
@@ -176,10 +181,11 @@ public sealed unsafe class Renderer : IDisposable
         };
         var pass = SDL_BeginGPURenderPass(commands, colors, 2, &depthTarget);
         SDL_PushGPUFragmentUniformData(commands, 0, (nint)(&frame), (uint)sizeof(FrameUniforms));
-        var maps = stackalloc SDL_GPUTextureSamplerBinding[2];
+        var maps = stackalloc SDL_GPUTextureSamplerBinding[3];
         maps[0] = new() { texture = sunMaps, sampler = pipelines.ShadowSampler };
         maps[1] = new() { texture = lampMaps, sampler = pipelines.ShadowSampler };
-        SDL_BindGPUFragmentSamplers(pass, 0, maps, 2);
+        maps[2] = traces.Binding(pipelines.PictureSampler);
+        SDL_BindGPUFragmentSamplers(pass, 0, maps, 3);
         DrawBatches(commands, pass, view, number, shadows: false);
         SDL_BindGPUGraphicsPipeline(pass, pipelines.Grass);
         list.Triangles += grass.Draw(commands, pass, scene, view);
@@ -199,6 +205,7 @@ public sealed unsafe class Renderer : IDisposable
         pass = SDL_BeginGPURenderPass(commands, colors, 1, &depthTarget);
         SDL_BindGPUFragmentSamplers(pass, 0, maps, 2);
         if (more) list.Triangles += water.Draw(commands, pass, scene, view, Width, Height, behind, behindNearness);
+        if (more) water.DrawFlames(commands, pass, scene, view);
         if (more) water.DrawMist(commands, pass, scene, view);
         if (falling > 0)
         {
@@ -216,7 +223,7 @@ public sealed unsafe class Renderer : IDisposable
         SDL_GPUGraphicsPipeline* bound = null;
         foreach (var (model, level, first, count) in list.Batches(number))
         {
-            view.FirstInstance = first;
+            (view.FirstInstance, view.Give) = (first, level < 2 ? model.Give : 0);
             SDL_PushGPUVertexUniformData(commands, 0, (nint)(&view), (uint)sizeof(ViewUniforms));
             vertices[0].buffer = model.Vertices;
             vertices[1].buffer = model.Places;
@@ -229,7 +236,7 @@ public sealed unsafe class Renderer : IDisposable
                 if (shadows && m.Kind == MaterialKind.Glass) continue; // light shines through
                 bool plant = m.Kind is MaterialKind.Bark or MaterialKind.Foliage or MaterialKind.Petal;
                 var wanted = model.Bends ? shadows ? pipelines.PersonShadow : pipelines.Person
-                    : shadows ? plant ? pipelines.PlantShadow : pipelines.Shadow : plant ? pipelines.Plant : pipelines.Surface;
+                    : shadows ? plant ? pipelines.PlantShadow : pipelines.Shadow : plant ? level == 0 && m.Kind == MaterialKind.Foliage && m.Leaf != LeafShape.Needle ? pipelines.Leaf : pipelines.Plant : pipelines.Surface;
                 if (wanted != bound)
                 {
                     SDL_BindGPUGraphicsPipeline(pass, bound = wanted);
@@ -240,7 +247,7 @@ public sealed unsafe class Renderer : IDisposable
                     if (model.Bends)
                     {
                         var picture = new SDL_GPUTextureSamplerBinding { texture = (SDL_GPUTexture*)piece.Picture, sampler = pipelines.PictureSampler };
-                        SDL_BindGPUFragmentSamplers(pass, 2, &picture, 1);
+                        SDL_BindGPUFragmentSamplers(pass, 3, &picture, 1);
                     }
                     var surface = SurfaceUniforms.Of(m);
                     SDL_PushGPUFragmentUniformData(commands, 1, (nint)(&surface), (uint)sizeof(SurfaceUniforms));
@@ -289,6 +296,7 @@ public sealed unsafe class Renderer : IDisposable
         SDL_ReleaseGPUTexture(device.Handle, lampMaps);
         list.Dispose();
         grass.Dispose();
+        traces.Dispose();
         lens.Dispose();
         pipelines.Dispose();
     }

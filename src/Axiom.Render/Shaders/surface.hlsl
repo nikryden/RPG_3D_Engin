@@ -80,7 +80,7 @@ void MixGround(inout Material m, inout float height, inout float3 tilt, out floa
         layers[2].height = lerp(layers[2].height, loose.height, gather);
         rockTilt = lerp(rockTilt, loose.tilt, gather);
     }
-    [branch] if (sand > 0.01) layers[3] = Sandy(xz, detail);
+    [branch] if (sand > 0.01) layers[3] = Sandy(xz, detail, shore, pixel);
     [branch] if (mud > 0.01) layers[4] = Muddy(xz, detail);
     [branch] if (cobble > 0.01) layers[5] = Cobbled(xz, detail, pixel);
     float crest = 0;
@@ -100,6 +100,16 @@ void MixGround(inout Material m, inout float height, inout float3 tilt, out floa
     }
     m.color /= sum; height /= sum; tilt /= sum; m.roughness /= sum;
     m.open = lerp(1, 0.78, grass * blades);
+    // Footprints: deep in what is soft, hardly any on hard earth. Fresh soil from below is darker.
+    [branch] if (Prints.w > 0)
+    {
+        float4 print = Print(xz, distance);
+        float takes = saturate(max(sand + mud + field + earth * 0.8, Weather.y * 1.5));
+        tilt += float3(print.y, 0, print.z) * takes;
+        float deep = saturate(-print.x / 0.035) * takes;
+        m.color *= 1 - deep * (0.10 + 0.16 * sand);
+        m.open *= (1 - 0.25 * deep) * (1 - 0.55 * print.w * takes);
+    }
     height -= 0.066 * mud; // zero where the pools in it begin, so they have no steep rim
     water = Puddle(xz, n.y, Weather.x * (1 - 0.65 * grass) * (1 - 0.8 * sand), mud, detail);
     water *= lerp(1, smoothstep(0.45, 0.15, crest), saturate(field * 2)); // on a field it stands in the furrows
@@ -201,12 +211,15 @@ Material Evaluate(float3 p, float3 local, float3 n, float3 v, float distance, fl
     else if (kind == 9) // leaves and needles that grew: lit from both sides
     {
         float hue = data.w;
-        m.color *= lerp(0.62, 1.38, frac(hue * 7.3)) * lerp(float3(0.92, 1.02, 0.95), float3(1.18, 1.0, 0.80), hue);
-        m.color *= 1 - 0.28 * smoothstep(0.12, 0, abs(more.y - 0.5)) * exp(-distance / 5); // the middle vein
+        m.color *= lerp(0.70, 1.32, frac(hue * 7.3)) * lerp(float3(0.92, 1.02, 0.95), float3(1.16, 1.02, 0.72), hue);
         m.color *= lerp(0.8, 1.12, more.x);
+        float swell = 0, near = exp(-distance / 6), veins = near > 0.05 && Look.w < LeafNeedle ? LeafVeins(more.x, more.y * 2 - 1, Look.w, swell) * near : 0;
+        if (near > 0.05) height = (swell * 0.0011 - veins * 0.0008) * near * saturate(1.4 - fwidth(more.x) * 26);
+        m.color = lerp(m.color, m.color * 1.25 + 0.012, veins * 0.6);
         m.open = 1 - data.x * 0.92;
         m.soft = 0.35;
-        m.through = m.color * float3(1.35, 1.25, 0.55) * (0.35 + 0.65 * m.open);
+        // Light from behind shows them bright and yellowish, with dark veins.
+        m.through = m.color * lerp(float3(1.30, 1.15, 0.80), float3(1.75, 1.65, 0.45), saturate((m.color.g - m.color.r) / m.color.g * 5)) * (0.35 + 0.65 * m.open) * (1 - 0.55 * veins);
         thirst = 0.25;
     }
     else if (kind == 18) // plaster put on by hand, stained by rain and worn off near the ground
@@ -216,6 +229,14 @@ Material Evaluate(float3 p, float3 local, float3 n, float3 v, float distance, fl
         m.color = lerp(m.color, m.color * float3(0.62, 0.58, 0.45), 0.75 * low);
         height = (Fbm(q * 1.6) * 0.03 + fine * 0.006) * exp(-distance / 25);
         thirst = 0.3;
+    }
+    else if (kind == 19) // charred wood and coals: black and gray, with cracks that glow and breathe
+    {
+        float ash = Fbm(q * 1.3), lumps = Fbm(q * 2.6 + 9), crack = 1 - smoothstep(0, 0.10, abs(Fbm(q * 1.7 + 30) - 0.5));
+        float breath = 0.65 + 0.35 * sin(Air.y * 1.7 + Noise2(p.xz * 6) * 9);
+        m.color = lerp(BaseColor.rgb * (0.5 + lumps), float3(0.30, 0.28, 0.26), smoothstep(0.55, 0.75, ash) * saturate(n.y));
+        m.glow = lerp(float3(1, 0.10, 0.01), float3(1, 0.36, 0.06), crack) * (crack * (0.4 + lumps) + 0.25 * smoothstep(0.45, 0.7, lumps)) * Look.w * breath;
+        height = lumps * 0.012 - crack * 0.006;
     }
     else if (kind == 17) // petals: darker at the heart, and sunlight shines through
     {
@@ -290,7 +311,10 @@ Material Evaluate(float3 p, float3 local, float3 n, float3 v, float distance, fl
         height = lerp(height, uneven * 0.03, lying);
     }
     if (above < 0) m.roughness = 1; // under water nothing glistens
-    m.normal = Bump(Tilt(n, tilt * (1 - water)), p, height * detail, lerp(lerp(0.9, 0.4, Weather.x), 0.12, water));
+    float3 even = Tilt(n, tilt * (1 - water));
+    m.normal = Bump(even, p, height * detail, lerp(lerp(kind == 5 ? 0.6 : 0.9, 0.4, Weather.x), 0.12, saturate(water * 5)));
+    // Steep little edges are only a pixel wide. If they were smooth, they would glitter.
+    if (kind == 5) m.roughness = max(m.roughness, saturate(length(m.normal - even) * 2.2 - 0.25));
     return m;
 }
 
@@ -343,4 +367,13 @@ Drawn SurfaceFragment(Varyings input)
     float distance = length(toCamera);
     float3 v = toCamera / distance;
     return Lit(Evaluate(p, input.local, n, v, distance, input.data, input.more), p, n, v, distance);
+}
+
+/// Leaves nearby. The part of the pixel that is covered goes out as alpha.
+Drawn LeafFragment(Varyings input)
+{
+    float cover = LeafCover(input.more.x, input.more.y * 2 - 1, Look.w, input.data.w);
+    Drawn drawn = SurfaceFragment(input);
+    drawn.color.a = cover;
+    return drawn;
 }

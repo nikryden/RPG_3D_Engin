@@ -1,7 +1,7 @@
 model arbor
 # A garden gate of bent branches with white roses. Walk through along Z.
 material timber kind=wood color=#6a5644 rough=0.85 scale=9
-material leaf  kind=foliage color=#4f7230 rough=0.5
+material leaf  kind=foliage leaf=ivy color=#4f7230 rough=0.5
 material white kind=petal color=#f3ece2 rough=0.6
 part frame timber cell=0.022
   crooked 0.05 0.7

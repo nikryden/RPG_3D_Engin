@@ -1,7 +1,7 @@
 model pots
 # Clay pots with flowers beside a door.
 material clay kind=plaster color=#b06a44 rough=0.85 scale=6
-material leaf kind=foliage color=#4f7230 rough=0.5
+material leaf kind=foliage leaf=ivy color=#4f7230 rough=0.5
 material red  kind=petal color=#d8432f rough=0.6
 material gold kind=petal color=#f2b632 rough=0.6
 part pots clay cell=0.014

@@ -58,6 +58,8 @@ internal sealed class Game : IDisposable
         foreach (var body in World.Physics.Loose) Scene.Add(Models[body.Name], body.Pose(between));
         PressGrass(playing: true);
         foreach (var r in World.Wake.Ripples) Scene.Ripples.Add((new(r.Position, r.Strength), r.Age + between * Physics.Step));
+        var bodies = World.Village.People.Select(p => ((object)p, p.PositionAt(between))).Prepend((World.Player, player));
+        Scene.Pushes.AddRange(World.Trail.Pushes(bodies, World.Time + between * Physics.Step));
         folk.AddTo(Scene, World, between, seconds);
     }
 
@@ -94,7 +96,8 @@ internal sealed class Game : IDisposable
         Scene.Clear();
         Weather = Weather.Towards(Weather.Of(Map.Weather), seconds);
         Scene.Weather = Weather;
-        World.Wind = Weather.Wind;
+        (World.Wind, World.Weather) = (Weather.Wind, Weather);
+        Scene.Traces = World.Traces;
         Scene.Light = Weather.Dim(Daylight.At(hour));
         Scene.Fog = Landscape.Fog * (1 - 0.55f * MathF.Max(Weather.Rain, Weather.Snowfall));
         Scene.Time += seconds;
@@ -121,9 +124,6 @@ internal sealed class Game : IDisposable
             if (!playing || !thing.Loose) PressModel(thing.Model, Map.PositionOf(thing), thing.Scale);
         if (playing) foreach (var body in World.Physics.Loose) PressModel(body.Name, body.Pose(1).Translation, body.Scale);
         Scene.Pressed.Sort((a, b) => Vector3.DistanceSquared(a.AsVector3(), eye).CompareTo(Vector3.DistanceSquared(b.AsVector3(), eye)));
-        foreach (var person in World.Village.People)
-            if (Vector3.DistanceSquared(person.Position, eye) < 25 * 25) Scene.Pressed.Insert(0, new(person.Position, 0.2f));
-        Scene.Pressed.Insert(0, new(World.Player.Position, 0.2f));
     }
 
     /// <summary>Above the water as well.</summary>

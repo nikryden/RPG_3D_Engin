@@ -2,7 +2,7 @@ model beans
 # Beans that climb four poles, tied together at the top.
 material pole kind=wood color=#8a6b48 rough=0.85 scale=9
 material cord kind=cloth color=#b59a68 rough=0.9 scale=40
-material leaf kind=foliage color=#4f8432 rough=0.5
+material leaf kind=foliage leaf=beech color=#4f8432 rough=0.5
 material flower kind=petal color=#d8412f rough=0.5
 material pod kind=petal color=#8db84c rough=0.5
 part poles pole cell=0.012

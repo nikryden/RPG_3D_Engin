@@ -1,6 +1,6 @@
 // People: skin, eyes, hair, cloth and leather. Pictures give the color of skin, eyes and hair; the rest is math.
-Texture2D Picture : register(t2, space2);
-SamplerState PictureSampler : register(s2, space2);
+Texture2D Picture : register(t3, space2);
+SamplerState PictureSampler : register(s3, space2);
 
 struct PersonVaryings
 {

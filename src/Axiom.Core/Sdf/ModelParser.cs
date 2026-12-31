@@ -21,6 +21,7 @@ public static partial class ModelParser
         var growths = new List<Growth>();
         var smokes = new List<Vector3>();
         PointLight? light = null;
+        var fires = new List<Vector4>();
         Plant? plant = null;
 
         for (int i = 0; i < lines.Count;)
@@ -35,16 +36,17 @@ public static partial class ModelParser
                     materials[material.Name] = material;
                     break;
                 case "light": light = ReadLight(line); break;
+                case "fire": fires.Add(new(Number(line, Word(line, 1, "x y z size")), Number(line, Word(line, 2, "x y z size")), Number(line, Word(line, 3, "x y z size")), Positive(line, Word(line, 4, "x y z size")))); break;
                 case "smoke": smokes.Add(new(Number(line, Word(line, 1, "x y z")), Number(line, Word(line, 2, "x y z")), Number(line, Word(line, 3, "x y z")))); break;
                 case "grow" or "bloom": growths.Add(ReadGrowth(lines, ref i, line, materials)); break;
                 case "part": parts.Add(ReadPart(lines, ref i, line, materials)); break;
                 case "plant": plant = ReadPlant(lines, ref i, line, materials); break;
                 default: throw new ModelException(line.Number,
-                    $"unknown '{line.Words[0]}', expected model, material, light, smoke, part, grow, bloom or plant");
+                    $"unknown '{line.Words[0]}', expected model, material, light, smoke, fire, part, grow, bloom or plant");
             }
         }
         if (parts.Count + growths.Count == 0 == plant is null) throw new ModelException(1, "a model needs either parts or a plant");
-        return new(name, parts, light, plant) { Growths = growths, Smokes = smokes };
+        return new(name, parts, light, plant) { Growths = growths, Smokes = smokes, Fires = fires };
     }
 
     private static List<Line> Split(string text)
@@ -186,6 +188,8 @@ public static partial class ModelParser
                 "rough" => m with { Roughness = Math.Clamp(Number(line, value), 0.05f, 1) },
                 "scale" => m with { Scale = Positive(line, value) },
                 "density" => m with { Density = (density = Positive(line, value)).Value },
+                "leaf" => Enum.TryParse<LeafShape>(value, true, out var leaf) && !char.IsDigit(value[0]) ? m with { Leaf = leaf }
+                    : throw new ModelException(line.Number, "leaf must be beech, oak, lance or ivy"),
                 "glow" => m with { Glow = MathF.Max(Number(line, value), 0) },
                 _ => throw new ModelException(line.Number, $"unknown setting '{key}'"),
             };

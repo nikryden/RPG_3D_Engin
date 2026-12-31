@@ -6,7 +6,7 @@ material footing kind=stone color=#8d877a rough=0.9 scale=3
 material planks  kind=wood color=#80603f rough=0.75 scale=7
 material door    kind=wood color=#3f5a52 rough=0.7 scale=8
 material glass   kind=glass color=#ffc878 rough=0.2 glow=0.5
-material ivy     kind=foliage color=#4c6b2a rough=0.5
+material ivy     kind=foliage leaf=ivy color=#4c6b2a rough=0.5
 material rose    kind=petal color=#d8597f rough=0.6
 material pale    kind=petal color=#f0c4c8 rough=0.6
 smoke -3.35 7.0 -0.4

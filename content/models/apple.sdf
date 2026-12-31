@@ -1,7 +1,7 @@
 model apple
 # A small old apple tree with ripe apples.
 material bark kind=bark    color=#6a5a4c rough=0.95 scale=2.6
-material leaf kind=foliage color=#5b7d2f rough=0.5
+material leaf kind=foliage leaf=beech color=#5b7d2f rough=0.5
 material red  kind=petal   color=#c8372a rough=0.35
 
 plant bark leaf seed=33

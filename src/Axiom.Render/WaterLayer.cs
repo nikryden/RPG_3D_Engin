@@ -26,7 +26,7 @@ internal sealed unsafe class WaterLayer(Pipelines pipelines)
 
     /// <summary>Must match the Mist block in mist.hlsl.</summary>
     [InlineArray(64)] private struct MistUniforms { private Vector4 first; }
-    private const int MostFalls = 32, MistPerFall = 40;
+    private const int MostFalls = 32, MistPerFall = 40, PartsPerFire = 26;
 
     private readonly List<GpuModel> visible = [];
 
@@ -80,6 +80,20 @@ internal sealed unsafe class WaterLayer(Pipelines pipelines)
             triangles += model.TriangleCount;
         }
         return triangles;
+    }
+
+    /// <summary>Flames and sparks. They share the lists of the mist.</summary>
+    public void DrawFlames(SDL_GPUCommandBuffer* commands, SDL_GPURenderPass* pass, Scene scene, ViewUniforms view)
+    {
+        if (scene.Fires.Count == 0) return;
+        var eye = view.Eye.AsVector3();
+        var near = scene.Fires.OrderBy(f => Vector3.DistanceSquared(f.AsVector3(), eye)).Take(MostFalls).Reverse().ToList();
+        var fires = new MistUniforms();
+        for (int i = 0; i < near.Count; i++) (fires[i], fires[MostFalls + i]) = (near[i], new(near[i].X * 3.7f + near[i].Z * 1.9f, 0, 0, 0));
+        SDL_BindGPUGraphicsPipeline(pass, pipelines.Flames);
+        SDL_PushGPUVertexUniformData(commands, 0, (nint)(&view), (uint)sizeof(ViewUniforms));
+        SDL_PushGPUVertexUniformData(commands, 1, (nint)(&fires), (uint)sizeof(MistUniforms));
+        SDL_DrawGPUPrimitives(pass, 6, (uint)(near.Count * PartsPerFire), 0, 0);
     }
 
     /// <summary>The mist where waterfalls land. Comes after the water, and uses the same textures.</summary>

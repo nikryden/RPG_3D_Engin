@@ -1,6 +1,6 @@
 model allium
 material stem kind=bark    color=#6b8a45 rough=0.8 scale=5
-material leaf kind=foliage color=#6a8c42 rough=0.55
+material leaf kind=foliage leaf=lance color=#6a8c42 rough=0.55
 material star kind=petal   color=#a45fc4 rough=0.6
 plant stem leaf seed=8
   trunk count=8 height=0.85 radius=0.006 wander=2 spread=0.36 lean=0.2

@@ -1,6 +1,6 @@
 model lavender
 material stem kind=bark    color=#7c8f62 rough=0.8 scale=5
-material leaf kind=foliage color=#7b8f68 rough=0.6
+material leaf kind=foliage leaf=lance color=#7b8f68 rough=0.6
 material head kind=petal   color=#7f68bd rough=0.7
 plant stem leaf seed=9
   trunk count=52 height=0.55 radius=0.0025 wander=4 spread=0.26 lean=0.75

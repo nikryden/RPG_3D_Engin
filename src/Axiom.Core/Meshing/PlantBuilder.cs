@@ -58,8 +58,8 @@ public static class PlantBuilder
         // Fewer leaves have to cover the same area. Needles become tufts, so they grow wider more than longer.
         float length = plant.Leaves.Length * MathF.Pow(thin, needles ? 0.38f : 0.47f);
         float width = plant.Leaves.Width * MathF.Pow(thin, needles ? 0.66f : 0.47f);
-        var vertices = new List<Vertex>(count * (fine ? 6 : 4));
-        var indices = new List<uint>(count * (fine ? 12 : 6));
+        var vertices = new List<Vertex>(count * (fine ? LeafBlade.Vertices : 4));
+        var indices = new List<uint>(count * (fine ? 30 : 6));
         foreach (var leaf in leaves.AsSpan(0, count))
         {
             var face = Vector3.Cross(leaf.Side, leaf.Along);
@@ -69,8 +69,8 @@ public static class PlantBuilder
             var normal = Vector3.Normalize(face * (needles ? 0.35f : 0.6f) + outward * 0.8f);
             float dark = shade.At(leaf.Foot), sway = Sway(plant, leaf.Foot.Y), l = length * leaf.Size, w = width * leaf.Size / 2;
             uint first = (uint)vertices.Count;
-            void Point(float along, float across, float lift = 0) => vertices.Add(new(
-                leaf.Foot + leaf.Along * (along * l) + leaf.Side * (across * w) + face * (lift * w) - new Vector3(0, along * along * l * (needles ? 0 : 0.18f), 0),
+            void Point(float along, float across) => vertices.Add(new(
+                leaf.Foot + leaf.Along * (along * l) + leaf.Side * (across * w) - new Vector3(0, along * along * l * (needles ? 0 : 0.18f), 0),
                 normal, Pack(dark, sway, leaf.Phase, leaf.Tint, along, across * 0.5f + 0.5f, leaf.Swing, along)));
             if (needles)
             {
@@ -79,8 +79,8 @@ public static class PlantBuilder
             }
             else if (fine)
             {
-                Point(0, 0); Point(0.32f, -1, 0.3f); Point(0.32f, 1, 0.3f); Point(0.68f, -0.72f, 0.2f); Point(0.68f, 0.72f, 0.2f); Point(1, 0);
-                indices.AddRange([first, first + 2, first + 1, first + 1, first + 2, first + 4, first + 1, first + 4, first + 3, first + 3, first + 4, first + 5]);
+                LeafBlade.Add(vertices, indices, leaf.Foot, leaf.Along, leaf.Side, face, normal, l, w, 0.18f, plant.Leaf.Leaf == LeafShape.Lance,
+                    (along, across) => Pack(dark, sway, leaf.Phase, leaf.Tint, along, across * 0.5f + 0.5f, leaf.Swing, along));
             }
             else
             {

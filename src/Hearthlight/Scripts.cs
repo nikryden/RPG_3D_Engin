@@ -14,11 +14,14 @@ internal static class Scripts
         using var gui = new Gui(device);
         renderer.Gui = gui;
         var editor = new Editor(game, "unused");
+        world.Weather = Weather.Of(game.Map.Weather);
         if (play == "edit") Edit(game, editor);
         else if (play == "ground") PaintSamples(game, editor);
         else if (play is "water" or "swim") Water(game, editor, play == "swim", (int)(value("--seconds", 1.5f) * 60), new(value("--at", 3), value("--z", -11)));
+        else if (play == "prints") Prints(game, editor, (int)(value("--seconds", 6) * 60), value("--run", 0) > 0);
         else Walk(game, play, (int)(value("--seconds", 1.5f) * 60));
 
+        camera.Yaw += value("--turn", 0) * MathF.PI / 180;
         for (int i = 0; i < 20; i++)
         {
             gui.Begin(width, height, 1 / 60f);
@@ -50,7 +53,8 @@ internal static class Scripts
             var toCrate = Vector3.Normalize(new Vector3(-1.4f, 0, -2.1f) - world.Player.Position with { Y = 0 });
             world.Advance(play switch
             {
-                "walk" => new(game.FromCamera(0, 1) * 3),
+                "walk" => new(game.FromCamera(0, 1) * 1.9f),
+                "run" => new(game.FromCamera(0, 1) * 5.6f),
                 "carry" or "throw" when world.Carrying is null && i < 100 => new(i < 45 ? toCrate * 2 : default, Use: i == 60, Aim: toCrate),
                 "carry" => new(game.FromCamera(0, 1) * 2),
                 "talk" => new(default, Use: i == steps - 60, Aim: game.Aim, Ask: i == steps - 30 ? "work" : null),
@@ -58,6 +62,22 @@ internal static class Scripts
                 _ => default,
             });
         }
+    }
+
+    /// <summary>Walks or runs over sand, mud and a field, painted behind each other away from the camera.</summary>
+    private static void Prints(Game game, Editor editor, int steps, bool run)
+    {
+        var way = game.FromCamera(0, 1);
+        var from = game.World.Player.Position;
+        ReadOnlySpan<Paint> kinds = [Paint.Sand, Paint.Mud, Paint.Field];
+        for (int k = 0; k < kinds.Length; k++)
+            for (int i = 0; i < 90; i++)
+            {
+                var at = from + way * (3 + k * 7f);
+                editor.Changes.Stroke(Brush.Paint, new(at.X, at.Z), 4.2f, 2, 1 / 60f, paint: kinds[k]);
+            }
+        for (int i = 0; i < steps; i++) game.World.Advance(new(way * (run ? 5.6f : 1.9f)));
+        game.Landscape.Refresh(editor.Changes.Changed);
     }
 
     /// <summary>Paints a patch of every kind of ground side by side.</summary>

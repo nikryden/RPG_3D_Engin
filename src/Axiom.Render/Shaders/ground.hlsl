@@ -2,6 +2,31 @@
 // Where layers meet, the higher one shows, so sand fills the gaps between stones.
 struct Layer { float3 color; float height; float roughness; float3 tilt; }; // tilt: a slope that is known exactly
 
+Texture2D Footprints : register(t2, space2); // meters over the ground, see Traces.cs. It repeats every 32 m
+SamplerState FootprintSampler : register(s2, space2);
+
+float Relief(float2 xz) { return Footprints.SampleLevel(FootprintSampler, xz / 32, 0).r * Prints.w; }
+
+/// What feet left here: the height, its slope along x and z, and how much of the sun a rim takes away.
+float4 Print(float2 xz, float distance)
+{
+    float2 from = abs(xz - Prints.xy);
+    float far = max(from.x, from.y);
+    if (far >= Prints.z) return 0;
+    const float e = 0.0156;
+    float here = Relief(xz), l = Relief(xz - float2(e, 0)), r = Relief(xz + float2(e, 0)), b = Relief(xz - float2(0, e)), t = Relief(xz + float2(0, e));
+    if (here == 0 && l == 0 && r == 0 && b == 0 && t == 0) return 0;
+    float shade = 0, side = length(LightDirection.xz);
+    [branch] if (distance < 16 && side > 0.05)
+    {
+        float2 way = LightDirection.xz / side;
+        float rise = max(LightDirection.y, 0.12) / side;
+        for (int i = 1; i <= 7; i++) shade = max(shade, Relief(xz + way * (i * 0.013)) - here - i * 0.013 * rise);
+        shade = smoothstep(0, 0.022, shade);
+    }
+    return float4(here, (r - l) / (2 * e), (t - b) / (2 * e), shade) * smoothstep(Prints.z, Prints.z - 2, far);
+}
+
 /// Colors of stones that a river mixes: greys, and now and then a brown, reddish or almost white one.
 float3 PebbleColor(float own)
 {
@@ -72,19 +97,53 @@ Layer Earthy(float2 xz, float detail, float gravel, float pixel)
     return l;
 }
 
-Layer Sandy(float2 xz, float detail)
+/// Dry sand: a soft relief of old, half filled tracks, wind ripples in some places only, and single grains nearby.
+Layer Sandy(float2 xz, float detail, float shore, float pixel)
 {
-    float bend = Noise2(xz * 0.55) * 7 + Noise2(xz * 2.3) * 1.6;
-    float wave = frac((xz.x * 0.8 + xz.y * 0.6) * 5.2 + bend);
-    float ripple = wave < 0.68 ? smoothstep(0, 0.68, wave) : smoothstep(1, 0.68, wave); // gentle front, steep back
-    float strength = lerp(0.45, 1, Noise2(xz * 0.21 + 8)) * detail;
-    float grain = lerp(0.5, Hash2(floor(xz * 420)), detail * detail), soft = Fbm2(xz * 1.3);
+    float broad = Fbm2(xz * 0.45), soft = Fbm2(xz * 2.6), fine = lerp(0.5, Fbm2(xz * 14), detail);
+    float damp = smoothstep(0.10, 0.42, shore + (broad - 0.5) * 0.25), low = 0, show = 1 - smoothstep(0.03, 0.12, pixel);
+    float2 slope = 0;
+    // Hollows that feet and rain left long ago. No two lie the same way.
+    [loop] for (int size = 0; size < 2; size++)
+    {
+        float2 p = xz * (size == 0 ? 2.1 : 4.7) + size * 7.3, cell = floor(p);
+        for (int y = -1; y <= 1; y++)
+            for (int x = -1; x <= 1; x++)
+            {
+                float2 c = cell + float2(x, y);
+                float own = Hash2(c + 2.7), turn = Hash2(c + 8.9) * 6.28, sine, cosine;
+                if (own > 0.62) continue;
+                sincos(turn, sine, cosine);
+                float2 d = p - c - 0.5 - (float2(Hash2(c + 31.1), Hash2(c + 5.3)) - 0.5) * 0.8;
+                float2 q = float2(d.x * cosine + d.y * sine, -d.x * sine + d.y * cosine) * float2(2.0 + own * 2, 1.5 + own);
+                float r = dot(q, q), deep = (0.35 + own) * exp(-r * 1.9);
+                float2 g = q * float2(2.0 + own * 2, 1.5 + own) * deep;
+                low += deep * (1 - r * 0.9); // with a low rim around it
+                slope += float2(g.x * cosine - g.y * sine, g.x * sine + g.y * cosine) * (size == 0 ? 0.16 : 0.12) * (2 - r * 0.9);
+            }
+    }
+    // Ripples: short, uneven, and only where the wind sweeps.
+    float swept = smoothstep(0.50, 0.68, Fbm2(xz * 0.22 + 8)) * (1 - damp) * (1 - 0.7 * saturate(low));
+    float turn = (xz.x * 0.86 + xz.y * 0.51) / 0.092 + Noise2(xz * 1.1) * 3.2 + Noise2(xz * 3.3) * 1.5 + Noise2(xz * 8) * 0.35;
+    float wave = frac(turn), ripple = (wave < 0.66 ? smoothstep(0, 0.66, wave) : smoothstep(1, 0.66, wave)) * (0.35 + 0.65 * Noise2(xz * 5.5 + 3));
+    ripple = lerp(0.35, ripple, swept * exp(-pixel * 26));
+
+    float2 grain = floor(xz * 640), speck = floor(xz * 330);
+    float near = exp(-pixel * 330), each = lerp(0.5, Hash2(grain), near), odd = Hash2(speck + 77);
     Layer l;
-    l.color = float3(0.375, 0.272, 0.148) * (0.72 + 0.42 * soft) * lerp(1, 0.70 + 0.40 * ripple, strength);
-    l.color *= 0.80 + 0.40 * grain;
-    l.height = 0.030 * ripple * strength + 0.04 * soft + 0.0015 * grain;
-    l.roughness = 0.9;
-    l.tilt = 0;
+    l.color = lerp(float3(0.270, 0.200, 0.122), float3(0.340, 0.262, 0.168), soft) * (0.80 + 0.36 * broad) * (0.93 + 0.14 * fine);
+    l.color *= lerp(1, 0.76 + 0.48 * each, 0.85);
+    // Now and then a dark or a glassy grain.
+    l.color *= lerp(1, odd < 0.035 ? 0.42 : odd > 0.975 ? 1.45 : 1, near);
+    l.color *= 1 - 0.16 * saturate(low) * show + 0.07 * (ripple - 0.35);
+    l.color *= lerp(1, float3(0.50, 0.47, 0.44), damp);
+    l.height = 0.0045 * ripple + 0.007 * soft + 0.0022 * fine + 0.00035 * each;
+    l.roughness = lerp(0.93, 0.66, damp);
+    l.tilt = float3(slope.x, 0, slope.y) * show;
+    // Bits of shell and small stones.
+    float3 bare = l.color;
+    Pebbles(l, xz + 21, 0.026, (0.004 + 0.03 * damp) * smoothstep(0.35, 0.6, broad + damp), pixel);
+    l.color = lerp(l.color, bare, 0.35);
     return l;
 }
 

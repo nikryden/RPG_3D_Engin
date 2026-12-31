@@ -3,7 +3,7 @@ model lamp
 material timber kind=bark color=#7a6a58 rough=0.9 scale=3
 material iron  kind=metal color=#3c3a38 rough=0.5 scale=12
 material glass kind=glass color=#ffb860 rough=0.2 glow=3
-material leaf  kind=foliage color=#4f7230 rough=0.5
+material leaf  kind=foliage leaf=ivy color=#4f7230 rough=0.5
 light 0.92 2.12 0 color=#ffb060 power=9
 part post timber cell=0.03
   crooked 0.07 0.5

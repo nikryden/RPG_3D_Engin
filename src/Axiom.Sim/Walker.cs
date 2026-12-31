@@ -1,4 +1,5 @@
 using System.Numerics;
+using Axiom.Core.People;
 using Axiom.Core.World;
 using JoltPhysicsSharp;
 
@@ -8,7 +9,7 @@ namespace Axiom.Sim;
 public sealed class Walker : IDisposable
 {
     public const float Height = 1.7f;
-    private const float Radius = 0.28f, JumpSpeed = 5.2f, Acceleration = 14;
+    private const float Radius = 0.28f, JumpSpeed = 5.2f, Acceleration = 9;
 
     /// <summary>How deep the feet are while swimming.</summary>
     private const float SwimDepth = 1.2f;
@@ -121,7 +122,7 @@ public sealed class Walker : IDisposable
         if (!OnGround || speed < 0.3f) return;
         // Longer steps at higher speed, as people do.
         float half = Stride * 2;
-        Stride += moved.Length() / (1.1f + 0.28f * speed);
+        Stride += moved.Length() / Gait.StrideLength(speed);
         Footfall = MathF.Floor(Stride * 2) > MathF.Floor(half);
     }
 

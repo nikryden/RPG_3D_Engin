@@ -10,7 +10,11 @@ using Axiom.Sim;
 internal sealed class Folk : IDisposable
 {
     private const string Player = "traveller";
-    private sealed record Figure(GpuModel Model, Mover Mover);
+    private sealed record Figure(GpuModel Model, Mover Mover)
+    {
+        private float sink;
+        public float Sink(float wanted, float seconds) => sink += (wanted - sink) * (1 - MathF.Exp(-seconds * 8));
+    }
 
     private readonly ModelLibrary models;
     private readonly Dictionary<string, Figure> figures = [];
@@ -77,7 +81,9 @@ internal sealed class Folk : IDisposable
     private static Matrix4x4 Place(in Motion m) => Matrix4x4.CreateRotationY(m.Facing) * Matrix4x4.CreateTranslation(m.Position);
 
     private static void Draw(Scene scene, GameWorld world, Figure figure, in Motion motion, float seconds) =>
-        scene.Add(figure.Model, Place(motion), figure.Mover.Update(motion, seconds), world.Terrain.WaterAt(motion.Position.X, motion.Position.Z)?.Level);
+        // Feet stand in soft ground, not on it.
+        scene.Add(figure.Model, Place(motion with { Position = motion.Position - new Vector3(0, figure.Sink(motion.Airborne ? 0 : world.SinkAt(motion.Position), seconds), 0) }),
+            figure.Mover.Update(motion, seconds), world.Terrain.WaterAt(motion.Position.X, motion.Position.Z)?.Level);
 
     /// <summary>Tools are made upright with the butt at the origin.</summary>
     private void DrawTool(Scene scene, string name, Acts.Shaft shaft, Matrix4x4 place)

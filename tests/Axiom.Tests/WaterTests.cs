@@ -140,7 +140,7 @@ public class WaterTests
         Assert.DoesNotContain(map.SceneryIn(2, 1), i => i.Cell == tree.Cell);
         Assert.NotEmpty(map.SceneryIn(2, 1));
         var grid = GroundGrid.Around(map.Terrain, at.X, at.Y);
-        int index = (((int)at.Y - grid.Z) * GroundGrid.Side + (int)at.X - grid.X) * 2 + 1;
+        int index = (((int)at.Y - grid.Z) * GroundGrid.Side + (int)at.X - grid.X) * GroundGrid.Numbers + 1;
         Assert.Equal(255u, grid.Data[index] >> 16 & 255);
     }
 
