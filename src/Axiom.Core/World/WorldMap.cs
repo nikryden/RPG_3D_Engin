@@ -21,6 +21,10 @@ public sealed class WorldMap
     /// <summary>Hour of the day at the start.</summary>
     public float Hour { get; set; } = 17.2f;
     public WeatherKind Weather { get; set; }
+    /// <summary>The time of the year at the start, from 0 on the first day of spring to 1.</summary>
+    public float Year { get; set; } = 0.29f;
+    /// <summary>How many days a season has.</summary>
+    public int SeasonDays { get; set; } = 4;
     /// <summary>How muddy lakes and rivers are, from 0 for a mountain lake to 1 for a pond.</summary>
     public float Mud { get; set; } = UsualMud;
     public const float UsualMud = 0.85f;

@@ -1,11 +1,5 @@
 // What houses are built from: old timber, field stones, straw, lime plaster and leaded glass.
 // Surface comes from surface.hlsl; places are in the model, in meters.
-cbuffer Surface : register(b1, space3)
-{
-    float4 BaseColor;
-    float4 Look; // kind, roughness, pattern scale, glow
-};
-
 /// How bright the day is, 0 at night. Windows are lit when it gets dark.
 float DayLight() { return saturate(dot(Ambient(float3(0, 1, 0)), 0.5)); }
 

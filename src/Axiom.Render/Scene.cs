@@ -28,6 +28,10 @@ public sealed class Scene
     public List<Waterfall> Falls { get; } = [];
     /// <summary>The tops of chimneys and fires that smoke. The nearest 32 falls and smokes are drawn.</summary>
     public List<Vector3> Smokes { get; } = [];
+    /// <summary>Vapor over streams in the cold: the place, in W how much, and where the water flows.</summary>
+    public List<(Vector4 Place, Vector2 Flow)> Vapors { get; } = [];
+    /// <summary>Mouths that breathe. Visible is the breath only in the cold.</summary>
+    public List<Breath> Breaths { get; } = [];
     /// <summary>Flames: the place and the width of the fire.</summary>
     public List<Vector4> Fires { get; } = [];
     /// <summary>Rings that grow in the water: a position and, in W, a strength from 0 to 1, and an age in seconds. The last 48 count.</summary>
@@ -39,6 +43,9 @@ public sealed class Scene
     /// <summary>Seconds, for waves. Separate, so things float exactly on the waves of the simulation.</summary>
     public float WaterTime { get; set; }
     public Weather Weather { get; set; } = Weather.Of(WeatherKind.Sunny);
+
+    /// <summary>What the season does to plants, water and ground.</summary>
+    public Nature Nature { get; set; } = Nature.Summer;
 
     public Daylight Light { get; set; } = Daylight.Studio;
     /// <summary>Draw the sky. Without it the background is one flat color.</summary>
@@ -112,8 +119,13 @@ public sealed class Scene
         Rooms.Clear();
         Falls.Clear();
         Smokes.Clear();
+        Vapors.Clear();
+        Breaths.Clear();
         Fires.Clear();
         Ripples.Clear();
         Silt.Clear();
     }
 }
+
+/// <summary>A mouth, the way it blows, how fast its owner walks, the seconds from one breath to the next, and a number of its own from 0 to 1.</summary>
+public readonly record struct Breath(Vector3 Mouth, Vector3 Way, float Speed, float Period, float Own);

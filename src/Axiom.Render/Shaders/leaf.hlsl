@@ -1,4 +1,11 @@
 // Leaves seen from nearby: their outline is cut out here, with lobes or teeth, and they have veins.
+cbuffer Surface : register(b1, space3)
+{
+    float4 BaseColor;
+    float4 Look;   // kind, roughness, pattern scale, glow. For leaves the last is their shape
+    float4 Autumn; // the color that leaves turn to, and 1 if they do
+};
+
 static const float LeafOak = 1, LeafLance = 2, LeafIvy = 3, LeafNeedle = 4, LeafStraw = 5; // 0 is oval with teeth, as on a beech. See LeafShape in Model.cs
 
 /// Half the width of a leaf at a place along it, 0 to 1. Side is -1 or 1, because the halves of a real leaf differ.
@@ -26,6 +33,23 @@ float LeafWidth(float t, float across, float side, float kind, float own)
     float oval = 0.93 * pow(saturate(sin(PI * pow(s, 0.80))), 0.72);
     float teeth = frac(s * 11 + side * 0.25 + own);
     return max(stalk, oval * (1 - 0.075 * (1 - teeth) * smoothstep(0, 0.1, s)));
+}
+
+/// Leaves are bright in spring, dull in a dry summer, and turn in autumn: first some of them on some trees, in the end all.
+/// More.z is a number of the tree, from 0 to 1.
+void Turn(inout float3 color, float hue, float4 more)
+{
+    float own = frac(hue * 5.13), bright = dot(color, float3(0.3, 0.6, 0.1));
+    color = lerp(color, color * float3(1.30, 1.18, 0.90) + float3(0.012, 0.012, 0.002), Plants.z);
+    color = lerp(color, bright * float3(1.75, 1.35, 0.40), Plants.w * 0.42 * (0.4 + 0.6 * own));
+    float ripe = saturate(Plants.y * 2.3 - 0.55 * own - 0.75 * more.z);
+    if (ripe <= 0) return;
+    // On the way from green to its color a leaf is yellow. Trees of one kind differ, from lighter to deeper and redder.
+    float3 end = Autumn.rgb * lerp(float3(1.22, 1.30, 1.10), float3(0.92, 0.58, 0.75), smoothstep(0.35, 0.95, more.z * 0.75 + own * 0.35)) * lerp(0.72, 1.25, frac(hue * 11.7));
+    float3 yellow = float3(0.42, 0.33, 0.045) * (0.7 + 0.6 * own);
+    color = ripe < 0.5 ? lerp(color, yellow, ripe * 2) : lerp(yellow, end, ripe * 2 - 1);
+    // The last ones are brown and dry.
+    color = lerp(color, float3(0.155, 0.075, 0.030) * (0.7 + 0.7 * own), saturate(1.15 - more.w * 1.5) * ripe * 0.75);
 }
 
 /// A strip of straw holds nine stalks. Returns the number of the one here, 0 to 1, how far it is from its middle, and where it ends.

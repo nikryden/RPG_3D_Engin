@@ -9,12 +9,13 @@ using Axiom.Sim;
 
 // Hearthlight: walk around in a world made of math, and shape it yourself.
 // Controls: click to look around, WASD to walk, Shift to run, Space to jump or climb, E to pick up or put down,
-// left click to throw, wheel to zoom, M to change the mood, P or F12 to save a picture, hold T to pass time, Esc to let go of the mouse and then to quit.
+// left click to throw, wheel to zoom, M to change the mood, P or F12 to save a picture, hold T to pass time (with Shift the days fly by), Esc to let go of the mouse and then to quit.
 // Close to somebody, E starts a talk and the number keys ask about something.
 // F1 opens the world editor, and F1 again plays from there.
 //
 //   --world <name>      a file in content/worlds, without .world. Without this: valley. A new name starts an empty world
-//   --weather <kind>    sunny, cloudy, rain, storm, snow
+//   --weather <kind>    sunny, cloudy, rain, storm, snow, changing
+//   --season <name>     spring, summer, autumn, winter, and --part <0 to 1> how far it has come. Without it the middle
 //   --time <hour>       start at this hour, 0 to 24
 //   --at <x> --z <z>    start at this place
 //   --mud <0 to 1>      how muddy the lake or stream closest to --at is, for this time only
@@ -36,6 +37,7 @@ float Value(string name, float fallback) =>
 string worldFile = Content.Find($"worlds/{Text("--world") ?? "valley"}.world");
 var map = File.Exists(worldFile) ? WorldFile.Load(worldFile) : new WorldMap { Name = Text("--world")! };
 if (Text("--weather") is { } sky) map.Weather = Enum.Parse<WeatherKind>(sky, ignoreCase: true);
+if (Text("--season") is { } season) map.Year = Year.At(Enum.Parse<Season>(season, ignoreCase: true), Value("--part", 0.5f));
 map.Hour = Value("--time", map.Hour);
 map.Start = new(Value("--at", map.Start.X), Value("--z", map.Start.Y));
 
@@ -88,7 +90,7 @@ void Play(float bench)
         // Between two frames, so that the picture is the one on the screen.
         if (window.WasPressed(Key.Snapshot) && saving is null) saving = Snapshots.Take(renderer, game.Scene, camera, width, height);
         if (saving is { IsCompleted: true }) (news, saving) = ((saving.Result, now + 5), null);
-        board.Update(camera.Position, game.FromCamera(1, 0), camera.Target.Y, game.Scene.Light, map.Terrain, game.Weather.Wind, game.Scene.Falls);
+        board.Update(camera.Position, game.FromCamera(1, 0), camera.Target.Y, game.Scene.Light, map.Terrain, game.World.Wind, game.World.Climate.Temperature, game.Scene.Falls);
         if (!window.Present(renderer, game.Scene, camera)) { Thread.Sleep(50); continue; }
 
         frames++;
@@ -96,7 +98,7 @@ void Play(float bench)
         if (now - lastTitle >= 0.5)
         {
             float hour = window.Editing ? map.Hour : world.Hour;
-            window.Title = $"Hearthlight - {map.Name} - {frames / (now - lastTitle):0} fps - {(int)hour:00}:{(int)(hour % 1 * 60):00}";
+            window.Title = $"Hearthlight - {map.Name} - {frames / (now - lastTitle):0} fps - {game.Date(hour)}";
             (lastTitle, frames) = (now, 0);
         }
         if (bench > 0 && now >= bench)
@@ -134,7 +136,8 @@ void Play(float bench)
             var move = game.FromCamera(Axis(Key.Right, Key.Left), bench > 0 ? 1 : Axis(Key.Forward, Key.Back));
             bool heavy = world.Carrying?.Mass > 12;
             move *= window.IsDown(Key.Run) || bench > 0 ? heavy ? 3.2f : 5.6f : heavy ? 1.4f : 1.9f;
-            world.HoursPerSecond = window.IsDown(Key.PassTime) ? 1 : 1 / 60f;
+            world.HoursPerSecond = window.IsDown(Key.PassTime) ? window.IsDown(Key.Run) ? 12 : 1 : 1 / 60f;
+            if (world.HoursPerSecond >= 1) news = (game.Date(world.Hour), now + 1.5);
 
             // The simulation always runs at 60 steps per second. After a long pause it skips instead of racing.
             pending = MathF.Min(pending + seconds, 0.1f);

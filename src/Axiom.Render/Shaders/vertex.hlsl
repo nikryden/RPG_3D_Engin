@@ -9,9 +9,11 @@ cbuffer View : register(b0, space1)
     float4 Wind;                        // direction x and z, strength
     float4 Falling;                     // rain, snowfall, snow on the ground
     float4 Above;                       // the picture from straight above, see common.hlsl
+    float4 Plants, Cold, Strewn, Ripe;        // the season, see common.hlsl
     uint FirstInstance;
     float Give;                         // how far plants give way to people. Below 0 only twigs do
     float Fur;                          // of animals, in meters
+    float Sheds;                        // 1 for leaves that fall in autumn, 2 for flowers, 3 for blossoms, 4 for fruit
 };
 
 /// People who walk here, and where they were a moment ago. Must match PushUniforms in Pushes.cs.
@@ -137,6 +139,15 @@ Varyings PlantVertex(float3 position : TEXCOORD0, float3 normal : TEXCOORD1, flo
     o.position = Blow(o.position, world[3].xyz, data, more, length(world[0].xyz));
     if (Give != 0) o.position = Yield(o.position, world[3].y, Give > 0 ? Give : saturate(more.z * 9));
     o.clip = mul(float4(o.position, 1), ViewProjection);
+    if (Sheds > 0)
+    {
+        // Every tree has its own time, and so has every leaf on it. What fell is not there any more.
+        float tree = Hash(floor(world[3].xyz * 7) + 0.5), leaf = frac(data.w * 41.3 + data.z * 17.7), left = Sheds > 3.5 ? Ripe.y : Sheds > 2.5 ? Ripe.x : Sheds > 1.5 ? Strewn.y : Plants.x;
+        left = saturate(left + (tree - 0.5) * 1.6 * left * (1 - left));
+        if (leaf >= left) o.clip = asfloat(0x7fc00000);
+        o.more.z = tree;
+        o.more.w = left;
+    }
     // Leaves right in front of the camera would hide everything. A point that is not a number removes its triangles.
     if (length(o.position - Eye.xyz) < 1.1) o.clip = asfloat(0x7fc00000);
     return o;

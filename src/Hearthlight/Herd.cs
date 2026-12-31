@@ -47,25 +47,30 @@ internal sealed class Herd(ModelLibrary models, GpuDevice device) : IDisposable
         }, seconds);
         // Fur is many thin layers. Further away fewer will do.
         int layers = far < 4 ? 16 : far < 9 ? 9 : far < 22 ? 5 : 0;
-        scene.Add(models[pet.Model], Place(at, pet.FacingAt(between)), pose, pet.Coat, pet.Own, layers, world.Terrain.WaterAt(at.X, at.Z)?.Level);
+        var (place, head) = (Place(at, pet.FacingAt(between)), rig["head"]);
+        scene.Breaths.Add(new(Vector3.Transform(pose.End(head), place), Vector3.TransformNormal(Vector3.Normalize(pose.End(head) - pose.At(head).Translation), place), pet.Speed, 1.9f, pet.Own));
+        scene.Add(models[pet.Model], place, pose, pet.Coat, pet.Own, layers, world.Terrain.WaterAt(at.X, at.Z)?.Level);
     }
 
     /// <summary>Lily pads lie on the waves and follow their slope. Flowers open in the morning and close in the evening.</summary>
     private void AddLily(Scene scene, GameWorld world, Lily lily, Vector3 eye)
     {
         float far = Vector3.Distance(lily.Position, eye);
-        if (far > 60) return;
+        // Pads unroll in spring and rot in autumn, each in its own time.
+        float t = world.Climate.Time, grown = Terrain.Smooth(0.35f * lily.Own, 0.65f + 0.35f * lily.Own, lily.Flower ? Year.Bloom(t) : Year.Pads(t));
+        if (far > 60 || grown < 0.04f) return;
         var (at, turn, up) = lily.At(scene.WaterTime, world.Wind);
         at.Y += world.Wake.LiftAt(at.X, at.Z);
         var place = Matrix4x4.CreateRotationY(turn) * Matrix4x4.CreateFromQuaternion(Pose.Between(Vector3.UnitY, up)) * Matrix4x4.CreateTranslation(at);
-        float hour = world.Map.Hour + lily.Own, open = Terrain.Smooth(6, 9.5f, hour) * (1 - Terrain.Smooth(17, 20.5f, hour)) * (0.72f + 0.28f * MathF.Abs(MathF.Sin(lily.Own * 90)));
+        float hour = world.Hour + lily.Own, open = Terrain.Smooth(6, 9.5f, hour) * (1 - Terrain.Smooth(17, 20.5f, hour)) * (0.72f + 0.28f * MathF.Abs(MathF.Sin(lily.Own * 90)));
         var model = lily.Flower ? blooms[(int)MathF.Round(open * (LilyShapes.Blooms - 1))] : pads[(int)(lily.Own * 97) % LilyShapes.Pads];
-        scene.Add(model, Matrix4x4.CreateScale(lily.Scale) * place, lily.Own, true);
+        scene.Add(model, Matrix4x4.CreateScale(lily.Scale * grown) * place, lily.Own, true);
         if (far < 14) scene.Add(stem, Matrix4x4.CreateScale(1, lily.Depth, 1) * Matrix4x4.CreateRotationY(turn) * Matrix4x4.CreateTranslation(at));
     }
 
     private void AddFrog(Scene scene, GameWorld world, Frog frog, Vector3 eye, float between)
     {
+        if (frog.Buried) return;
         var at = frog.PositionAt(between);
         if (Vector3.Distance(at, eye) > SmallSight || !models.Has("beasts/frog") || models["beasts/frog"].Rig is not { } rig) return;
         var pose = new RigPose(rig);
@@ -80,6 +85,7 @@ internal sealed class Herd(ModelLibrary models, GpuDevice device) : IDisposable
     private void AddButterfly(Scene scene, Butterfly butterfly, Vector3 eye, float between)
     {
         string name = "beasts/" + butterfly.Coat.ToString().ToLowerInvariant();
+        if (butterfly.Away) return;
         var at = butterfly.PositionAt(between);
         if (Vector3.Distance(at, eye) > SmallSight || !models.Has(name) || models[name].Rig is not { } rig) return;
         var pose = new RigPose(rig);

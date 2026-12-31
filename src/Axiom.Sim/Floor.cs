@@ -13,20 +13,24 @@ internal sealed class Floor
     private readonly bool[] blocked;
     /// <summary>How high the floor boards or steps are above the ground, in every square.</summary>
     private readonly float[] raised, land = [];
+    /// <summary>How deep the still water is, or 0. Where ice carries, people walk over it.</summary>
+    private readonly float[] still = [];
     private readonly Terrain terrain;
+    private readonly Climate? climate;
 
     /// <summary>The height of a floor in a house, or null for the open ground.</summary>
     public float? Level { get; }
 
-    public Floor(Terrain terrain, Vector2 min, Vector2 max, IReadOnlyList<(Mesh Mesh, Matrix4x4 Place, Vector3 Low, Vector3 High)> solids, float? level)
+    public Floor(Terrain terrain, Vector2 min, Vector2 max, IReadOnlyList<(Mesh Mesh, Matrix4x4 Place, Vector3 Low, Vector3 High)> solids, float? level, Climate? climate = null)
     {
-        (this.terrain, corner, Level) = (terrain, min, level);
+        (this.terrain, corner, Level, this.climate) = (terrain, min, level, climate);
         (width, depth) = ((int)MathF.Ceiling((max.X - min.X) / Cell), (int)MathF.Ceiling((max.Y - min.Y) / Cell));
         blocked = new bool[width * depth];
         raised = new float[width * depth];
         if (level is not null) Array.Fill(raised, float.NaN);
         else
         {
+            still = new float[blocked.Length];
             land = new float[(width + 1) * (depth + 1)];
             for (int i = 0; i < land.Length; i++) land[i] = terrain.Height(min.X + i % (width + 1) * Cell, min.Y + i / (width + 1) * Cell);
         }
@@ -40,7 +44,10 @@ internal sealed class Floor
             var p = Middle(at);
             float here = Land(p);
             bool steep = MathF.Abs(Land(p + new Vector2(0.3f, 0)) - here) + MathF.Abs(Land(p + new Vector2(0, 0.3f)) - here) > 0.32f;
-            if (steep || terrain.WaterAt(p.X, p.Y) is { } water && water.Level - here > 0.3f) blocked[at] = true;
+            var water = terrain.WaterAt(p.X, p.Y);
+            float deep = water is { } w ? w.Level - here : 0;
+            if (deep > 0 && water!.Value.Flow.Length() < 0.05f && !blocked[at]) still[at] = deep;
+            else if (steep || deep > 0.3f) blocked[at] = true;
         }
     }
 
@@ -56,12 +63,15 @@ internal sealed class Floor
     public Vector2 Middle(int cell) => Middle(cell % width, cell / width);
     private bool Covers(Vector2 p) => p.X >= corner.X && p.Y >= corner.Y && (p - corner).X < width * Cell && (p - corner).Y < depth * Cell;
     private int CellOf(Vector2 p) => Math.Clamp((int)((p.Y - corner.Y) / Cell), 0, depth - 1) * width + Math.Clamp((int)((p.X - corner.X) / Cell), 0, width - 1);
-    public bool IsFree(Vector2 p) => Covers(p) && !blocked[CellOf(p)];
-    private bool Open(int x, int z) => x >= 0 && z >= 0 && x < width && z < depth && !blocked[z * width + x];
+    /// <summary>Deep water is in the way, until there is ice on it.</summary>
+    private bool Blocked(int at) => blocked[at] || still.Length > 0 && still[at] > 0.3f && !Frozen(at);
+    private bool Frozen(int at) => still.Length > 0 && still[at] > 0 && climate is { Ice: >= Ice.Holds } && Ice.Thickness(climate, still[at], 0) >= Ice.Holds;
+    public bool IsFree(Vector2 p) => Covers(p) && !Blocked(CellOf(p));
+    private bool Open(int x, int z) => x >= 0 && z >= 0 && x < width && z < depth && !Blocked(z * width + x);
     public bool HasGround(Vector2 p) => Covers(p) && !float.IsNaN(raised[CellOf(p)]);
 
     /// <summary>How high feet stand here.</summary>
-    public float GroundAt(Vector2 p) => (Level ?? terrain.Height(p.X, p.Y)) + (HasGround(p) ? raised[CellOf(p)] : 0);
+    public float GroundAt(Vector2 p) => Covers(p) && Frozen(CellOf(p)) && terrain.WaterAt(p.X, p.Y) is { } ice ? MathF.Max(ice.Level, terrain.Height(p.X, p.Y)) : (Level ?? terrain.Height(p.X, p.Y)) + (HasGround(p) ? raised[CellOf(p)] : 0);
 
     /// <summary>Marks what is in the way between the shins and the top of the head, and how high the floor is.</summary>
     private void Mark(Mesh mesh, Matrix4x4 place)

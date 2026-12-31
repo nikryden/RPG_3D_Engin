@@ -22,6 +22,7 @@ public sealed class GameWorld : IDisposable
     private readonly Dictionary<(int, int), Task<GroundShape>> ground = [];
     private readonly HashSet<(int, int)> added = [];
     private readonly IReadOnlyDictionary<string, BakedModel> models;
+    internal IReadOnlyDictionary<string, BakedModel> Models => models;
     private readonly List<SoundEvent> sounds = [];
     private LooseBody? thrown;
     private int thrownSteps;
@@ -44,8 +45,9 @@ public sealed class GameWorld : IDisposable
     public float HoursPerSecond { get; set; } = 1 / 60f;
     /// <summary>Seconds since the start. Waves follow it.</summary>
     public float Time { get; private set; }
-    /// <summary>Strength of the wind, which makes the waves.</summary>
-    public float Wind { get; set; } = 0.3f;
+    /// <summary>Strength of the wind, which makes the waves. Under ice there are none.</summary>
+    public float Wind { get => gale ?? Weather.Wind * (1 - Terrain.Smooth(0.004f, 0.035f, Climate.Ice)); set => gale = value; }
+    private float? gale;
     /// <summary>Sounds made in the last step.</summary>
     public IReadOnlyList<SoundEvent> Sounds => sounds;
 
@@ -54,6 +56,7 @@ public sealed class GameWorld : IDisposable
     {
         (Map, this.models, Village) = (map, models, new(this, people ?? new Dictionary<string, PersonCard>()));
         Wildlife = new(this, models);
+        ice = new(Physics, map.Terrain);
         Player = new(Physics, OnGround(map.Start.X, map.Start.Y), Terrain);
         Hour = map.Hour;
         Restart();
@@ -70,6 +73,8 @@ public sealed class GameWorld : IDisposable
         ground.Clear();
         added.Clear();
         Physics.Clear();
+        ice.Clear();
+        Climate.Settle(Map);
         sounds.Clear();
         Wake.Clear();
         Silt.Clear();
@@ -113,8 +118,11 @@ public sealed class GameWorld : IDisposable
     public Traces Traces { get; } = new();
     /// <summary>Where people pushed plants aside.</summary>
     public Trail Trail { get; } = new();
-    /// <summary>What falls and lies on the ground. The game sets it.</summary>
-    public Weather Weather { get; set; } = Weather.Of(WeatherKind.Sunny);
+    /// <summary>The season, how warm it is, and the snow and ice that come from it.</summary>
+    public Climate Climate { get; } = new();
+    /// <summary>What falls and lies on the ground.</summary>
+    public Weather Weather { get => Climate.Weather; set => Climate.Set(value); }
+    private readonly IceSheet ice;
 
     /// <summary>Moves the world forward by 1/60 second.</summary>
     public void Advance(Wishes wishes)
@@ -122,11 +130,13 @@ public sealed class GameWorld : IDisposable
         sounds.Clear();
         Time += Physics.Step;
         Hour = (Hour + HoursPerSecond * Physics.Step) % 24;
+        Climate.Advance(HoursPerSecond * Physics.Step, Hour);
+        Freeze();
         NeedGround(Player.Position, wait: false);
         foreach (var body in Physics.Loose)
             if (body.Awake) NeedGround(body.Position, wait: true, around: 0);
 
-        Player.Advance(wishes.Move, wishes.Jump, Floating.Surface(Terrain, Player.Position.X, Player.Position.Z, Time, Wind), Carrying is null);
+        Player.Advance(wishes.Move, wishes.Jump, Floating.Open(this, Player.Position.X, Player.Position.Z), Carrying is null);
         InReach = Carrying is null ? FindInReach(wishes.Aim) : null;
         Village.Advance(wishes);
         Doors.Advance(Village.People.Select(p => p.Position).Prepend(Player.Position).Concat(Wildlife.Pets.Where(p => !p.Balancing && p.Speed > 0.05f).Select(p => p.Position)));
@@ -142,7 +152,7 @@ public sealed class GameWorld : IDisposable
         Chests.Advance(wishes.Move == default);
         if (Carrying is not null) Carry(wishes);
         foreach (var body in Physics.Loose)
-            if (body != Carrying && Floating.Push(body, Terrain, Player.Position, Time, Wind) is > 0.8f and var hit)
+            if (body != Carrying && (body.InWater || Ice.Carries(Climate, Terrain, body.Center.X, body.Center.Z) is not { } top || body.Center.Y < top) && Floating.Push(body, Terrain, Player.Position, Time, Wind) is > 0.8f and var hit)
                 sounds.Add(new(SoundKind.Splash, body.Center, Math.Clamp(hit / 7, 0.15f, 1), body.Mass));
         Wildlife.Advance();
         StirWater();
@@ -150,6 +160,16 @@ public sealed class GameWorld : IDisposable
         Physics.Advance();
         if (thrown is not null && --thrownSteps == 0) { thrown.Carried = false; thrown = null; }
         Listen();
+    }
+
+    /// <summary>Ice comes and goes. Whoever is in the water when it closes ends up on top.</summary>
+    private void Freeze()
+    {
+        if (ice.Advance(Climate, Player.Position))
+            foreach (var body in Physics.Loose) body.Wake();
+        float? level = Ice.Carries(Climate, Terrain, Player.Position.X, Player.Position.Z);
+        if (level is { } top && Player.Position.Y < top - 0.03f && Player.Climbing is null) Player.MoveTo(Player.Position with { Y = top + 0.02f });
+        Player.Grip = level is { } on && MathF.Abs(Player.Position.Y - on) < 0.08f ? 0.22f + 0.5f * Weather.Snow : 1;
     }
 
     /// <summary>Feet leave prints, and bodies push plants aside.</summary>

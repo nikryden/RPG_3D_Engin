@@ -1,6 +1,6 @@
 model hydrangea
 # A round bush with blue balls of blossom.
-material leaf kind=foliage leaf=beech color=#4d7330 rough=0.5
+material leaf kind=foliage leaf=beech autumn=#a05a2a color=#4d7330 rough=0.5
 material blue kind=petal color=#6f8fe0 rough=0.6
 material pale kind=petal color=#cfd6f2 rough=0.6
 grow leaves leaf density=900 length=0.11 width=0.075 depth=0.20 patch=0.4 seed=2

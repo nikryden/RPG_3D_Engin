@@ -31,7 +31,7 @@ Varyings FlowerVertex(uint id : SV_VertexID, uint instance : SV_InstanceID)
     float steep = 1 - 1 / sqrt(1 + dot(slope, slope));
     // They come in drifts, and grow in tall grass and on what is painted as meadow.
     float drift = smoothstep(0.36, 0.62, Fbm2(xz * 0.16 + 12)), chance = max(meadow, wild * (0.12 + 0.88 * drift));
-    if (bare > 0.08 || shore > 0.45 || steep > 0.12 || Roll(state) > chance * (1 - Falling.z)) return Nothing();
+    if (bare > 0.08 || shore > 0.45 || steep > 0.12 || Roll(state) > chance * (1 - Falling.z) * Strewn.y * (1 - 0.5 * Plants.w)) return Nothing();
 
     float distance = length(root - Eye.xyz), keep = 1 / (1 + distance * distance / 400), rank = (instance + 0.5) / Place.w;
     float size = (1 - smoothstep(38, 47, distance)) * smoothstep(0, 0.2, 1 - rank / keep) * (0.8 + 0.4 * Roll(state));

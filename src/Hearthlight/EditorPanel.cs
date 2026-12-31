@@ -148,9 +148,20 @@ internal static class EditorPanel
         float hour = map.Hour;
         if (ImGui.SliderFloat("Hour", ref hour, 0, 23.99f, $"{(int)hour:00}:{hour % 1 * 60:00}", ImGuiSliderFlags.NoInput)) (map.Hour, editor.StartChanged) = (hour, true);
 
+        // The season, how far it has come, and how many days it takes.
+        int season = (int)Year.SeasonAt(map.Year);
+        string[] seasons = Enum.GetNames<Season>();
+        if (ImGui.Combo("Season", ref season, seasons, seasons.Length)) (map.Year, editor.StartChanged) = (Year.At((Season)season, Year.PartAt(map.Year)), true);
+        float part = Year.PartAt(map.Year);
+        if (ImGui.SliderFloat("Early or late", ref part, 0, 1, part < 0.33f ? "early" : part < 0.67f ? "middle" : "late", ImGuiSliderFlags.NoInput))
+            (map.Year, editor.StartChanged) = (Year.At((Season)season, part), true);
+        int days = map.SeasonDays;
+        if (ImGui.SliderInt("Days in a season", ref days, 1, 90)) (map.SeasonDays, editor.StartChanged) = (Math.Clamp(days, 1, 90), true);
+
         int weather = (int)map.Weather;
         string[] kinds = Enum.GetNames<WeatherKind>();
         if (ImGui.Combo("Weather", ref weather, kinds, kinds.Length)) (map.Weather, editor.StartChanged) = ((WeatherKind)weather, true);
+        ImGui.TextDisabled(editor.Game.Date(map.Hour));
 
         float mud = map.Mud;
         if (ImGui.SliderFloat("Mud in all water", ref mud, 0, 1, "%.2f"))

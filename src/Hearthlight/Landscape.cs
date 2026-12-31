@@ -36,8 +36,25 @@ internal sealed class Landscape(GpuDevice device, WorldMap map, ModelLibrary mod
         if (grassLoading is { } task && (wait || task.IsCompleted)) (Grass, grassLoading) = (task.GetAwaiter().GetResult(), null);
         if (grassLoading is not null || !grassOutdated && Grass is not null && Grass.Away(eye.X, eye.Z) < 12) return;
         grassOutdated = false;
-        grassLoading = Task.Run(() => GroundGrid.Around(map.Terrain, eye.X, eye.Z));
+        var trees = Shedding(eye);
+        grassLoading = Task.Run(() => GroundGrid.Around(map.Terrain, eye.X, eye.Z, trees));
         if (wait) UpdateGrass(eye, wait);
+    }
+
+    /// <summary>The trees around a place that lose their leaves in autumn.</summary>
+    private List<(Vector2 At, float Crown, float Height)> Shedding(Vector3 eye)
+    {
+        var found = new List<(Vector2, float, float)>();
+        void Add(string name, Vector3 at, float scale)
+        {
+            if (!models.Has(name) || models.Baked[name] is not { IsPlant: true, Bounds: var box } model || box.Size.Y * scale < 1.4f || !model.Levels[0].Any(p => p.Material.Sheds)) return;
+            found.Add((new(at.X, at.Z), MathF.Max(box.Size.X, box.Size.Z) * 0.5f * scale, box.Max.Y * scale));
+        }
+        foreach (var chunk in chunks.Values)
+            foreach (var item in chunk.Scenery ?? [])
+                if (Vector3.DistanceSquared(item.Transform.Translation, eye) < 100 * 100) Add(item.Model, item.Position, item.Scale);
+        foreach (var thing in map.Things.Values) if (!thing.Loose) Add(thing.Model, map.PositionOf(thing), thing.Scale);
+        return found;
     }
 
     public int Loading => chunks.Values.Count(c => c.Loading is not null);
@@ -103,8 +120,32 @@ internal sealed class Landscape(GpuDevice device, WorldMap map, ModelLibrary mod
     private List<Waterfall> FallsIn(int x, int z) => Waterfalls.Between(map.Terrain, x * Terrain.ChunkSize, z * Terrain.ChunkSize,
         (x + 1) * Terrain.ChunkSize - 1, (z + 1) * Terrain.ChunkSize - 1);
 
+    private readonly List<(Vector4 Place, Vector2 Flow)> streams = [];
+    private (int, int) streamsAround = (int.MinValue, 0);
+
+    /// <summary>Places on flowing water near somebody, for the vapor in the cold.</summary>
+    private void FindStreams(Vector3 center)
+    {
+        const int Cell = 3, Sight = 36;
+        var here = ((int)MathF.Floor(center.X / 4), (int)MathF.Floor(center.Z / 4));
+        if (here == streamsAround) return;
+        streamsAround = here;
+        streams.Clear();
+        int x0 = (int)MathF.Floor(center.X / Cell), z0 = (int)MathF.Floor(center.Z / Cell);
+        for (int z = z0 - Sight / Cell; z <= z0 + Sight / Cell; z++)
+            for (int x = x0 - Sight / Cell; x <= x0 + Sight / Cell; x++)
+                if (map.Terrain.WaterAt(x * Cell, z * Cell) is { } water && water.Level - map.Terrain.Height(x * Cell, z * Cell) > 0.08f && water.Flow.Length() > 0.08f)
+                    streams.Add((new(x * Cell, water.Level, z * Cell, Terrain.Smooth(Sight, Sight * 0.55f, Vector2.Distance(new(x * Cell, z * Cell), new(center.X, center.Z)))), water.Flow));
+    }
+
     public void AddTo(Scene scene, Vector3 center)
     {
+        float cold = Terrain.Smooth(2, -5, scene.Nature.Cold.X);
+        if (cold > 0)
+        {
+            FindStreams(center);
+            foreach (var (place, flow) in streams) if (place.W > 0.01f) scene.Vapors.Add((place with { W = place.W * cold }, flow));
+        }
         float reach = SceneryRadius * Terrain.ChunkSize;
         foreach (var chunk in chunks.Values)
         {

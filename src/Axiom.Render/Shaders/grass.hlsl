@@ -64,9 +64,11 @@ Varyings GrassVertex(uint id : SV_VertexID, uint instance : SV_InstanceID)
     float wild = max(Wildness(xz, dot(w, float4(g00.z & 255, g10.z & 255, g01.z & 255, g11.z & 255)) / 255), meadow * 0.55);
     height = lerp(height, lerp(0.30, 0.66, tuft * 0.45 + patch * 0.55) * (0.55 + 0.65 * Roll(state)), wild);
     height = lerp(height, 0.22 + 0.34 * tuft * Roll(state), brink * 0.7);
-    height *= (0.45 + 0.55 * amount) * size * (1 - 0.35 * Falling.z);
+    // Young in spring, thinner where it is parched, and lying down in winter.
+    float moist = max(smoothstep(0.02, 0.4, shore), (dot(w, float4(g00.z >> 8 & 255, g10.z >> 8 & 255, g01.z >> 8 & 255, g11.z >> 8 & 255)) / 255) * 0.75);
+    height *= (0.45 + 0.55 * amount) * size * (1 - 0.35 * Falling.z) * (1 - 0.38 * Strewn.z) * (1 - 0.15 * Plants.w * (1 - moist));
     float pick = Roll(state), shade = Roll(state);
-    bool stalk = pick > lerp(0.965, 0.935, wild); // a stalk with seeds
+    bool stalk = pick > lerp(0.965, 0.935, wild) + 0.05 * Plants.z; // a stalk with seeds
     if (stalk) height = height * 1.3 + 0.06 * size;
 
     if (reed)
@@ -111,11 +113,11 @@ Varyings GrassVertex(uint id : SV_VertexID, uint instance : SV_InstanceID)
 
     float3 normal = normalize(cross(side, along));
     normal *= dot(normal, view) < 0 ? -1 : 1;
-    float3 color = GrassTint(xz) * lerp(0.75, 1.35, shade) * lerp(lerp(0.8, 0.55, wild), 1.5, t);
+    float3 color = GrassTint(xz, moist) * lerp(0.75, 1.35, shade) * lerp(lerp(0.8, 0.55, wild), 1.5, t);
     color = lerp(color, color * float3(1.10, 1.16, 0.75), wild * (1 - 0.6 * frac(shade * 17)));
     color = lerp(color, float3(0.24, 0.19, 0.085) * (0.6 + 0.6 * t), stalk ? 0.85 : step(0.9, pick) * 0.5);
     if (stalk && t > 0.6) color = lerp(color, float3(0.20, 0.13, 0.085), 0.6 * wild);
-    if (reed) color = stalk && t > 0.6 ? float3(0.085, 0.042, 0.018) : lerp(float3(0.10, 0.12, 0.035), float3(0.20, 0.19, 0.075), shade) * lerp(0.6, 1.15, t);
+    if (reed) color = lerp(1, float3(1.55, 1.15, 0.80), max(Strewn.z, 0.35 * Plants.w)) * (stalk && t > 0.6 ? float3(0.085, 0.042, 0.018) : lerp(float3(0.10, 0.12, 0.035), float3(0.20, 0.19, 0.075), shade) * lerp(0.6, 1.15, t));
     color = lerp(color, float3(0.30, 0.25, 0.13), Falling.z * 0.8); // what sticks out of the snow is dry
 
     Varyings o;

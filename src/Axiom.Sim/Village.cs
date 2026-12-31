@@ -58,7 +58,7 @@ public sealed class Village(GameWorld world, IReadOnlyDictionary<string, PersonC
                 foreach (var item in map.SceneryIn(x, z))
                     if (models.TryGetValue(item.Model, out var model) && model.Blocks) solids.Add((model.Solid, item.Transform));
         var rises = map.Things.Values.Where(t => !t.Loose && models.ContainsKey(t.Model)).SelectMany(t => models[t.Model].Rises.Select(r => (r, map.PlaceOf(t)))).ToList();
-        return Task.Run(() => new Paths(map.Terrain, min, max, solids, rises));
+        return Task.Run(() => new Paths(map.Terrain, min, max, solids, rises, world.Climate));
     }
 
     internal void Advance(Wishes wishes)

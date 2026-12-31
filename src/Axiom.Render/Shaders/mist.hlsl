@@ -3,7 +3,7 @@
 cbuffer Mist : register(b1, space1)
 {
     float4 Feet[32]; // where water lands: x, height, z, and how far it fell. For smoke: the top of the chimney
-    float4 Ways[32]; // the direction it came from: x and z. Then 1 for smoke
+    float4 Ways[32]; // the direction it came from: x and z. Then 1 for smoke, 2 for vapor over cold streams, and from 3 on breath: see WaterLayer.DrawMist
 };
 #endif
 
@@ -15,13 +15,60 @@ struct MistVaryings
 };
 
 #ifdef VERTEX
+MistVaryings Puff(float3 p, float size, float strength, float own, float2 corner)
+{
+    float distance = length(p - Eye.xyz);
+    p += (normalize(RayRight.xyz) * corner.x + normalize(RayUp.xyz) * corner.y) * size;
+    MistVaryings o;
+    o.uv = corner;
+    o.look = float4(strength, 0, own, distance);
+    o.clip = mul(float4(p, 1), ViewProjection);
+    return o;
+}
+
+/// In freezing air water that still flows is the warmest thing around, and steams. Each place has 12 low, flat clouds.
+MistVaryings VaporVertex(uint instance, float2 corner)
+{
+    float4 place = Feet[instance / 12];
+    uint state = Scramble((uint)(int)(place.x * 16) * 73856093u ^ (uint)(int)(place.z * 16) * 19349663u ^ instance % 12);
+    float life = 5 + 3 * Roll(state), turn = Eye.w / life + Roll(state), age = frac(turn);
+    state = Scramble(state + (uint)floor(turn) * 31u);
+    float own = Roll(state);
+    float3 p = place.xyz + float3(Roll(state) - 0.5, 0, Roll(state) - 0.5) * float3(3.4, 0, 3.4);
+    p.y += 0.10 + age * (0.35 + 0.55 * own);
+    p.xz += Ways[instance / 12].xy * age * 0.8 + Wind.xy * (0.05 + Wind.z * 1.4) * age * life * 0.5 + 0.25 * float2(sin(Eye.w * 0.5 + own * 30), cos(Eye.w * 0.4 + own * 50));
+    float away = length(p - Eye.xyz);
+    return Puff(p, 0.45 + 0.8 * age, place.w * 0.30 * saturate(age * 4) * (1 - age) * saturate(away * 0.7 - 0.6), own, corner);
+}
+
+/// Breath that can be seen: a short cloud from the mouth that slows down, rises and is gone.
+MistVaryings BreathVertex(uint instance, float2 corner)
+{
+    float4 mouth = Feet[instance / 10], way = Ways[instance / 10];
+    float period = (way.z - 3) * 10, k = (instance % 10) / 10.0, turn = Eye.w / period + mouth.w - k * 0.22, seconds = frac(turn) * period, life = 1.7, age = seconds / life;
+    uint state = Scramble(instance * 7919u + (uint)(int)floor(turn) * 31u);
+    float own = Roll(state), a = Roll(state) - 0.5, b = Roll(state) - 0.5, far = 0.34 * (1 - exp(-seconds * 3.2));
+    float3 p = mouth.xyz + float3(way.x, 0, way.y) * far * (1 - 0.4 * k);
+    // Whoever walks leaves it behind.
+    p -= float3(way.x, 0, way.y) * way.w * seconds;
+    p.y += -0.02 * saturate(seconds * 4) + 0.10 * age * age;
+    p += float3(a, b, a * b * 4) * 0.10 * age;
+    p.xz += Wind.xy * Wind.z * 0.5 * seconds * age;
+    float away = length(p - Eye.xyz), cold = smoothstep(5, -4, Cold.x);
+    MistVaryings o = Puff(p, 0.018 + 0.11 * sqrt(saturate(age)), age < 1 ? cold * 0.30 * saturate(age * 9) * pow(1 - age, 1.6) * smoothstep(26, 16, away) * saturate(away * 2 - 0.4) : 0, own, corner);
+    o.look.y = -0.25; // small, so it may come close to a face
+    return o;
+}
+
 /// Every fall has 40 of these: puffs that rise and spread, and drops that jump up and fall back. Each lives shortly
 /// and then starts again somewhere else.
 MistVaryings MistVertex(uint id : SV_VertexID, uint instance : SV_InstanceID)
 {
     static const float2 Corners[6] = { float2(-1, -1), float2(1, -1), float2(1, 1), float2(-1, -1), float2(1, 1), float2(-1, 1) };
+    if (Ways[0].z > 2.5) return BreathVertex(instance, Corners[id]);
+    if (Ways[0].z > 1.5) return VaporVertex(instance, Corners[id]);
     float4 foot = Feet[instance / 40];
-    bool smoke = Ways[instance / 40].z > 0.5;
+    bool smoke = Ways[instance / 40].z > 0.5 && Ways[instance / 40].z < 1.5;
     float2 way = Ways[instance / 40].xy, side = float2(-way.y, way.x);
     uint state = Scramble(instance * 7919u + 13u);
     bool drop = instance % 40 >= 14 && !smoke;
@@ -86,7 +133,7 @@ float4 MistFragment(MistVaryings input) : SV_Target0
         uint2 size;
         Nearness.GetDimensions(size.x, size.y);
         float behind = 1 / max(Nearness.SampleLevel(NearnessSampler, input.clip.xy / size, 0).r, 1e-5);
-        soft *= saturate((behind - input.look.w) / 0.6);
+        soft *= saturate((behind - input.look.w) / (input.look.y < -0.1 && input.look.y > -0.5 ? 0.08 : 0.6));
     }
     float3 light = Ambient(float3(0, 1, 0)) * 0.95 + LightColor.rgb * (0.05 + 0.12 * saturate(LightDirection.y));
     if (input.look.y < -0.5) light *= float3(0.86, 0.87, 0.90);

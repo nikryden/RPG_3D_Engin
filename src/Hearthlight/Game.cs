@@ -77,10 +77,20 @@ internal sealed class Game : IDisposable
         herd.AddTo(Scene, World, Camera.Position, between, seconds);
     }
 
+    private (float, int, float, WeatherKind) settled;
+
+    /// <summary>For example "summer, day 2, 14:30, 21 °C".</summary>
+    public string Date(float hour) =>
+        $"{World.Climate.Season.ToString().ToLowerInvariant()}, day {World.Climate.Day}, {(int)hour:00}:{(int)(hour % 1 * 60):00}, {MathF.Round(World.Climate.Temperature) + 0f:0} °C";
+
     /// <summary>Collects everything to draw while editing: the world as it is when the game starts.</summary>
     public void ComposeEdit(float seconds, bool wait = false)
     {
         KeepCameraAboveGround();
+        // The picture follows the sliders for season, hour and weather at once.
+        var chosen = (Map.Year, Map.SeasonDays, Map.Hour, Map.Weather);
+        if (chosen != settled) World.Climate.Settle(Map);
+        settled = chosen;
         Scene.WaterTime += seconds;
         Begin(Camera.Target, Map.Hour, seconds, wait);
         foreach (var thing in Map.Things.Values) Draw(thing);
@@ -136,7 +146,10 @@ internal sealed class Game : IDisposable
     private void Draw(Thing thing, float turned = 0, float open = 0)
     {
         if (!Models.Has(thing.Model)) return;
-        Scene.Add(Models[thing.Model], Matrix4x4.CreateRotationY(turned) * Map.PlaceOf(thing));
+        // Crops grow from spring to summer, and are gone after the harvest.
+        float grown = thing.Model.StartsWith("field/") && (Models.Baked[thing.Model].IsPlant || thing.Model.EndsWith("pumpkin")) ? Year.Crops(World.Climate.Time) : 1;
+        if (grown < 0.05f) return;
+        Scene.Add(Models[thing.Model], Matrix4x4.CreateScale(0.5f + 0.5f * grown, grown, 0.5f + 0.5f * grown) * Matrix4x4.CreateRotationY(turned) * Map.PlaceOf(thing));
         if (Models.Baked[thing.Model].Lid is { } lid && Models.Has(lid.Model)) Scene.Add(Models[lid.Model], lid.At(open) * Map.PlaceOf(thing));
     }
 
@@ -146,12 +159,13 @@ internal sealed class Game : IDisposable
         Landscape.Update(center, wait);
         Scene.Clear();
         Scene.Rooms.AddRange(Room.In(Map, RoomIn));
-        Weather = Weather.Towards(Weather.Of(Map.Weather), seconds);
+        Weather = World.Weather;
+        var climate = World.Climate;
         Scene.Weather = Weather;
+        Scene.Nature = Nature.Of(climate);
         Scene.Mud = Map.Mud;
-        (World.Wind, World.Weather) = (Weather.Wind, Weather);
         Scene.Traces = World.Traces;
-        Scene.Light = Weather.Dim(Daylight.At(hour));
+        Scene.Light = Weather.Dim(Daylight.At(hour, Year.Winter(climate.Time)));
         Scene.Fog = Landscape.Fog * (1 - 0.55f * MathF.Max(Weather.Rain, Weather.Snowfall));
         Scene.Time += seconds;
         Landscape.AddTo(Scene, center);

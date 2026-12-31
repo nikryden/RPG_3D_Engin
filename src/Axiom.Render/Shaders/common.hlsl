@@ -21,6 +21,11 @@ cbuffer Frame : register(b0, space3)
     float4 Others[20];       // lamps without shadows: place and color of each. The place has the number of its room in w
     float4 Above;            // the picture from straight above: middle x and z, half its size (0 is none), height of its upper end
     float4 Rooms[8];         // houses nearby: middle x and z, sine and cosine of the turn, then half length, half width, height where the roof closes in, height of the ridge
+    // The season, see Nature.cs
+    float4 Plants;           // leaves on the trees, how far they turned, how fresh they are, how parched the grass is
+    float4 Cold;             // degrees Celsius, thickness of ice in meters, how much it melts, white frost
+    float4 Strewn;           // fallen leaves, open flowers, how dead the grass is, leaves in the air
+    float4 Ripe;             // blossoms of fruit trees, their fruit
 };
 
 static const float AboveRange = 120; // meters from the upper to the lower end of the picture from above. As in FromAbove.cs

@@ -249,6 +249,8 @@ public static partial class ModelParser
                 "density" => m with { Density = (density = Positive(line, value)).Value },
                 "leaf" => Enum.TryParse<LeafShape>(value, true, out var leaf) && !char.IsDigit(value[0]) ? m with { Leaf = leaf }
                     : throw new ModelException(line.Number, "leaf must be beech, oak, lance, ivy, needle or straw"),
+                "autumn" => m with { Autumn = value == "green" ? new(-1) : ReadColor(line, value) },
+                "season" => m with { Ripens = value switch { "blossom" => 1, "fruit" => 2, _ => throw new ModelException(line.Number, "season must be blossom or fruit") } },
                 "fur" => m with { Glow = MathF.Max(Number(line, value), 0) },
                 "glow" => m with { Glow = MathF.Max(Number(line, value), 0) },
                 _ => throw new ModelException(line.Number, $"unknown setting '{key}'"),

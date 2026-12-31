@@ -30,7 +30,7 @@ internal sealed unsafe class WaterLayer(Pipelines pipelines)
 
     /// <summary>Must match the Mist block in mist.hlsl.</summary>
     [InlineArray(64)] private struct MistUniforms { private Vector4 first; }
-    private const int MostFalls = 32, MistPerFall = 40, PartsPerFire = 26;
+    private const int MostFalls = 32, MistPerFall = 40, PartsPerVapor = 12, PartsPerBreath = 10, PartsPerFire = 26;
 
     private readonly List<GpuModel> visible = [];
 
@@ -52,7 +52,7 @@ internal sealed unsafe class WaterLayer(Pipelines pipelines)
         var water = new WaterUniforms
         {
             View = view.ViewProjection,
-            Breeze = new(Weather.WindDirection, scene.Weather.Wind, scene.WaterTime),
+            Breeze = new(Weather.WindDirection, scene.Weather.Wind * (1 - Terrain.Smooth(0.004f, 0.035f, scene.Nature.Cold.Y)), scene.WaterTime),
             Screen = new(1f / width, 1f / height, scene.Mud, 0),
         };
         int count = Math.Min(scene.Ripples.Count, MostRipples);
@@ -108,11 +108,20 @@ internal sealed unsafe class WaterLayer(Pipelines pipelines)
     /// <summary>The mist where waterfalls land. Comes after the water, and uses the same textures.</summary>
     public void DrawMist(SDL_GPUCommandBuffer* commands, SDL_GPURenderPass* pass, Scene scene, ViewUniforms view)
     {
-        if (scene.Falls.Count + scene.Smokes.Count == 0) return;
+        var cold = scene.Nature.Cold.X;
+        if (cold < 5) Haze([.. scene.Breaths.Select(b => (new Vector4(b.Mouth, b.Own), new Vector4(b.Way.X, b.Way.Z, 3 + b.Period / 10, b.Speed)))], PartsPerBreath);
+        if (cold < 2) Haze([.. scene.Vapors.Select(v => (v.Place, new Vector4(v.Flow, 2, 0)))], PartsPerVapor);
+        Haze([.. scene.Falls.Select(f => (new Vector4(f.Foot, f.Height), new Vector4(f.Way, 0, 0))), .. scene.Smokes.Select(s => (new Vector4(s, 0), new Vector4(0, 0, 1, 0)))], MistPerFall);
+
+        void Haze(IReadOnlyList<(Vector4 Place, Vector4 Way)> all, int parts) => DrawHaze(commands, pass, all, parts, view);
+    }
+
+    private void DrawHaze(SDL_GPUCommandBuffer* commands, SDL_GPURenderPass* pass, IReadOnlyList<(Vector4 Place, Vector4 Way)> all, int parts, ViewUniforms view)
+    {
+        if (all.Count == 0) return;
         var eye = view.Eye.AsVector3();
         // Far ones first, as they lie behind the others.
-        var near = scene.Falls.Select(f => (Place: new Vector4(f.Foot, f.Height), Way: new Vector4(f.Way, 0, 0))).Concat(scene.Smokes.Select(s => (Place: new Vector4(s, 0), Way: new Vector4(0, 0, 1, 0))))
-            .OrderBy(f => Vector3.DistanceSquared(f.Place.AsVector3(), eye)).Take(MostFalls).Reverse().ToList();
+        var near = all.OrderBy(f => Vector3.DistanceSquared(f.Place.AsVector3(), eye)).Take(MostFalls).Reverse().ToList();
         var mist = new MistUniforms();
         for (int i = 0; i < near.Count; i++)
         {
@@ -122,6 +131,6 @@ internal sealed unsafe class WaterLayer(Pipelines pipelines)
         SDL_BindGPUGraphicsPipeline(pass, pipelines.Mist);
         SDL_PushGPUVertexUniformData(commands, 0, (nint)(&view), (uint)sizeof(ViewUniforms));
         SDL_PushGPUVertexUniformData(commands, 1, (nint)(&mist), (uint)sizeof(MistUniforms));
-        SDL_DrawGPUPrimitives(pass, 6, (uint)(near.Count * MistPerFall), 0, 0);
+        SDL_DrawGPUPrimitives(pass, 6, (uint)(near.Count * parts), 0, 0);
     }
 }

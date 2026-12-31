@@ -28,6 +28,8 @@ public sealed partial class Pet
         bool night = IsNight(world.Hour), wet = world.Weather.Rain > 0.15f || world.Weather.Snowfall > 0.3f;
         warm = Math.Clamp(warm + (Speed > 1.6f ? dt / 5 : -dt / 9), 0, 1);
         voice -= dt;
+        hot = IsHot(world);
+        Lap(world, sounds, dt);
         Notice(world, others, far, dt);
         if (Doing is Doing.Gather or Doing.Leap or Doing.Land) return;
 
@@ -70,6 +72,7 @@ public sealed partial class Pet
             Gather(perch!.Value.Below);
             return;
         }
+        if (Suffer(world)) return;
         if (night || wet) GoHome();
         else if (Cat) DecideAsCat(world);
         else DecideAsDog(world);
@@ -119,7 +122,7 @@ public sealed partial class Pet
             perch = found;
             Go(found.Below, 0.62f, random.NextSingle() < 0.6f ? 1 : 0, BeastAct.Stand, Towards((found.Top - found.Below) with { Y = 0 }));
         }
-        else if (dice < 0.85f && Sunny(world) is { } spot) Go(spot, 0.55f, random.NextSingle() < 0.5f ? 1 : 0, random.NextSingle() < 0.5f ? BeastAct.Curl : BeastAct.Sit);
+        else if (dice < 0.85f && Spot(world, sunny: true) is { } spot) Go(spot, 0.55f, random.NextSingle() < 0.5f ? 1 : 0, random.NextSingle() < 0.5f ? BeastAct.Curl : BeastAct.Sit);
         else Stay(BeastAct.Sit, BeastAct.Groom, BeastAct.Sit);
     }
 
@@ -218,21 +221,6 @@ public sealed partial class Pet
 
     /// <summary>Floors of houses are above the ground.</summary>
     private bool Outside(GameWorld world, Vector3 at) => MathF.Abs(paths!.GroundAt(at) - world.Terrain.Height(at.X, at.Z)) < 0.06f && at.Y - world.Terrain.Height(at.X, at.Z) < 0.3f;
-
-    private Vector3? Sunny(GameWorld world)
-    {
-        var sun = Daylight.At(world.Hour).SunDirection;
-        for (int i = 0; i < 12; i++)
-        {
-            var (sin, cos) = MathF.SinCos(random.NextSingle() * MathF.Tau);
-            float far = 2 + 11 * random.NextSingle();
-            var at = home + new Vector3(sin * far, 0, cos * far);
-            at.Y = world.Terrain.Height(at.X, at.Z);
-            if (!paths!.IsFree(at) || !Outside(world, at) || world.Terrain.WaterAt(at.X, at.Z) is { } water && water.Level > at.Y - 0.1f) continue;
-            if (world.Player.Feeler.Ray(at + new Vector3(0, 0.3f, 0), sun, 25) is null) return at;
-        }
-        return null;
-    }
 
     /// <summary>Something around here to sit on: flat on top, at least as long as a cat, and no higher than it can leap.</summary>
     private (Vector3 Below, Vector3 Top, float Turn)? FindPerch(GameWorld world)

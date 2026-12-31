@@ -11,7 +11,7 @@ DropVaryings DropVertex(uint id : SV_VertexID, uint instance : SV_InstanceID)
     uint state = Scramble(instance);
     float3 seed = float3(Roll(state), Roll(state), Roll(state)), box = float3(26, 15, 26);
     float own = Roll(state), time = Eye.w;
-    bool snow = Falling.y > Falling.x;
+    bool snow = Roll(state) * (Falling.x + Falling.y) < Falling.y; // both at once is sleet
     float3 speed = snow ? float3(Wind.x * Wind.z * 2.5, -1.1 - own * 0.6, Wind.y * Wind.z * 2.5)
         : float3(Wind.x * Wind.z * 5, -9.5 - own * 2, Wind.y * Wind.z * 5);
     float3 p = seed * box + speed * time;

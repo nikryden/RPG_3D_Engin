@@ -17,7 +17,7 @@ internal sealed unsafe class Pipelines : IDisposable
     public const SDL_GPUTextureFormat NearnessFormat = SDL_GPUTextureFormat.SDL_GPU_TEXTUREFORMAT_R32_FLOAT;
     public const SDL_GPUSampleCount Samples = SDL_GPUSampleCount.SDL_GPU_SAMPLECOUNT_4;
 
-    private static readonly string[] SurfaceFiles = ["noise.hlsl", "common.hlsl", "light.hlsl", "rock.hlsl", "ground.hlsl", "leaf.hlsl", "building.hlsl", "logs.hlsl", "lily.hlsl", "surface.hlsl"];
+    private static readonly string[] SurfaceFiles = ["noise.hlsl", "common.hlsl", "season.hlsl", "light.hlsl", "rock.hlsl", "ground.hlsl", "leaf.hlsl", "building.hlsl", "logs.hlsl", "lily.hlsl", "surface.hlsl"];
 
     private readonly GpuDevice device;
     /// <summary>For each: solid surfaces, then plants, which sway and are seen from both sides.</summary>
@@ -34,6 +34,8 @@ internal sealed unsafe class Pipelines : IDisposable
     public SDL_GPUGraphicsPipeline* BeastShadow { get; }
     public SDL_GPUGraphicsPipeline* Grass { get; }
     public SDL_GPUGraphicsPipeline* Flowers { get; }
+    /// <summary>Fallen leaves.</summary>
+    public SDL_GPUGraphicsPipeline* Litter { get; }
     public SDL_GPUGraphicsPipeline* Water { get; }
     /// <summary>Windows, which let the view through.</summary>
     public SDL_GPUGraphicsPipeline* Glass { get; }
@@ -62,7 +64,8 @@ internal sealed unsafe class Pipelines : IDisposable
         BeastShadow = Create("BeastShadowVertex", "ShadowFragment", ["shadow.hlsl"], uniforms: 0, textures: 0, Use.Shadow, bothSides: true);
         Grass = Create("GrassVertex", "SurfaceFragment", SurfaceFiles, uniforms: 2, textures: 3, Use.Grass, bothSides: true);
         Flowers = Create("FlowerVertex", "SurfaceFragment", SurfaceFiles, uniforms: 2, textures: 3, Use.Grass, bothSides: true);
-        Water = Create("WaterVertex", "WaterFragment", ["noise.hlsl", "common.hlsl", "light.hlsl", "ground.hlsl", "waves.hlsl", "behind.hlsl", "water.hlsl"], uniforms: 2, textures: 4, Use.Water);
+        Litter = Create("LitterVertex", "SurfaceFragment", SurfaceFiles, uniforms: 2, textures: 3, Use.Grass, bothSides: true);
+        Water = Create("WaterVertex", "WaterFragment", ["noise.hlsl", "common.hlsl", "season.hlsl", "light.hlsl", "ground.hlsl", "waves.hlsl", "ice.hlsl", "behind.hlsl", "water.hlsl"], uniforms: 2, textures: 4, Use.Water);
         Glass = Create("SurfaceVertex", "PaneFragment", [.. SurfaceFiles, "glass.hlsl"], uniforms: 2, textures: 3, Use.Glass);
         Drops = Create("DropVertex", "DropFragment", ["noise.hlsl", "common.hlsl", "light.hlsl", "drops.hlsl"], uniforms: 1, textures: 2, Use.Drops, bothSides: true);
         Splashes = Create("SplashVertex", "SplashFragment", ["noise.hlsl", "common.hlsl", "light.hlsl", "drops.hlsl"], uniforms: 1, textures: 2, Use.Drops, bothSides: true);
@@ -103,7 +106,7 @@ internal sealed unsafe class Pipelines : IDisposable
     private SDL_GPUGraphicsPipeline* Create(string vertexEntry, string fragmentEntry, string[] files, uint uniforms, uint textures, Use use, bool bothSides = false, bool people = false, bool cut = false)
     {
         bool shadow = use == Use.Shadow, stored = use is Use.Surface or Use.Shadow or Use.Water or Use.Glass, clear = use is Use.Sky or Use.Drops or Use.Mist or Use.Glass;
-        string[] vertexFiles = use == Use.Grass ? ["noise.hlsl", "vertex.hlsl", "grass.hlsl", "flowers.hlsl"] : use == Use.Drops ? ["noise.hlsl", "vertex.hlsl", "rain.hlsl"]
+        string[] vertexFiles = use == Use.Grass ? ["noise.hlsl", "vertex.hlsl", "season.hlsl", "grass.hlsl", "flowers.hlsl", "litter.hlsl"] : use == Use.Drops ? ["noise.hlsl", "vertex.hlsl", "rain.hlsl"]
             : use == Use.Water ? ["noise.hlsl", "vertex.hlsl", "waves.hlsl", "water.hlsl"] : use == Use.Mist ? ["noise.hlsl", "vertex.hlsl", "mist.hlsl", "flames.hlsl"] : ["noise.hlsl", "vertex.hlsl"];
         var vertex = ShaderCompiler.Create(device, DxcShaderStage.Vertex, vertexEntry, vertexFiles, use switch { Use.Grass => 3, Use.Surface or Use.Shadow or Use.Water or Use.Mist or Use.Glass => 2u, _ => 1 }, use == Use.Drops ? 1u : 0, clear && use != Use.Glass || use == Use.Water ? 0u : 1);
         var fragment = ShaderCompiler.Create(device, DxcShaderStage.Pixel, fragmentEntry, files, uniforms, textures, 0);
@@ -203,6 +206,7 @@ internal sealed unsafe class Pipelines : IDisposable
         SDL_ReleaseGPUGraphicsPipeline(device.Handle, BeastShadow);
         SDL_ReleaseGPUGraphicsPipeline(device.Handle, Grass);
         SDL_ReleaseGPUGraphicsPipeline(device.Handle, Flowers);
+        SDL_ReleaseGPUGraphicsPipeline(device.Handle, Litter);
         SDL_ReleaseGPUGraphicsPipeline(device.Handle, Water);
         SDL_ReleaseGPUGraphicsPipeline(device.Handle, Glass);
         SDL_ReleaseGPUGraphicsPipeline(device.Handle, Drops);

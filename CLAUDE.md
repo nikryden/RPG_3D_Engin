@@ -46,6 +46,12 @@ The game is original: no names, characters, maps, text, art or music from other 
 - The barn (`barn`, `barn-roof`, pieces in `content/models/barn`) has four stalls, a coop and a loft, ready for cows and chickens. BarnTests walks into each.
 - `Chopping` and `Kneading` (Core/People) say where axe, logs, hands and dough are at each moment; `Woodcutter` (Sim) turns that into wood that splits, is gathered and delivered. The dough bends in vertex.hlsl (`Knead`) by the numbers of `Dough`.
 - `Breakers` in waves.hlsl moves the edge of the water; the sheet lies 1.5 cm above the sand up to `Shoreline.Reach`. `Silt` are clouds of mud, `mud` in a world file is how muddy all water is.
+- Seasons: `Year` holds all curves over the year (0 is the first day of spring), `Climate` makes temperature, snow, frost, ice and dry grass out of them, and `Nature` is what shaders get (`Plants`, `Cold`, `Strewn`, `Ripe` in common.hlsl and vertex.hlsl). None of it is saved: `Climate.Settle` lives through the months before. Set the weather on the map, not on the world, or `Restart` changes it back.
+- Pictures of seasons: `--season winter --part 0.5 --weather sunny|changing`. In the game Shift+T lets days fly by.
+- Leaves fall when `Material.Sheds`; `autumn=` in .sdf is the color they turn to, `autumn=green` stays. Petals have `season=blossom|fruit`. `Sheds` in vertex.hlsl drops single leaves, also in the shadows. Fallen leaves are litter.hlsl; where trees stand is in `GroundGrid`.
+- Ice: `Ice.Thickness` (Climate.cs) and `IceThickness` (ice.hlsl) must match. `IceSheet` makes it solid around the player, `Floor` opens ways over it, `Floating.Open` is the water that is not covered. Only still water freezes.
+- Breath, vapor over streams, smoke and mist are all mist.hlsl, told apart by `Ways.z`. Each kind is a draw call of its own.
+- Animals follow `Climate.Mildness` (without day and night) for sleep and `Temperature` for the moment: `PetNeeds`, `Frog.Winter`, `Butterfly.Away`.
 - Windows (`Pane`) are drawn after water by `GlassLayer`, pane by pane from far to near, with flames in between. They cast no shadow, so the sun shines in. Look is in glass.hlsl.
 - Only a lamp outdoors or in the player's own house casts shadows. Furniture casts them only there.
 - `FromAbove` draws roofs, ground and water from straight above into layer 3 of the sun maps while it is wet or snowy. `Open` in light.hlsl asks it whether rain reaches a place, and splashes (rain.hlsl) take their height from it. Rings in puddles and lakes are `Rings` in ground.hlsl.

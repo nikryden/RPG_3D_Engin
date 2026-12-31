@@ -34,7 +34,7 @@ public sealed partial class BakedModel
         return model;
     }
 
-    private const int Mark = 0x4d584138;
+    private const int Mark = 0x4d58413a;
 
     private void Write(BinaryWriter w)
     {
@@ -61,7 +61,7 @@ public sealed partial class BakedModel
             foreach (var (m, mesh, _) in level)
             {
                 w.Write(Number(mesh)); w.Write(m.Name); w.Write((int)m.Kind); w.Write((int)m.Leaf);
-                Put(w, (Vector3[])[m.Color, new Vector3(m.Roughness, m.Scale, m.Glow), new Vector3(m.Density)]);
+                Put(w, (Vector3[])[m.Color, new Vector3(m.Roughness, m.Scale, m.Glow), new Vector3(m.Density, m.Ripens, 0), m.Autumn]);
             }
         }
         w.Write(meshes.Count);
@@ -100,7 +100,7 @@ public sealed partial class BakedModel
             {
                 int mesh = r.ReadInt32();
                 var (name, kind, leaf, v) = (r.ReadString(), (MaterialKind)r.ReadInt32(), (LeafShape)r.ReadInt32(), Take<Vector3>(r));
-                level.Add((mesh, new(name, kind, v[0], v[1].X, v[1].Y, v[1].Z, v[2].X) { Leaf = leaf }));
+                level.Add((mesh, new(name, kind, v[0], v[1].X, v[1].Y, v[1].Z, v[2].X) { Leaf = leaf, Autumn = v[3], Ripens = (int)v[2].Y }));
             }
             levels.Add(level);
         }

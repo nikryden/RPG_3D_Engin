@@ -10,7 +10,7 @@ using Axiom.Sim;
 internal sealed class Folk : IDisposable
 {
     private const string Player = "traveller";
-    private sealed record Figure(GpuModel Model, Mover Mover)
+    private sealed record Figure(GpuModel Model, Mover Mover, float Own)
     {
         private float sink;
         public float Sink(float wanted, float seconds) => sink += (wanted - sink) * (1 - MathF.Exp(-seconds * 8));
@@ -33,7 +33,7 @@ internal sealed class Folk : IDisposable
         var pictures = new ConcurrentDictionary<string, Lazy<Image>>();
         Image Picture(string name) => pictures.GetOrAdd(name, n => new(() => PngReader.Load(Content.Find("people/" + n)))).Value;
         var bodies = map.People.Append(Player).AsParallel().Select(n => (Name: n, Body: Body.Load(Content.Find($"people/{n}.body"), Picture))).ToList();
-        foreach (var (name, body) in bodies) figures[name] = new(new(device, body.Model), new(body.Skeleton, name.Sum(c => c) % 97, sword: name == Player));
+        foreach (var (name, body) in bodies) figures[name] = new(new(device, body.Model), new(body.Skeleton, name.Sum(c => c) % 97, sword: name == Player), name.Sum(c => c) % 97 / 97f);
     }
 
     public void AddTo(Scene scene, GameWorld world, float between, float seconds)
@@ -115,10 +115,20 @@ internal sealed class Folk : IDisposable
 
     private static Matrix4x4 Place(in Motion m) => Matrix4x4.CreateRotationY(m.Facing) * Matrix4x4.CreateTranslation(m.Position);
 
-    private static void Draw(Scene scene, GameWorld world, Figure figure, in Motion motion, float seconds) =>
+    private static void Draw(Scene scene, GameWorld world, Figure figure, in Motion motion, float seconds)
+    {
         // Feet stand in soft ground, not on it.
-        scene.Add(figure.Model, Place(motion with { Position = motion.Position - new Vector3(0, figure.Sink(motion.Airborne || motion.Climb is not null ? 0 : world.SinkAt(motion.Position), seconds), 0) }),
-            figure.Mover.Update(motion, seconds), world.Terrain.WaterAt(motion.Position.X, motion.Position.Z)?.Level);
+        float sink = figure.Sink(motion.Airborne || motion.Climb is not null ? 0 : world.SinkAt(motion.Position), seconds);
+        var place = Place(motion with { Position = motion.Position - new Vector3(0, sink, 0) });
+        var pose = figure.Mover.Update(motion, seconds);
+        scene.Add(figure.Model, place, pose, world.Terrain.WaterAt(motion.Position.X, motion.Position.Z)?.Level);
+        // The mouth is below the eyes, and a little in front of them.
+        var head = pose.At(Joint.Head);
+        var eyes = (pose.At(Joint.LeftEye).Translation + pose.At(Joint.RightEye).Translation) / 2;
+        var way = Vector3.TransformNormal(Vector3.TransformNormal(Vector3.UnitZ, head), place);
+        scene.Breaths.Add(new(Vector3.Transform(eyes + Vector3.TransformNormal(new(0, -0.075f, 0.045f), head), place), way, motion.Speed,
+            motion.Speed > 3 ? 1.7f : 3.3f, figure.Own));
+    }
 
     /// <summary>Logs or halves on both arms, three below, then two, then one. They move along with the hands.</summary>
     private void DrawArmful(Scene scene, Mover mover, Woodcutter cutter, Matrix4x4 place)

@@ -25,11 +25,11 @@ public sealed class Paths
     private readonly List<Floor> floors = [];
     private readonly List<Link> links = [];
 
-    public Paths(Terrain terrain, Vector2 min, Vector2 max, IEnumerable<(Mesh Mesh, Matrix4x4 Place)> solids, IEnumerable<(Rise Rise, Matrix4x4 Place)>? rises = null)
+    public Paths(Terrain terrain, Vector2 min, Vector2 max, IEnumerable<(Mesh Mesh, Matrix4x4 Place)> solids, IEnumerable<(Rise Rise, Matrix4x4 Place)>? rises = null, Climate? climate = null)
     {
         var all = solids.Select(s => Box(s.Mesh, s.Place) is var box ? (s.Mesh, s.Place, box.Low, box.High) : default).ToList();
         var ways = (rises ?? []).Select(r => (Foot: Vector3.Transform(r.Rise.Foot, r.Place), Top: Vector3.Transform(r.Rise.Top, r.Place), r.Rise.Ladder)).ToList();
-        floors.Add(new(terrain, min, max, all, null));
+        floors.Add(new(terrain, min, max, all, null, climate));
         // The floor that a way leads to reaches no further than its house.
         const float house = 8;
         floors.AddRange(ways.Select(w => new Floor(terrain, Flat(w.Top) - new Vector2(house), Flat(w.Top) + new Vector2(house), all, w.Top.Y)));

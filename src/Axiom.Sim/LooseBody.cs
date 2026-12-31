@@ -36,6 +36,7 @@ public sealed class LooseBody
 
     private BodyInterface Bodies => physics.System.BodyInterface;
     public bool Awake => Bodies.IsActive(Id);
+    internal void Wake() => Bodies.ActivateBody(Id);
     public Vector3 Center => Vector3.Transform(Model.Bounds.Center * Scale, Rotation) + Position;
 
     public Vector3 Velocity

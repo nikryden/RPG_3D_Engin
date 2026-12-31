@@ -30,11 +30,15 @@ public sealed record Daylight
         Ground = new(0.12f, 0.11f, 0.10f),
     };
 
-    /// <summary>The sun rises at 6 in the east (+X), and sets at 18.</summary>
-    public static Daylight At(float hour)
+    /// <summary>
+    /// The sun rises at 6 in the east (+X), and sets at 18. Winter is 1 in the middle of winter, when days are short and
+    /// the sun stays low, and -1 in the middle of summer.
+    /// </summary>
+    public static Daylight At(float hour, float winter = 0)
     {
-        float angle = (hour - 6) / 12 * MathF.PI;
-        var sun = Vector3.Normalize(new(MathF.Cos(angle), MathF.Sin(angle), 0.35f));
+        float half = 6 - 1.8f * winter, noon = hour - 12;
+        float angle = MathF.Abs(noon) <= half ? MathF.PI / 2 * (1 + noon / half) : MathF.PI * (1 + ((noon + 24) % 24 - half) / (24 - 2 * half));
+        var sun = Vector3.Normalize(new(MathF.Cos(angle), MathF.Sin(angle), 0.35f + 0.30f * winter + 0.60f * MathF.Max(winter, 0) * winter));
         float height = sun.Y;
         float day = Terrain.Smooth(-0.12f, 0.35f, height);
         float dusk = MathF.Exp(-height * height * 28);

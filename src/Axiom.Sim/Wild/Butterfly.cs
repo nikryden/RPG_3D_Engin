@@ -1,5 +1,6 @@
 using System.Numerics;
 using Axiom.Core.Beasts;
+using Axiom.Core.World;
 
 namespace Axiom.Sim.Wild;
 
@@ -16,6 +17,8 @@ public sealed class Butterfly(Coat coat, Vector3 at, float own, IReadOnlyList<Ve
     private float phase = own, strength, wings = 1.3f, nose, wingsBefore = 1.3f, noseBefore, steer, glide, stay = own * 14, wander, climb, roll, rollBefore;
 
     public Coat Coat => coat;
+    /// <summary>They live from the first flowers to the last. In winter only their eggs are there.</summary>
+    public bool Away { get; private set; }
     public bool Resting { get; private set; } = flowers.Count > 0;
     /// <summary>How high the wings are, in radians.</summary>
     public float WingsAt(float between) => float.Lerp(wingsBefore, wings, between);
@@ -27,8 +30,13 @@ public sealed class Butterfly(Coat coat, Vector3 at, float own, IReadOnlyList<Ve
         const float dt = Physics.Step;
         Remember();
         (wingsBefore, noseBefore, rollBefore) = (wings, nose, roll);
-        // They fly in the light and in dry air, and sleep with closed wings.
-        bool awake = world.Hour is > 7.5f and < 19.5f && world.Weather.Rain < 0.1f && world.Weather.Snowfall < 0.1f && world.Weather.Wind < 0.75f;
+        // They live as long as something blooms, and vanish where they rest.
+        bool summer = Year.Bloom(world.Climate.Time) > 0.25f && world.Climate.Mildness > 9;
+        if (!summer && (Resting || flowers.Count == 0)) Away = true;
+        else if (summer) Away = false;
+        if (Away) return;
+        // They fly in the light, in warm and dry air, and sleep with closed wings.
+        bool awake = world.Climate.Temperature > 12 && world.Hour is > 7.5f and < 19.5f && world.Weather.Rain < 0.1f && world.Weather.Snowfall < 0.1f && world.Weather.Wind < 0.75f;
         bool scared = Vector3.Distance(world.Player.Position + new Vector3(0, 0.9f, 0), Position) < Shy;
         if (Resting) Rest(world, awake, scared, dt);
         else Fly(world, awake, scared, dt);
@@ -94,7 +102,7 @@ public sealed class Butterfly(Coat coat, Vector3 at, float own, IReadOnlyList<Ve
         if (glide > 0) wanted = wanted with { Y = -0.28f };
         velocity += (wanted - velocity) * (1 - MathF.Exp(-dt * 6));
         // The wind takes them along a little.
-        var drift = Core.World.Weather.WindDirection * (world.Weather.Wind * (lands ? 0 : 0.35f));
+        var drift = Weather.WindDirection * (world.Weather.Wind * (lands ? 0 : 0.35f));
         var step = (velocity + new Vector3(drift.X, 0, drift.Y)) * dt;
         if (step.Length() > 1e-5f && world.Player.Feeler.Ray(Position, Vector3.Normalize(step), 0.25f) is not null && near > 0.4f)
         {

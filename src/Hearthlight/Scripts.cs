@@ -16,7 +16,6 @@ internal static class Scripts
         using var gui = new Gui(device);
         renderer.Gui = gui;
         var editor = new Editor(game, "unused");
-        world.Weather = Weather.Of(game.Map.Weather);
         if (value("--frames", 0) is > 0 and var frames)
             film = new(game, renderer, (int)frames, (int)(value("--from", 0) * 60), (int)(value("--seconds", 1.5f) * 60), width, height, value("--turn", 0) * MathF.PI / 180);
         if (play == "edit") Edit(game, editor);

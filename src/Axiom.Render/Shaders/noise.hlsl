@@ -51,14 +51,6 @@ float Fbm2(float2 p)
     return sum / 0.9375;
 }
 
-/// The color of grass at a place, from lush to dry. Blades and the ground below them use the same.
-float3 GrassTint(float2 xz)
-{
-    float dry = smoothstep(0.46, 0.80, Fbm2(xz * 0.045) + (Noise2(xz * 0.8) - 0.5) * 0.22);
-    float3 tint = lerp(float3(0.066, 0.132, 0.018), float3(0.138, 0.150, 0.040), dry);
-    return tint * lerp(0.75, 1.2, Noise2(xz * 0.31 + 40));
-}
-
 /// How strongly hand-made paint covers the natural ground. Noise makes the edges ragged.
 /// Paint is stored once per meter, so its edges would run straight from point to point. Noise of several sizes frays them.
 float PaintCover(float total, float2 xz)

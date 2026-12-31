@@ -95,6 +95,9 @@ public sealed class Walker : IDisposable
     public float FacingAt(float between) => facingBefore + Turn(facingBefore, Facing) * between;
     public float StrideAt(float between) => float.Lerp(strideBefore, Stride, between);
 
+    /// <summary>1 on the ground, and less on ice: there one needs longer to start and to stop.</summary>
+    internal float Grip { get; set; } = 1;
+
     /// <summary>Moves one step. Wish is the wanted velocity over the ground in m/s.</summary>
     internal void Advance(Vector3 wish, bool jump, WaterSpot? water = null, bool handsFree = true)
     {
@@ -124,9 +127,9 @@ public sealed class Walker : IDisposable
         var velocity = body.LinearVelocity;
         var flat = velocity with { Y = 0 };
         // Full control on the ground, a little in the air. Nobody runs at full speed after one step.
-        float reach = Acceleration * Physics.Step * (Swimming ? 0.2f : grounded ? 1 : 0.15f);
+        float reach = Acceleration * Grip * Physics.Step * (Swimming ? 0.2f : grounded ? 1 : 0.15f);
         var change = (wish + current - flat) * MathF.Min(reach, 1);
-        float most = (wish.LengthSquared() > flat.LengthSquared() ? Push : Brake) * Physics.Step;
+        float most = (wish.LengthSquared() > flat.LengthSquared() ? Push : Brake) * Grip * Physics.Step;
         flat += change.Length() > most ? change * (most / change.Length()) : change;
 
         float up = velocity.Y - Physics.Gravity * Physics.Step;

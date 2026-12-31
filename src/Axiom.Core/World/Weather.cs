@@ -2,7 +2,8 @@ using System.Numerics;
 
 namespace Axiom.Core.World;
 
-public enum WeatherKind { Sunny, Cloudy, Rain, Storm, Snow }
+/// <summary>Changing is weather that comes and goes by itself, as the season is. See <see cref="Climate"/>.</summary>
+public enum WeatherKind { Sunny, Cloudy, Rain, Storm, Snow, Changing }
 
 /// <summary>
 /// The weather at one moment, each value from 0 to 1 except wind, which can reach 1.5. Wet and Snow describe

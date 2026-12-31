@@ -19,6 +19,12 @@ public sealed record Material(
 {
     /// <summary>The outline of leaves, for foliage.</summary>
     public LeafShape Leaf { get; init; }
+    /// <summary>The color of the leaves in autumn. Black is the usual one for their shape, and below 0 they stay green all year.</summary>
+    public Vector3 Autumn { get; init; }
+    /// <summary>For petals: 0 opens with the other flowers, 1 is a blossom in spring and 2 is fruit.</summary>
+    public int Ripens { get; init; }
+    /// <summary>True for leaves that turn yellow or red, and fall.</summary>
+    public bool Sheds => Kind == MaterialKind.Foliage && Leaf is not (LeafShape.Needle or LeafShape.Straw) && Autumn.X >= 0;
 }
 
 /// <summary>One shape with one material. Cell is the mesh detail in meters. Things pass through parts that are not solid. Bone carries the whole part, on animals.</summary>

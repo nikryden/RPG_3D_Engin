@@ -25,6 +25,8 @@ public sealed class Fish(FishKind kind, Vector3 position, float facing, float ow
     /// <summary>Up is positive, in radians.</summary>
     public float Pitch { get; private set; }
     public bool Frightened => fear > 0;
+    /// <summary>In cold water fish are slow, and stay close to the bed. 0 to 1.</summary>
+    private float cold;
     internal Shoal Shoal => shoal;
 
     public FishMotion MotionAt(float between) => new(float.Lerp(phaseBefore, phase, between), float.Lerp(beatBefore, beat, between), float.Lerp(bendBefore, bend, between), paddle, paddlePhase + between * Physics.Step * 2);
@@ -44,13 +46,14 @@ public sealed class Fish(FishKind kind, Vector3 position, float facing, float ow
         Remember();
         (phaseBefore, beatBefore, bendBefore) = (phase, beat, bend);
         fear = MathF.Max(fear - dt, 0);
+        cold = Terrain.Smooth(11, 2, world.Climate.Mildness);
         var threat = Threat(world);
         // A fright: the body bends into a C and shoots away within a tenth of a second.
         if (threat is { } from && fear < 0.6f)
         {
             wanted = Clear(world, Towards(Position - from) + (random.NextSingle() - 0.5f) * 1.2f, 1.2f);
             (fear, burst, rest) = (1.5f + random.NextSingle(), 0.45f, 0);
-            pushed = Length * 14;
+            pushed = Length * 14 * (1 - 0.6f * cold);
         }
         else if (burst <= 0 && (rest -= dt) <= 0) Decide(world, all);
 
@@ -103,9 +106,10 @@ public sealed class Fish(FishKind kind, Vector3 position, float facing, float ow
         wanted = Clear(world, Towards(way) + (random.NextSingle() - 0.5f) * 0.9f, fear > 0 ? 1.1f : 0.6f);
 
         float mood = fear > 0 ? 2.6f : random.NextSingle() is var r && r < 0.12f ? 2.1f : 0.55f + 0.75f * r;
-        pushed = kind.Cruise * Length * mood * (1 + MathF.Min(home.Length() / 14, 0.6f));
+        pushed = kind.Cruise * Length * mood * (1 + MathF.Min(home.Length() / 14, 0.6f)) * (1 - (fear > 0 ? 0.5f : 0.72f) * cold);
         burst = 0.22f + 0.30f * random.NextSingle();
         rest = fear > 0 ? 0.05f : random.NextSingle() is var p && p < 0.16f ? 1.4f + 2.4f * random.NextSingle() : 0.25f + 0.8f * p;
+        if (fear <= 0) rest *= 1 + 3 * cold;
         if (random.NextSingle() < 0.10f) below = 0.10f + 0.65f * random.NextSingle() * random.NextSingle();
     }
 
@@ -143,10 +147,11 @@ public sealed class Fish(FishKind kind, Vector3 position, float facing, float ow
         }
         // Now and then it takes something from the surface, most of all when the light is low.
         bool dim = world.Hour is > 4.5f and < 8 or > 18 and < 22;
-        rising -= fear > 0 ? 0 : dt * (dim ? 2.5f : 1);
+        rising = cold > 0.4f ? 20 + 40 * Own : rising - (fear > 0 ? 0 : dt * (dim ? 2.5f : 1) * (1 - cold));
         // In muddy water they stay close to the light.
         float mud = world.Map.MudAt(Position.X, Position.Z);
         float deep = rising < 1.2f ? room.High + 0.02f : fear > 0 ? float.Lerp(room.Low, room.High, 0.3f + 0.4f * mud) : MathF.Max(room.High - below * (1 - 0.8f * mud), MathF.Min(room.Low + 0.04f, room.High));
+        deep = MathF.Min(float.Lerp(deep, room.Low + 0.05f + below * 0.25f, cold), room.High - Ice.Thickness(world.Climate, room.High - room.Low + 0.1f, 0));
         bool touched = rising < 0;
         if (touched) rising = 25 + 70 * random.NextSingle();
         float climb = Math.Clamp((deep - Position.Y) * 1.6f, -0.35f, 0.35f) * (0.25f + MathF.Min(Speed / Length, 1.5f));

@@ -27,7 +27,7 @@ float3 Swell(float2 xz, float depth)
         float k = 2 * PI / Waves[i].y, at = dot(xz, way) * k - Breeze.w * sqrt(9.8 * k);
         sum += Waves[i].z * float3(sin(at), way * k * cos(at));
     }
-    return sum * (0.012 + 0.10 * Breeze.z * Breeze.z) * saturate(depth / 1.6);
+    return sum * (0.012 + 0.10 * Breeze.z * Breeze.z) * (1 - smoothstep(0.004, 0.035, Cold.y)) * saturate(depth / 1.6);
 }
 
 /// Smooth noise and its slopes.

@@ -6,7 +6,8 @@ namespace Axiom.Sim.Wild;
 
 /// <summary>
 /// A frog. It sits at the shore or on a lily pad, breathes, calls in the evening, hops a little now and then, and flees
-/// into the water when somebody comes close. After a while it swims back.
+/// into the water when somebody comes close. After a while it swims back. When it gets cold it goes into the water, digs
+/// itself into the mud, and sleeps there until spring.
 /// </summary>
 public sealed class Frog(Vector3 at, float facing, float own, Lily? pad, Random random) : Creature(at, facing, own)
 {
@@ -15,12 +16,16 @@ public sealed class Frog(Vector3 at, float facing, float own, Lily? pad, Random 
     private readonly Vector3 home = at;
     private Vector3 from = at, to = at, push;
     private float act, flight = 0.3f, wait = 3 + own * 12, calm, calling, heading = facing, speed, dive;
+    private float digs;
+    private bool started, tired;
     private int calls;
     private Vector3? ridden; // where the pad was a moment ago
 
     public FrogAct Act { get; private set; }
     /// <summary>Seconds since the act began.</summary>
     public float ActTimeAt(float between) => act + between * Physics.Step;
+    /// <summary>True while it sleeps in the mud. Nobody sees it.</summary>
+    public bool Buried { get; private set; }
     /// <summary>How long the hop is in the air.</summary>
     public float Flight => flight;
     /// <summary>0.8 to 1.2 of the usual size.</summary>
@@ -40,6 +45,7 @@ public sealed class Frog(Vector3 at, float facing, float own, Lily? pad, Random 
         Breath = MathF.Sin(act * MathF.Tau * 2.2f) * Math.Clamp(MathF.Sin(world.Time * 0.6f + Own * 9) * 3 + 1, 0, 1);
         var away = (Position - world.Player.Position) with { Y = 0 };
         bool scared = away.Length() < Fear * (0.6f + MathF.Min((world.Player.Velocity with { Y = 0 }).Length() / 3, 0.8f)) && MathF.Abs(world.Player.Position.Y - Position.Y) < 2.5f;
+        if (Winter(world, sounds, dt)) return;
         if (scared) calm = 0;
         switch (Act)
         {
@@ -47,6 +53,56 @@ public sealed class Frog(Vector3 at, float facing, float own, Lily? pad, Random 
             case FrogAct.Hop: Fly(world, sounds, dt); break;
             default: Swim(world, sounds, scared, away, dt); break;
         }
+    }
+
+    /// <summary>Goes to sleep below 5 degrees and wakes up above 8, day and night taken together. Returns true while the cold decides.</summary>
+    private bool Winter(GameWorld world, List<SoundEvent> sounds, float dt)
+    {
+        float mild = world.Climate.Mildness, pads = pad is null ? 1 : Year.Pads(world.Climate.Time);
+        tired = tired || !started && world.Climate.Time < 0.4f ? mild < 8 || pads < 0.95f : mild < 5 || pads < 0.6f;
+        // What the player never saw going to sleep already sleeps.
+        if (!started) (Buried, started) = (tired, true);
+        if (tired && Buried) return true;
+        if (!tired)
+        {
+            digs = 0;
+            if (!Buried) return false;
+            Buried = false;
+            // Up from the mud near home, and then back to its place.
+            for (int i = 0; i < 24; i++)
+            {
+                var at = home + Way(Own * 9 + i * 2.4f) * (0.4f + 0.06f * i);
+                if (DepthAt(world, at) < 0.10f) continue;
+                Position = at with { Y = world.Terrain.Height(at.X, at.Z) + 0.02f };
+                (Act, act, calm, speed, dive, ridden) = (FrogAct.Swim, 0, 15, 0, 0, null);
+                return false;
+            }
+            (Position, Act, act) = (home, FrogAct.Sit, 0);
+            return false;
+        }
+        digs += dt;
+        if (Act == FrogAct.Hop) { Fly(world, sounds, dt); return true; }
+        float bed = world.Terrain.Height(Position.X, Position.Z);
+        if (Act == FrogAct.Sit)
+        {
+            Sac = 0;
+            // One hop into the water, if there is some without ice. Otherwise it digs where it sits.
+            if (digs < 6 + 9 * Own) return true;
+            if (digs < 30)
+                for (int i = 0; i < 16; i++)
+                {
+                    var at = Position + Way(Own * 9 + i * 2.4f) * (0.5f + 0.03f * i);
+                    if (DepthAt(world, at) > 0.10f && Ice.Carries(world.Climate, world.Terrain, at.X, at.Z) is null) { Hop(world, at); return true; }
+                }
+            Position -= new Vector3(0, dt * 0.02f, 0);
+            Buried = bed - Position.Y > 0.05f || OnPad(world) is not null || digs > 45;
+            return true;
+        }
+        // Down to the bed, with slow kicks, and into the mud.
+        (Act, speed) = (Position.Y > bed + 0.03f ? FrogAct.Swim : FrogAct.Float, 0);
+        Position -= new Vector3(0, dt * (Position.Y > bed + 0.03f ? 0.09f : 0.015f), 0);
+        Buried = Position.Y < bed - 0.05f;
+        return true;
     }
 
     private void Sit(GameWorld world, List<SoundEvent> sounds, bool scared, Vector3 away, float dt)

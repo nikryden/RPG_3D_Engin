@@ -50,11 +50,11 @@ internal sealed class SoundBoard
         }
     }
 
-    public void Update(Vector3 ear, Vector3 right, float height, Daylight light, Terrain terrain, float windy, IReadOnlyList<Waterfall> falls)
+    public void Update(Vector3 ear, Vector3 right, float height, Daylight light, Terrain terrain, float windy, float warmth, IReadOnlyList<Waterfall> falls)
     {
         Mixer.Listen(ear, right);
         wind(Math.Clamp(0.16f + height * 0.008f, 0.1f, 0.6f));
-        crickets(0.12f * light.Stars);
+        crickets(0.12f * light.Stars * Terrain.Smooth(9, 14, warmth));
         if (Vector3.DistanceSquared(ear, waterHeardAt) > 1) (water, waterHeardAt) = (Waters.Loudness(terrain, ear), ear);
         stream(water.Stream * 0.55f);
         falling(Waterfalls.Roar(falls, ear) * 0.8f);

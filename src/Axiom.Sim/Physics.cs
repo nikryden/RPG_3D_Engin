@@ -78,11 +78,19 @@ public sealed class Physics : IDisposable
         return new(new MeshShape(settings));
     }
 
-    public void AddGround(GroundShape shape)
+    /// <summary>Returns what <see cref="RemoveGround"/> takes away again.</summary>
+    public object AddGround(GroundShape shape, float friction = 0.8f)
     {
         using var settings = new BodyCreationSettings(shape.Shape, Vector3.Zero, Quaternion.Identity, MotionType.Static, Layers.Ground)
-        { Friction = 0.8f };
-        ground.Add(System.BodyInterface.CreateAndAddBody(settings, Activation.DontActivate));
+        { Friction = friction };
+        var id = System.BodyInterface.CreateAndAddBody(settings, Activation.DontActivate);
+        ground.Add(id);
+        return id;
+    }
+
+    internal void RemoveGround(object one)
+    {
+        if (ground.Remove((BodyID)one)) System.BodyInterface.RemoveAndDestroyBody((BodyID)one);
     }
 
     /// <summary>Adds a thing that can be pushed, carried and thrown. It collides as the hull around the model.</summary>

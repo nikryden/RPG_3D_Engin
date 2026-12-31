@@ -20,7 +20,7 @@ public sealed partial class Pet : Creature
     private float stride, strideBefore, pace, doing, flight = 0.4f, raised;
     private Vector3 from, to, push;
     private Paths? paths;
-    private bool leavesPerch;
+    private bool leavesPerch, hot;
 
     public string Name { get; }
     public Coat Coat { get; }
@@ -35,7 +35,7 @@ public sealed partial class Pet : Creature
     public float Prowl { get; private set; }
     public float Wag { get; private set; }
     public bool Sniffing { get; private set; }
-    public bool Panting => !Cat && warm > 0.5f;
+    public bool Panting => !Cat && (warm > 0.5f || hot && Act is not (BeastAct.Sniff or BeastAct.Curl));
     public Vector3? LookAt { get; private set; }
     /// <summary>How far a leap is, 0 to 1, or null on the ground.</summary>
     public float? Air => Doing == Doing.Leap ? Math.Clamp(doing / flight, 0, 1) : null;

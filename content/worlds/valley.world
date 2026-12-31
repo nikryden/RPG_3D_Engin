@@ -1,5 +1,7 @@
 world valley
 hour 10.26
+season summer 0.1
+weather changing
 mud 0.29
 start -7.6 5.7
 thing slab at -2.6 0.03 0.9 turn 0 scale 1 fixed

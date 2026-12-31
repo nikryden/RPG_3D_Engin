@@ -1,6 +1,6 @@
 model hedge
 # 2.4 m along X. Put the next one 2.1 m further.
-material leaf kind=foliage leaf=beech color=#446428 rough=0.5
+material leaf kind=foliage leaf=beech autumn=green color=#446428 rough=0.5
 material white kind=petal color=#f0ece0 rough=0.6
 grow leaves leaf density=1500 length=0.06 width=0.042 depth=0.18 patch=0.35 seed=22
   crooked 0.10 0.6

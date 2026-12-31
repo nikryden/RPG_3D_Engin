@@ -73,11 +73,11 @@ public class AliveTests
     [InlineData(WeatherKind.Snow, 1.9f)]
     public void Walking_leaves_a_print_at_every_step(WeatherKind weather, float speed)
     {
-        var editor = new WorldEditor(new WorldMap());
+        var editor = new WorldEditor(new WorldMap { Weather = weather });
         if (weather != WeatherKind.Snow)
             for (int i = 0; i < 60; i++)
                 for (int z = 0; z < 24; z += 4) editor.Stroke(Brush.Paint, new(0, z), 5, 2, 1 / 60f, paint: Paint.Sand);
-        using var world = new GameWorld(editor.Map, new Dictionary<string, BakedModel>()) { Weather = Weather.Of(weather) };
+        using var world = new GameWorld(editor.Map, new Dictionary<string, BakedModel>());
         world.Restart(new(0, 0));
         int steps = 0, prints = 0;
         for (int i = 0; i < 180; i++)

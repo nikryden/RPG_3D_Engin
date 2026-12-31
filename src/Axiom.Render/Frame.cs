@@ -28,6 +28,8 @@ internal struct FrameUniforms
     public Vector4 Above;
     /// <summary>Houses nearby, see RoomAt in common.hlsl.</summary>
     public Rooms Rooms;
+    /// <summary>See <see cref="Nature"/>.</summary>
+    public Vector4 Plants, Cold, Strewn, Ripe;
 }
 
 /// <summary>Must match the View block in vertex.hlsl.</summary>
@@ -36,23 +38,33 @@ internal struct ViewUniforms
 {
     public Matrix4x4 ViewProjection;
     public Vector4 RayRight, RayUp, RayForward;
-    public Vector4 Eye, Wind, Falling, Above;
+    public Vector4 Eye, Wind, Falling, Above, Plants, Cold, Strewn, Ripe;
     public uint FirstInstance;
     /// <summary>How far plants give way to people: 0 not at all, 1 like flowers. Below 0 only the twigs of a tree do.</summary>
     public float Give;
     /// <summary>How long the fur of an animal is, in meters.</summary>
     public float Fur;
-    private readonly uint unused;
+    /// <summary>1 for leaves that fall in autumn, 2 for flowers, 3 for the blossoms of fruit trees, 4 for fruit, and 0 for everything that stays.</summary>
+    public float Sheds;
 }
 
 /// <summary>Must match the Surface block in building.hlsl.</summary>
 [StructLayout(LayoutKind.Sequential)]
 internal struct SurfaceUniforms
 {
-    public Vector4 BaseColor, Look;
+    /// <summary>Autumn is the color that leaves turn to. W is 1 if they do.</summary>
+    public Vector4 BaseColor, Look, Autumn;
 
     public static SurfaceUniforms Of(Material m) =>
-        new() { BaseColor = new(m.Color, 1), Look = new((float)m.Kind, m.Roughness, m.Scale, m.Kind == MaterialKind.Foliage ? (float)m.Leaf : m.Glow) };
+        new() { BaseColor = new(m.Color, 1), Look = new((float)m.Kind, m.Roughness, m.Scale, m.Kind == MaterialKind.Foliage ? (float)m.Leaf : m.Glow), Autumn = m.Sheds ? new(m.Autumn == default ? Usual(m.Leaf) : m.Autumn, 1) : default };
+
+    private static Vector3 Usual(LeafShape leaf) => leaf switch
+    {
+        LeafShape.Oak => new(0.42f, 0.155f, 0.030f),
+        LeafShape.Ivy => new(0.33f, 0.028f, 0.022f),
+        LeafShape.Lance => new(0.36f, 0.27f, 0.115f),
+        _ => new(0.62f, 0.37f, 0.035f),
+    };
 }
 
 /// <summary>Works out what the camera and the lights see.</summary>
@@ -78,6 +90,7 @@ internal static class Views
             Horizon = new(light.Horizon, 0),
             Glow = new(light.Glow, 0),
             Ground = new(light.Ground, 0),
+            Plants = scene.Nature.Plants, Cold = scene.Nature.Cold, Strewn = scene.Nature.Strewn, Ripe = scene.Nature.Ripe,
             Air = new(scene.Fog, scene.Time, light.Stars, 0),
             Weather = new(scene.Weather.Wet, scene.Weather.Snow, scene.Weather.Clouds, scene.Weather.Rain),
             Prints = scene.Traces is { } traces ? new(traces.Center, Traces.Side / 2f / Traces.PerMeter - 1, TraceLayer.Highest) : default,
@@ -142,6 +155,7 @@ internal static class Views
         ViewProjection = view,
         Eye = new(eye, scene.Time),
         Wind = new(Weather.WindDirection, scene.Weather.Wind, 0),
+        Plants = scene.Nature.Plants, Cold = scene.Nature.Cold, Strewn = scene.Nature.Strewn, Ripe = scene.Nature.Ripe,
         Falling = new(scene.Weather.Rain, scene.Weather.Snowfall, scene.Weather.Snow, 0),
     };
 

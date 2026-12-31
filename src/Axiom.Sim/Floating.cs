@@ -17,6 +17,10 @@ internal static class Floating
         return depth <= 0 ? null : water with { Level = water.Level + Swell.Height(x, z, depth, time, wind) };
     }
 
+    /// <summary>The same, but null also where ice carries whoever is above it.</summary>
+    public static WaterSpot? Open(GameWorld world, float x, float z) =>
+        Ice.Carries(world.Climate, world.Terrain, x, z) is null ? Surface(world.Terrain, x, z, world.Time, world.Wind) : null;
+
     /// <summary>Pushes one thing for one step. Returns the speed at which it hit the water, or 0.</summary>
     public static float Push(LooseBody body, Terrain terrain, Vector3 player, float time, float wind)
     {

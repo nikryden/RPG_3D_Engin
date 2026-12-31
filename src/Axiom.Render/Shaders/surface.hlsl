@@ -44,7 +44,7 @@ void MixGround(inout Material m, inout float height, inout float3 tilt, out floa
     float blades = 1 - smoothstep(16, 52, distance);
     float detail = exp(-distance / 22), thatch = Fbm2(xz * 13);
     Layer layers[7];
-    layers[0].color = GrassTint(xz) * lerp(1.12 * (0.55 + 0.45 * Fbm2(xz * 1.7) + 0.45 * Fbm2(xz * 0.17 + 33)), 0.72 * (0.5 + thatch), blades);
+    layers[0].color = GrassTint(xz, smoothstep(0.02, 0.4, shore)) * lerp(1.12 * (0.55 + 0.45 * Fbm2(xz * 1.7) + 0.45 * Fbm2(xz * 0.17 + 33)), 0.72 * (0.5 + thatch), blades);
     layers[0].color = lerp(layers[0].color, float3(0.10, 0.075, 0.04), smoothstep(0.55, 0.75, thatch) * 0.5 * blades);
     layers[0].color = lerp(layers[0].color, dot(layers[0].color, float3(0.3, 0.55, 0.15)) * float3(1.15, 1.1, 0.7), 0.35 * (1 - blades));
     layers[0].height = 0.035 * thatch + 0.02;
@@ -209,6 +209,7 @@ Material Evaluate(float3 p, float3 local, float3 n, float3 v, float distance, fl
     {
         float hue = data.w;
         m.color *= lerp(0.70, 1.32, frac(hue * 7.3)) * lerp(float3(0.92, 1.02, 0.95), float3(1.16, 1.02, 0.72), hue);
+        [branch] if (Autumn.w > 0) Turn(m.color, hue, more);
         m.color *= lerp(0.8, 1.12, more.x);
         float swell = 0, near = exp(-distance / 6), veins = near > 0.05 && Look.w < LeafNeedle ? LeafVeins(more.x, more.y * 2 - 1, Look.w, swell) * near : 0;
         if (near > 0.05) height = (swell * 0.0011 - veins * 0.0008) * near * saturate(1.4 - fwidth(more.x) * 26);
@@ -299,14 +300,27 @@ Material Evaluate(float3 p, float3 local, float3 n, float3 v, float distance, fl
             m.glow += drops.z * 0.5 * Ambient(float3(0, 1, 0));
         }
     }
+    float lying = 0;
     if (weather.y > 0 && kind != 4 && kind != 11)
     {
-        float uneven = Fbm(p * 1.4) * 0.5 + Fbm(p * 7) * 0.2;
-        float lying = smoothstep(0.62, 0.40, uneven + 0.72 - weather.y * 0.62 - (n.y - 0.45) * 0.75) * saturate(n.y * 3) * (kind == 9 ? m.open : 1) * smoothstep(-0.02, 0.06, above);
-        m.color = lerp(m.color, float3(0.78, 0.82, 0.88), lying);
+        float uneven = lerp(Fbm(p * 0.16 + 5), Fbm(p * 1.4), exp(-distance / 40)) * 0.5 + lerp(0.07, Fbm(p * 7) * 0.14, exp(-distance / 9)), frozen = saturate(Cold.y * 50);
+        // It melts first where the sun shines at noon, and stays longest in the shade of slopes.
+        float sunny = clamp(n.z * 2.4, -0.6, 1) * (1 - weather.y * weather.y);
+        lying = smoothstep(0.66, 0.38, uneven + (kind == 8 || kind == 9 ? 0.60 : 0.72) - weather.y * 0.62 - (n.y - 0.45) * 0.75 + sunny * 0.22) * saturate(n.y * 3) * (kind == 9 ? lerp(m.open, 1, 0.5) : 1) * smoothstep(-0.02 - 0.2 * frozen, 0.06 - 0.12 * frozen, above);
+        m.color = lerp(m.color, float3(0.70, 0.745, 0.81), lying);
         m.roughness = lerp(m.roughness, 0.75, lying);
         m.through *= 1 - lying;
         height = lerp(height, uneven * 0.03, lying);
+    }
+    // On clear cold mornings white frost grows on everything that sees the sky.
+    float rime = Here > 0 || kind == 4 ? 0 : Cold.w * free * (1 - lying) * (1 - water) * smoothstep(0, 0.1, above);
+    [branch] if (rime > 0.01)
+    {
+        float grown = kind == 11 ? more.x * more.x * 0.85 : saturate(0.35 + 0.65 * n.y) * (kind == 9 ? 0.5 * m.open : kind == 5 ? 0.5 : 0.36);
+        rime *= grown * smoothstep(0.25, 0.75, Noise2(p.xz * 3.1 + p.y * 2) * 0.55 + exp(-distance / 12) * Noise2(p.xz * 60 + p.y * 40) * 0.6 + 0.12);
+        m.color = lerp(m.color, float3(0.62, 0.68, 0.75), saturate(rime));
+        m.roughness = lerp(m.roughness, 0.6, saturate(rime));
+        m.through *= 1 - 0.6 * saturate(rime);
     }
     if (above < 0) m.roughness = 1; // under water nothing glistens
     float3 even = Tilt(n, tilt * (1 - water));

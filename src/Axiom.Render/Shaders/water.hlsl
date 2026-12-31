@@ -41,8 +41,12 @@ float4 WaterFragment(WaterVaryings input) : SV_Target0
     Surf surf = (Surf)0;
     [branch] if (shore < 3.9)
     {
-        surf = Breakers(p.xz, shore, lerp(0.55 + 0.65 * min(wind, 1.1), 0.10, river));
+        surf = Breakers(p.xz, shore, lerp(0.55 + 0.65 * min(wind, 1.1), 0.10, river) * (1 - smoothstep(0.004, 0.035, Cold.y)));
         surf.foam *= 1 - river;
+        // Ice grows on to the sand and the grass of the shore.
+        float brink = saturate(Cold.y * 50) * (1 - river);
+        surf.reach = max(surf.reach, brink * (0.30 + 0.45 * Noise2(p.xz * 1.9)));
+        surf.wet = max(surf.wet, surf.reach * brink);
         edge = shore + surf.reach;
         float damp = smoothstep(0, 0.22, shore + surf.wet);
         if (edge <= 0)
@@ -136,6 +140,15 @@ float4 WaterFragment(WaterVaryings input) : SV_Target0
         slope += rings.xy * 0.75;
         struck = rings.z;
     }
+    Sheet ice = (Sheet)0;
+    [branch] if (Cold.y > 0.001)
+    {
+        ice = IceAt(p, v, input.data.z * 5.1, speed, distance);
+        ice.cover *= (1 - saturate(fall)) * (1 - wild);
+        slope = lerp(slope, ice.slope, ice.cover);
+        hidden *= 1 - ice.cover;
+        struck *= 1 - ice.cover;
+    }
     float3 n = normalize(float3(-slope.x, 1, -slope.y));
 
     // What lies behind, moved by the waves. Things in front of the water must not be smeared into it.
@@ -158,7 +171,7 @@ float4 WaterFragment(WaterVaryings input) : SV_Target0
     float3 sunlight = LightColor.rgb * sun, skylight = Ambient(float3(0, 1, 0));
     float bright = dot(sunlight, 1) * saturate(LightDirection.y) / (dot(sunlight, 1) * saturate(LightDirection.y) + dot(skylight, 1) * PI + 1e-4);
     [branch] if (depth < 4 && bright > 0.02)
-        below *= 1 + (Caustics(bed.xz + LightDirection.xz * depth * 0.6) - 0.28) * 1.5 * bright * smoothstep(0.03, 0.45, depth) * exp(-depth * (0.55 + 3 * sludge)) * exp(-distance / 30);
+        below *= 1 + (Caustics(bed.xz + LightDirection.xz * depth * 0.6) - 0.28) * 1.5 * bright * smoothstep(0.03, 0.45, depth) * exp(-depth * (0.55 + 3 * sludge)) * exp(-distance / 30) * (1 - ice.cover);
 
     // Red light goes first in clear water. In muddy water blue does, and nothing is left after a few hands. What floats
     // in the water sends some light back, and there is more of it where feet stirred up the bed.
@@ -171,22 +184,32 @@ float4 WaterFragment(WaterVaryings input) : SV_Target0
     color += lerp(murk * (1 - exp(-path * 0.55)), earth * (1 - exp(-path * (4.2 + 10 * stirred))), max(mud, stirred));
     color += struck * skylight * 0.45;
 
+    // Ice sends light back from its cracks and bubbles. Snow on it hides what is below.
+    [branch] if (ice.cover > 0)
+    {
+        float3 lit = skylight * 0.95 + sunlight * saturate(dot(n, LightDirection.xyz)) / PI * 1.05;
+        color = lerp(color, color * float3(0.80, 0.92, 0.96) + float3(0.012, 0.022, 0.026) * lit, ice.cover);
+        color = lerp(color, lerp(float3(0.34, 0.47, 0.53), float3(0.68, 0.75, 0.79), ice.milk) * lit * lerp(1, 0.6, ice.wet), ice.cover * ice.milk * 0.85);
+        color = lerp(color, float3(0.70, 0.745, 0.81) * lit, ice.cover * ice.snow);
+    }
+
     // The mirror. Seen from above water is clear, seen flat it reflects everything.
     float3 mirrored = reflect(-v, n);
     mirrored.y = abs(mirrored.y) + 0.01;
     mirrored = normalize(mirrored);
     float facing = saturate(dot(n, v));
-    float shine = (0.02 + 0.98 * pow(1 - facing, 5) / (1 + 14 * hidden)) * (1 - fall) * lerp(1, 0.72, sludge); // mud floats at the surface too, so it is duller
+    float shine = (0.02 + 0.98 * pow(1 - facing, 5) / (1 + 14 * hidden)) * (1 - fall) * lerp(1, 0.72, sludge) * (1 - ice.cover * max(ice.snow, 0.55 * ice.milk)); // mud floats at the surface too, so it is duller
     // Two rays, spread a little as real ripples would, and different in each pixel of a block. Without this, reflected
     // leaves and reeds turn into grains.
     float2 pixel = floor(input.clip.xy) % 2;
-    float2 spread = (float2(pixel.x + pixel.y * 0.5, pixel.y + pixel.x * 0.5) - 0.75) * (0.012 + 0.05 * sqrt(hidden));
+    float2 spread = (float2(pixel.x + pixel.y * 0.5, pixel.y + pixel.x * 0.5) - 0.75) * (0.012 + 0.05 * sqrt(hidden) + 0.16 * ice.cover * ice.rough);
     float3 one = normalize(mirrored + float3(spread.x, 0, spread.y)), two = normalize(mirrored - float3(spread.y, 0, -spread.x) * 0.7);
     color = lerp(color, Share(fall > 0.95 ? 0 : (Mirror(p, one) + Mirror(p, two)) / 2, input.clip.xy), shine);
 
     Material m = (Material)0;
     m.normal = n;
     m.roughness = clamp(sqrt(sqrt(0.0003 + hidden * 0.5)), lerp(0.13, 0.36, sludge), 0.5);
+    m.roughness = lerp(m.roughness, lerp(ice.rough, 0.7, ice.snow), ice.cover);
     m.open = 1;
     color += Shade(m, v, LightDirection.xyz, sunlight) * lerp(0.5, 0.22, sludge) * (1 - fall);
     float3 toLamp = LampPosition.xyz - p;
@@ -209,11 +232,12 @@ float4 WaterFragment(WaterVaryings input) : SV_Target0
     [branch] if (churned > 0.01) foam = max(foam, Web(p.xz, flow, saturate(churned)) * smoothstep(0, 0.2, churned));
     float crest = Swell(p.xz, input.data.z * 5.1).x / max(0.012 + 0.10 * wind * wind, 0.001);
     foam = max(foam, smoothstep(0.9, 1.4, wind) * smoothstep(0.35, 0.75, crest + (froth - 0.5) * 1.6) * smoothstep(0.45, 0.65, Fbm2(p.xz * 1.7 - Breeze.xy * Breeze.w * 0.9)) * 0.8);
+    foam *= 1 - ice.cover;
     color = lerp(color, float3(0.72, 0.76, 0.77) * (lerp(skylight, dot(skylight, 1.0 / 3), 0.6 * fall) + (sunlight * lerp(saturate(dot(n, LightDirection.xyz) * 0.8 + 0.2), saturate(LightDirection.y + 0.15), max(fall, 0.35)) + lamplight) / PI) * lerp(1, (0.30 + 1.15 * threads) * relief * lerp(0.74, 1.10, clump * (layer > 1.5 ? 1 : 0.35)), fall), saturate(foam) * lerp(0.85, 0.93, fall));
 
     // The roll of foam at the edge of a beach stands up from the water and has light and dark sides.
     spume = smoothstep(0.35, 1.3, spume) * 0.5 * (1 - fall);
-    float heap = max(surf.foam, spume), grain = max(length(ddx(p.xz)), length(ddy(p.xz)));
+    float heap = max(surf.foam, spume) * (1 - ice.cover), grain = max(length(ddx(p.xz)), length(ddy(p.xz)));
     [branch] if (heap > 0.01)
     {
         float4 suds = 0;

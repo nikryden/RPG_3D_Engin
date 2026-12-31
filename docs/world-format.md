@@ -16,7 +16,9 @@ The editor (F1 in the game) writes it. You can also edit it by hand or let an AI
 |---|---|
 | `world NAME` | Name of the world |
 | `hour H` | Hour of the day at the start, 0 to 24 |
-| `weather KIND` | sunny, cloudy, rain, storm or snow. Sunny when left out |
+| `season KIND PART` | spring, summer, autumn or winter at the start, and how much of it has passed, 0 to 1. Snow, ice, leaves and dry grass follow from the days before, so none of that is kept in the file |
+| `season-days N` | How many days a season takes. 4 when left out |
+| `weather KIND` | sunny, cloudy, rain, storm, snow, or changing: then fronts come and go by themselves and bring what fits the season. Sunny when left out |
 | `start X Z` | Where the player starts, in meters |
 | `thing MODEL at X ABOVE Z turn DEGREES scale S loose/fixed` | A model from `content/models`. `ABOVE` is the height of its origin over the ground, so it follows the ground. Loose things can be pushed and carried |
 | `mud NUMBER` | How muddy lakes and rivers are, from 0 (a clear mountain lake) to 1. 0.85 when left out |

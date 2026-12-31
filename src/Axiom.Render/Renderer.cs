@@ -239,7 +239,7 @@ public sealed unsafe class Renderer : IDisposable
         SDL_GPUGraphicsPipeline* bound = null;
         foreach (var (model, level, first, count) in list.Batches(number))
         {
-            (view.FirstInstance, view.Give) = (first, level < 2 ? model.Give : 0);
+            (view.FirstInstance, view.Give, view.Sheds) = (first, level < 2 ? model.Give : 0, 0);
             SDL_PushGPUVertexUniformData(commands, 0, (nint)(&view), (uint)sizeof(ViewUniforms));
             vertices[0].buffer = model.Vertices;
             vertices[1].buffer = model.Places;
@@ -259,6 +259,12 @@ public sealed unsafe class Renderer : IDisposable
                 {
                     SDL_BindGPUGraphicsPipeline(pass, bound = wanted);
                     SDL_BindGPUVertexStorageBuffers(pass, 0, &places, 1);
+                }
+                float sheds = m.Sheds ? 1 : m.Kind == MaterialKind.Petal ? 2 + m.Ripens : 0;
+                if (sheds != view.Sheds)
+                {
+                    view.Sheds = sheds;
+                    SDL_PushGPUVertexUniformData(commands, 0, (nint)(&view), (uint)sizeof(ViewUniforms));
                 }
                 if (!shadows)
                 {

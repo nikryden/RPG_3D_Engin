@@ -2,7 +2,8 @@ model apple
 # A small old apple tree with ripe apples.
 material bark kind=bark    color=#6a5a4c rough=0.95 scale=2.6
 material leaf kind=foliage leaf=beech color=#5b7d2f rough=0.5
-material red  kind=petal   color=#c8372a rough=0.35
+material red  kind=petal   color=#c8372a rough=0.35 season=fruit
+material white kind=petal  color=#f6dfe2 rough=0.6 season=blossom
 
 plant bark leaf seed=33
   trunk height=2.5 radius=0.17 wander=14
@@ -11,3 +12,4 @@ plant bark leaf seed=33
   branches count=9 from=0.12 length=0.42 angle=52 bend=-6 wander=15 thick=0.010
   leaves count=34 length=0.085 width=0.05
   blossoms red twigs shape=ball count=1 size=0.085 spread=0.05 share=0.11 from=0.5
+  blossoms white twigs shape=star count=8 size=0.060 spread=0.07 share=0.9 from=0.25
