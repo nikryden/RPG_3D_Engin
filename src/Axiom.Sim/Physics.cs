@@ -84,6 +84,7 @@ public sealed class Physics : IDisposable
         using var settings = new BodyCreationSettings(shape.Shape, Vector3.Zero, Quaternion.Identity, MotionType.Static, Layers.Ground)
         { Friction = friction };
         var id = System.BodyInterface.CreateAndAddBody(settings, Activation.DontActivate);
+        GC.KeepAlive(shape.Shape);
         ground.Add(id);
         return id;
     }
@@ -100,7 +101,9 @@ public sealed class Physics : IDisposable
         static float Round(float v) => MathF.Round(v * 500) / 500;
         Vector3[] points = [.. model.Solid.Vertices
             .Select(v => v.Position * scale).Select(p => new Vector3(Round(p.X), Round(p.Y), Round(p.Z))).Distinct()];
-        var shape = new ConvexHullShape(new ConvexHullShapeSettings(points, 0.01f));
+        // Jolt must be done with its objects before C# may clean them up, or the game crashes now and then.
+        using var hull = new ConvexHullShapeSettings(points, 0.01f);
+        var shape = new ConvexHullShape(hull);
         using var settings = new BodyCreationSettings(shape, position, rotation, MotionType.Dynamic, Layers.Loose)
         {
             Friction = 0.6f,
@@ -111,6 +114,7 @@ public sealed class Physics : IDisposable
             MassPropertiesOverride = new() { Mass = model.Mass * scale * scale * scale },
         };
         var body = new LooseBody(this, System.BodyInterface.CreateAndAddBody(settings, Activation.Activate), name ?? model.Name, model, position, rotation, scale);
+        GC.KeepAlive(shape);
         loose.Add(body);
         return body;
     }
@@ -123,8 +127,10 @@ public sealed class Physics : IDisposable
     /// <summary>Adds somebody who goes where they want to, and pushes loose things aside.</summary>
     internal BodyID AddPerson(Vector3 position)
     {
-        using var settings = new BodyCreationSettings(new CapsuleShape(Walker.Height / 2 - 0.25f, 0.25f), position + new Vector3(0, Walker.Height / 2, 0), Quaternion.Identity, MotionType.Kinematic, Layers.Person);
+        var shape = new CapsuleShape(Walker.Height / 2 - 0.25f, 0.25f);
+        using var settings = new BodyCreationSettings(shape, position + new Vector3(0, Walker.Height / 2, 0), Quaternion.Identity, MotionType.Kinematic, Layers.Person);
         var id = System.BodyInterface.CreateAndAddBody(settings, Activation.Activate);
+        GC.KeepAlive(shape);
         ground.Add(id);
         return id;
     }

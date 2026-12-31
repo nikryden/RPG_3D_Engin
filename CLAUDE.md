@@ -50,7 +50,7 @@ The game is original: no names, characters, maps, text, art or music from other 
 - Pictures of seasons: `--season winter --part 0.5 --weather sunny|changing`. In the game Shift+T lets days fly by.
 - Leaves fall when `Material.Sheds`; `autumn=` in .sdf is the color they turn to, `autumn=green` stays. Petals have `season=blossom|fruit`. `Sheds` in vertex.hlsl drops single leaves, also in the shadows. Fallen leaves are litter.hlsl; where trees stand is in `GroundGrid`.
 - Ice: `Ice.Thickness` (Climate.cs) and `IceThickness` (ice.hlsl) must match. `IceSheet` makes it solid around the player, and only `GameWorld.IceAt` tells where (ask nothing else, or somebody hangs in the air at the edge); `Floor` opens ways over it, `Floating.Open` is the water that is not covered. Only still water freezes.
-- Breath, vapor over streams, smoke and mist are all mist.hlsl, told apart by `Ways.z`. Each kind is a draw call of its own.
+- Breath, vapor over streams, smoke and mist are all mist.hlsl, told apart by `Ways.z`. Breath shows only outdoors (`Scene.BreathsOutdoors`). Each kind is a draw call of its own.
 - Animals follow `Climate.Mildness` (without day and night) for sleep and `Temperature` for the moment: `PetNeeds`, `Frog.Winter`, `Butterfly.Away`.
 - Windows (`Pane`) are drawn after water by `GlassLayer`, pane by pane from far to near, with flames in between. They cast no shadow, so the sun shines in. Look is in glass.hlsl.
 - Only a lamp outdoors or in the player's own house casts shadows. Furniture casts them only there.
@@ -74,6 +74,6 @@ The game is original: no names, characters, maps, text, art or music from other 
 - `Gait.StrideLength` and `Gait.Landing` are used by feet, step sounds and footprints alike.
 - Every change to a `WorldMap` goes through `WorldEditor`, or undo breaks. A `GroundTile` in use is never modified.
 - The simulation runs in fixed 1/60 s steps and must stay repeatable. Game rules go in Axiom.Sim, with a test.
-- Create nothing from Jolt before `Foundation.Init` (see `Physics`).
+- Create nothing from Jolt before `Foundation.Init` (see `Physics`). Hold on to settings and shapes until Jolt has read them (`using`, `GC.KeepAlive`), or it crashes now and then.
 - Files under about 300 lines. Warnings are errors. Tool output stays short.
 - Look at a render before calling a visual change done. Water too: from below a slope, and after `--seconds 300`. Pictures go in `out/` (ignored by git).

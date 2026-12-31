@@ -109,7 +109,7 @@ internal sealed unsafe class WaterLayer(Pipelines pipelines)
     public void DrawMist(SDL_GPUCommandBuffer* commands, SDL_GPURenderPass* pass, Scene scene, ViewUniforms view)
     {
         var cold = scene.Nature.Cold.X;
-        if (cold < 5) Haze([.. scene.Breaths.Select(b => (new Vector4(b.Mouth, b.Own), new Vector4(b.Way.X, b.Way.Z, 3 + b.Period / 10, b.Speed)))], PartsPerBreath);
+        if (cold < 5) Haze([.. scene.BreathsOutdoors.Select(b => (new Vector4(b.Mouth, b.Own), new Vector4(b.Way.X, b.Way.Z, 3 + b.Period / 10, b.Speed)))], PartsPerBreath);
         if (cold < 2) Haze([.. scene.Vapors.Select(v => (v.Place, new Vector4(v.Flow, 2, 0)))], PartsPerVapor);
         Haze([.. scene.Falls.Select(f => (new Vector4(f.Foot, f.Height), new Vector4(f.Way, 0, 0))), .. scene.Smokes.Select(s => (new Vector4(s, 0), new Vector4(0, 0, 1, 0)))], MistPerFall);
 

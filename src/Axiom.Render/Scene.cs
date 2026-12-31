@@ -32,6 +32,8 @@ public sealed class Scene
     public List<(Vector4 Place, Vector2 Flow)> Vapors { get; } = [];
     /// <summary>Mouths that breathe. Visible is the breath only in the cold.</summary>
     public List<Breath> Breaths { get; } = [];
+    /// <summary>The mouths outdoors. Houses are warm inside, on every floor.</summary>
+    internal IEnumerable<Breath> BreathsOutdoors => Breaths.Where(b => !Rooms.Any(r => r.Holds(b.Mouth)));
     /// <summary>Flames: the place and the width of the fire.</summary>
     public List<Vector4> Fires { get; } = [];
     /// <summary>Rings that grow in the water: a position and, in W, a strength from 0 to 1, and an age in seconds. The last 48 count.</summary>

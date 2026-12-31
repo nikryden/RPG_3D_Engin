@@ -79,15 +79,17 @@ public sealed class Walker : IDisposable
         this.physics = physics;
         feeler = new(physics, terrain);
         climber = new(feeler);
+        var shape = new CapsuleShape(Height / 2 - Radius, Radius);
         body = new(new CharacterVirtualSettings
         {
-            Shape = new CapsuleShape(Height / 2 - Radius, Radius),
+            Shape = shape,
             ShapeOffset = new(0, Height / 2, 0),
             Mass = 75,
             MaxStrength = 260,
             MaxSlopeAngle = 48 * MathF.PI / 180,
             SupportingVolume = new(Vector3.UnitY, -0.2f),
         }, position, Quaternion.Identity, 0, physics.System);
+        GC.KeepAlive(shape);
         before = position;
     }
 

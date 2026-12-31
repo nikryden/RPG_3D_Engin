@@ -50,7 +50,8 @@ MistVaryings BreathVertex(uint instance, float2 corner)
 {
     float4 mouth = Feet[instance / 10], way = Ways[instance / 10];
     float period = (way.z - 3) * 10, k = (instance % 10) / 10.0, turn = Eye.w / period + mouth.w - k * 0.22, seconds = frac(turn) * period, life = 1.7, age = seconds / life;
-    uint state = Scramble(instance * 7919u + (uint)(int)floor(turn) * 31u);
+    // By the owner and not by the place in the list, which changes when somebody else goes indoors.
+    uint state = Scramble((instance % 10 + (uint)(mouth.w * 65536) * 10) * 7919u + (uint)(int)floor(turn) * 31u);
     float own = Roll(state), a = Roll(state) - 0.5, b = Roll(state) - 0.5, far = 0.34 * (1 - exp(-seconds * 3.2));
     float3 p = mouth.xyz + float3(way.x, 0, way.y) * far * (1 - 0.4 * k);
     // Whoever walks leaves it behind.
