@@ -36,7 +36,7 @@ internal sealed unsafe class DrawList(GpuDevice device) : IDisposable
     }
 
     /// <summary>Finds what one view sees. Returns the number to pass to <see cref="Batches"/>.</summary>
-    public int AddView(Scene scene, in Matrix4x4 view, Vector3 eye, bool openNear, float smallest, int coarser = 0, bool simpler = false)
+    public int AddView(Scene scene, in Matrix4x4 view, Vector3 eye, bool openNear, float smallest, int shadow = -1)
     {
         Span<Vector4> planes = stackalloc Vector4[6];
         Views.Planes(view, openNear, planes);
@@ -50,7 +50,7 @@ internal sealed unsafe class DrawList(GpuDevice device) : IDisposable
             if (radius < distance * 0.0015f) continue;
             var visible = model.Visible;
             if (Array.TrueForAll(visible, v => v.Count == 0)) touched.Add(model);
-            visible[model.LevelAt(distance, coarser, simpler)].Add(world);
+            visible[model.LevelAt(distance, shadow)].Add(world);
         }
 
         viewStarts.Add(batches.Count);

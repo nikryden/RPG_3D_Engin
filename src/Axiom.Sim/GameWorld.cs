@@ -32,6 +32,7 @@ public sealed class GameWorld : IDisposable
     public Walker Player { get; }
     /// <summary>The people who live here.</summary>
     public Village Village { get; }
+    public Doors Doors { get; } = new();
     public LooseBody? Carrying { get; private set; }
     /// <summary>What "use" would pick up now.</summary>
     public LooseBody? InReach { get; private set; }
@@ -82,6 +83,7 @@ public sealed class GameWorld : IDisposable
             Physics.AddLoose(model, position, Quaternion.CreateFromAxisAngle(Vector3.UnitY, thing.Turn * MathF.PI / 180), thing.Scale, thing.Model);
         }
         Village.Restart(models);
+        Doors.Restart(Map);
     }
 
     private Vector3 OnGround(float x, float z) => new(x, Terrain.Height(x, z) + 0.05f, z);
@@ -115,6 +117,7 @@ public sealed class GameWorld : IDisposable
         Player.Advance(wishes.Move, wishes.Jump, Floating.Surface(Terrain, Player.Position.X, Player.Position.Z, Time, Wind), Carrying is null);
         InReach = Carrying is null ? FindInReach(wishes.Aim) : null;
         Village.Advance(wishes);
+        Doors.Advance(Village.People.Select(p => p.Position).Prepend(Player.Position));
         if (Village.Near is not null || Village.Talk is not null) InReach = null;
         if (wishes.Use && !Village.UseWasTaken) { if (Carrying is null) PickUp(); else Release(); }
         if (Carrying is not null) Carry(wishes);
@@ -250,6 +253,7 @@ public sealed class GameWorld : IDisposable
     private void Listen()
     {
         sounds.AddRange(Village.Sounds);
+        sounds.AddRange(Doors.Sounds);
         if (Player.Splash > 1) sounds.Add(new(SoundKind.Splash, Player.Position, Math.Clamp(Player.Splash / 7, 0.2f, 1), 75));
         if (Player.Footfall) sounds.Add(new(Player.Depth > 0.06f ? SoundKind.Wade : SoundKind.Step, Player.Position, Math.Clamp(Player.Velocity.Length() / 6, 0.3f, 1)));
         if (Player.Landing > 1.5f && Player.Depth < 0.3f) sounds.Add(new(SoundKind.Land, Player.Position, Math.Clamp(Player.Landing / 8, 0.3f, 1)));

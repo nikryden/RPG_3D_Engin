@@ -4,8 +4,8 @@ material wood kind=wood color=#5a4129 rough=0.8 scale=9
 material water kind=glass color=#1d2a2c rough=0.05
 part wall stone cell=0.035
   subtract
-    chips 0.03 0.16
-      cylinder 0.72 1.30 at 0 0.15 0
+    fieldstone 0.27 0.05
+      cylinder 0.70 1.28 at 0 0.12 0
     cylinder 0.52 2.00 at 0 0.60 0
 part water water cell=0.05
   cylinder 0.54 0.10 at 0 0.10 0

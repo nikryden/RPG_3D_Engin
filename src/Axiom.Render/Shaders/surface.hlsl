@@ -1,10 +1,4 @@
 // Materials made from math, lit by the sky, one sun or moon, and one lamp.
-cbuffer Surface : register(b1, space3)
-{
-    float4 BaseColor;
-    float4 Look; // kind, roughness, pattern scale, glow
-};
-
 struct Varyings
 {
     float4 clip : SV_Position;
@@ -131,6 +125,9 @@ Material Evaluate(float3 p, float3 local, float3 n, float3 v, float distance, fl
     float height = 0, water = 0, thirst = 0.45; // thirst: how much darker it gets when wet
     float3 q = local * Look.z;
     int kind = (int)Look.x;
+    // Houses and furniture are turned; their patterns need the side of the model, not that of the world.
+    float3 side = cross(ddx(local), ddy(local));
+    side /= max(length(side), 1e-12);
     if (kind == 1) // metal: uneven polish with darker patches
     {
         float worn = Fbm(q);
@@ -138,20 +135,9 @@ Material Evaluate(float3 p, float3 local, float3 n, float3 v, float distance, fl
         m.color *= lerp(0.65, 1.15, worn);
         m.roughness = saturate(m.roughness + (worn - 0.5) * 0.35);
     }
-    else if (kind == 2) // wood: wobbly growth rings, stretched along X
-    {
-        float3 w = q * float3(0.12, 1, 1);
-        float rings = frac(length(w.yz) * 3 + Fbm(w * 2) * 2.5);
-        m.color *= lerp(0.55, 1.1, smoothstep(0, 0.7, rings) * (1 - smoothstep(0.85, 1, rings)));
-        m.color *= lerp(0.85, 1.1, ValueNoise(q * float3(1, 14, 14)));
-    }
-    else if (kind == 3) // stone: large blotches and fine grain
-    {
-        float grain = Fbm(q * 9);
-        m.color *= lerp(0.55, 1.2, Fbm(q)) * lerp(0.75, 1.2, grain);
-        height = grain * 0.006;
-        m.roughness = saturate(m.roughness + (ValueNoise(q * 11) - 0.5) * 0.2);
-    }
+    else if (kind == 2) Timber(m, height, thirst, local, n, side, data, more.x, pixel);
+    else if (kind == 3) Masonry(m, height, local, n, data, more.x, pixel);
+    else if (kind == 20) Leaded(m, tilt, local, n, side, pixel);
     else if (kind == 4) // lit glass: brightest where we look past it at the lamp
     {
         float3 toLamp = LampPosition.xyz - p;
@@ -179,17 +165,7 @@ Material Evaluate(float3 p, float3 local, float3 n, float3 v, float distance, fl
         m.color *= lerp(0.75, 1.15, Fbm(q * 0.25)) * (0.8 + 0.4 * weave);
         m.soft = 0.2;
     }
-    else if (kind == 16) // straw: long stalks down the roof, in uneven bundles
-    {
-        float2 lies = float2(local.x + local.z * 0.15, local.y * 1.4);
-        float stalks = ValueNoise(float3(lies.x * 85, lies.y * 3.2, local.z * 0.6)), bundles = Fbm(float3(lies.x * 5, lies.y * 1.2, 2));
-        float rows = frac(lies.y * 0.8 + bundles * 0.9), away = exp(-distance / 14);
-        m.color *= lerp(1, 0.55 + 0.85 * stalks, max(away, 0.25)) * lerp(0.72, 1.25, bundles) * lerp(1, 0.86, smoothstep(0.16, 0.0, rows));
-        m.color = lerp(m.color, float3(0.10, 0.12, 0.05), 0.65 * smoothstep(0.50, 0.75, Fbm(p * 0.9)) * (0.5 + stalks));
-        height = (stalks * 0.012 + smoothstep(0, 0.25, rows) * 0.010) * away;
-        m.soft = 0.2;
-        thirst = 0.5;
-    }
+    else if (kind == 16) Thatched(m, height, thirst, local, side, distance);
     else if (kind == 8) // bark: deep cracks along the trunk, or dark dashes across it when it is pale
     {
         float pale = smoothstep(0.35, 0.5, dot(BaseColor.rgb, 1.0 / 3));
@@ -208,6 +184,7 @@ Material Evaluate(float3 p, float3 local, float3 n, float3 v, float distance, fl
         m.open = 1 - data.x * 0.85;
         thirst = 0.55;
     }
+    else if (kind == 9 && Look.w == LeafStraw) Straws(m, local, data, more, distance);
     else if (kind == 9) // leaves and needles that grew: lit from both sides
     {
         float hue = data.w;
@@ -222,14 +199,7 @@ Material Evaluate(float3 p, float3 local, float3 n, float3 v, float distance, fl
         m.through = m.color * lerp(float3(1.30, 1.15, 0.80), float3(1.75, 1.65, 0.45), saturate((m.color.g - m.color.r) / m.color.g * 5)) * (0.35 + 0.65 * m.open) * (1 - 0.55 * veins);
         thirst = 0.25;
     }
-    else if (kind == 18) // plaster put on by hand, stained by rain and worn off near the ground
-    {
-        float stain = Fbm(q * float3(0.9, 0.35, 0.9)), fine = Fbm(q * 5), low = smoothstep(0.75, 0.0, local.y + (stain - 0.5) * 0.7);
-        m.color *= lerp(0.72, 1.12, stain) * lerp(0.9, 1.07, fine);
-        m.color = lerp(m.color, m.color * float3(0.62, 0.58, 0.45), 0.75 * low);
-        height = (Fbm(q * 1.6) * 0.03 + fine * 0.006) * exp(-distance / 25);
-        thirst = 0.3;
-    }
+    else if (kind == 18) Plastered(m, height, thirst, local, side, distance, pixel);
     else if (kind == 19) // charred wood and coals: black and gray, with cracks that glow and breathe
     {
         float ash = Fbm(q * 1.3), lumps = Fbm(q * 2.6 + 9), crack = 1 - smoothstep(0, 0.10, abs(Fbm(q * 1.7 + 30) - 0.5));
@@ -373,6 +343,7 @@ Drawn SurfaceFragment(Varyings input)
 Drawn LeafFragment(Varyings input)
 {
     float cover = LeafCover(input.more.x, input.more.y * 2 - 1, Look.w, input.data.w);
+    if (cover < 0.02) discard; // no light is worked out for the holes
     Drawn drawn = SurfaceFragment(input);
     drawn.color.a = cover;
     return drawn;

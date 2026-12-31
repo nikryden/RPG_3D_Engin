@@ -49,12 +49,13 @@ internal sealed class Game : IDisposable
         var player = World.Player.PositionAt(between);
         Camera.Target = player + new Vector3(0, 1.45f, 0);
         Camera.Distance += (Zoom - Camera.Distance) * (1 - MathF.Exp(-seconds * 6));
+        KeepCameraInRoom(player);
         KeepCameraAboveGround();
         Scene.WaterTime = World.Time + between * Physics.Step;
 
         Begin(player, World.Hour, seconds, wait);
-        foreach (var thing in Map.Things.Values)
-            if (!thing.Loose && !Covers(thing, player)) Draw(thing);
+        foreach (var (id, thing) in Map.Things)
+            if (!thing.Loose && !Covers(thing, player)) Draw(thing, Doors.IsDoor(thing.Model) ? World.Doors.Angle(id) : 0);
         foreach (var body in World.Physics.Loose) Scene.Add(Models[body.Name], body.Pose(between));
         PressGrass(playing: true);
         foreach (var r in World.Wake.Ripples) Scene.Ripples.Add((new(r.Position, r.Strength), r.Age + between * Physics.Step));
@@ -77,16 +78,30 @@ internal sealed class Game : IDisposable
     /// <summary>A roof over the player is not drawn, so the room can be seen.</summary>
     private bool Covers(Thing thing, Vector3 player)
     {
-        if (!thing.Model.EndsWith("-roof")) return false;
-        var inside = Vector3.Transform(player, Quaternion.CreateFromAxisAngle(Vector3.UnitY, -thing.Turn * MathF.PI / 180))
-            - Vector3.Transform(Map.PositionOf(thing), Quaternion.CreateFromAxisAngle(Vector3.UnitY, -thing.Turn * MathF.PI / 180));
-        var room = Models[thing.Model].Bounds.Size * 0.42f;
-        return MathF.Abs(inside.X) < room.X && MathF.Abs(inside.Z) < room.Z;
+        if (!thing.Model.EndsWith("-roof") || !Models.Has(thing.Model)) return false;
+        var inside = Vector3.Transform(player - Map.PositionOf(thing), Quaternion.CreateFromAxisAngle(Vector3.UnitY, -thing.Turn * MathF.PI / 180));
+        var room = RoomOf(thing) / 2;
+        return MathF.Abs(inside.X) < room.X && MathF.Abs(inside.Z) < room.Y;
     }
 
-    private void Draw(Thing thing)
+    private Vector2 RoomOf(Thing roof) => Models.Baked[roof.Model].Room ?? new Vector2(5, 4);
+
+    /// <summary>In a house the camera stays between the walls, unless it looks over them from above.</summary>
+    private void KeepCameraInRoom(Vector3 player)
     {
-        if (Models.Has(thing.Model)) Scene.Add(Models[thing.Model], Map.PlaceOf(thing));
+        const float walls = 3.2f;
+        if (Map.Things.Values.FirstOrDefault(t => Covers(t, player)) is not { } roof) return;
+        var turn = Quaternion.CreateFromAxisAngle(Vector3.UnitY, -roof.Turn * MathF.PI / 180);
+        Vector3 from = Vector3.Transform(Camera.Target - Map.PositionOf(roof), turn), way = Vector3.Transform(Vector3.Normalize(Camera.Position - Camera.Target), turn);
+        var room = RoomOf(roof) / 2 - new Vector2(0.55f);
+        float Until(float at, float goes, float wall) => MathF.Abs(goes) < 1e-4f ? 100 : MathF.Max((goes > 0 ? wall - at : wall + at) / MathF.Abs(goes), 0);
+        float most = MathF.Min(Until(from.X, way.X, room.X), Until(from.Z, way.Z, room.Y));
+        if (from.Y + way.Y * most < walls) Camera.Distance = MathF.Min(Camera.Distance, MathF.Max(most, 0.7f));
+    }
+
+    private void Draw(Thing thing, float turned = 0)
+    {
+        if (Models.Has(thing.Model)) Scene.Add(Models[thing.Model], Matrix4x4.CreateRotationY(turned) * Map.PlaceOf(thing));
     }
 
     private void Begin(Vector3 center, float hour, float seconds, bool wait)

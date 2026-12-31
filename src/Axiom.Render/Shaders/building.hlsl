@@ -1,0 +1,157 @@
+// What houses are built from: old timber, field stones, straw, lime plaster and leaded glass.
+// Surface comes from surface.hlsl; places are in the model, in meters.
+cbuffer Surface : register(b1, space3)
+{
+    float4 BaseColor;
+    float4 Look; // kind, roughness, pattern scale, glow
+};
+
+/// How bright the day is, 0 at night. Windows are lit when it gets dark.
+float DayLight() { return saturate(dot(Ambient(float3(0, 1, 0)), 0.5)); }
+
+/// Meters along a wall and up it. Side is the flat normal in the model.
+float2 OnWall(float3 local, float3 side) { return float2(abs(side.z) > abs(side.x) ? local.x : local.z, local.y); }
+
+/// Wood with growth rings, fibers and cracks along the way it grew, gray where the weather got at it.
+/// The model knows for every point which beam it is on: data holds the direction and a number of its own, gap is 1 between boards.
+void Timber(inout Material m, inout float height, inout float thirst, float3 local, float3 n, float3 face, float4 data, float gap, float pixel)
+{
+    bool known = data.x + data.y > 0;
+    float3 along = known ? normalize(data.xyz * 2 - 1) : float3(1, 0, 0);
+    float own = known ? data.w : 0.5;
+    float3 side = normalize(cross(along, abs(along.y) < 0.8 ? float3(0, 1, 0) : float3(1, 0, 0))), up = cross(along, side);
+    float3 w = float3(dot(local, along), dot(local, side), dot(local, up)) + float3(own * 37, own * 11, own * 23);
+    float end = smoothstep(0.75, 0.9, abs(dot(face, along))), fine = saturate(1 - pixel * 90), coarse = saturate(1 - pixel * 22);
+
+    // The heart of the trunk lies outside most beams, so its rings show as long flames.
+    float3 grown = float3(w.x * 0.10, w.yz) * Look.z;
+    float rings = frac(length(grown.yz + (own - 0.5) * 5) * 1.7 + Fbm(grown * 1.4) * 2.2);
+    float late = smoothstep(0, 0.7, rings) * (1 - smoothstep(0.86, 1, rings));
+    float fibers = ValueNoise(float3(w.x * 5, w.yz * 95)), strands = ValueNoise(float3(w.x * 2.2, w.yz * 34));
+    float check = abs(Fbm(float3(w.x * 0.9, w.yz * 9) + 7) - 0.5), where = smoothstep(0.42, 0.62, ValueNoise(float3(w.x * 1.1, w.yz * 5) + 40));
+    float blur = fwidth(check), crack = (1 - smoothstep(0.004, 0.026 + blur, check)) * where * (1 - end) * saturate(0.03 / (blur + 1e-4));
+    float weather = saturate(Fbm(local * 1.7 + own * 9) * 1.5 - 0.35 + 0.30 * saturate(n.y));
+
+    float3 color = m.color * lerp(0.62, 1.12, late) * lerp(0.78, 1.30, own);
+    color *= lerp(1, 0.72 + 0.5 * strands, coarse) * lerp(1, 0.70 + 0.55 * fibers, fine);
+    float gray = dot(color, float3(0.35, 0.45, 0.20));
+    color = lerp(color, gray * float3(1.20, 1.13, 1.02), 0.62 * weather);
+    // Sawn or hewn ends show the rings round, and drink water: they are dark.
+    float round = frac(length(w.yz - own * 0.1) * 55 + Fbm(w * 6) * 1.5);
+    color = lerp(color, m.color * lerp(0.42, 0.80, smoothstep(0, 0.6, round)), end * 0.85);
+    m.color = color * (1 - 0.72 * crack * coarse) * (1 - 0.80 * gap);
+    m.open *= 1 - 0.5 * gap;
+    m.roughness = saturate(m.roughness + (strands - 0.5) * 0.22 + 0.12 * weather);
+    height = (strands * 0.0022 * coarse + fibers * 0.0008 * fine - crack * 0.006 * coarse) * (1 - end) + (ValueNoise(float3(w.x * 3.5, w.yz * 11)) - 0.5) * 0.007;
+    thirst = 0.42;
+}
+
+/// Hewn stone, or a wall of single field stones with lime between them, when the model tells which stone this is.
+void Masonry(inout Material m, inout float height, float3 local, float3 n, float4 data, float gap, float pixel)
+{
+    float3 q = local * Look.z;
+    float grain = Fbm(q * 9), blotches = Fbm(q);
+    if (data.x + data.y <= 0)
+    {
+        m.color *= lerp(0.55, 1.2, blotches) * lerp(0.75, 1.2, grain);
+        height = grain * 0.006;
+        m.roughness = saturate(m.roughness + (ValueNoise(q * 11) - 0.5) * 0.2);
+        return;
+    }
+    // Every stone comes from another place: gray, brown, reddish or pale.
+    float own = data.w, other = frac(own * 13.7);
+    float3 tone = lerp(float3(0.62, 0.63, 0.66), float3(1.30, 1.24, 1.12), own);
+    tone = lerp(tone, float3(1.18, 0.88, 0.66), 0.7 * step(0.72, other));
+    float3 stone = m.color * tone * lerp(0.60, 1.25, Fbm(q + own * 30)) * lerp(0.72, 1.25, grain);
+    float lichen = smoothstep(0.60, 0.68, Fbm(q * 2.3 + 50)) * step(0.35, other);
+    stone = lerp(stone, float3(0.42, 0.43, 0.33) * (0.6 + 0.6 * grain), 0.65 * lichen);
+    float joint = smoothstep(0.45, 0.85, gap + (grain - 0.5) * 0.35);
+    float3 lime = float3(0.235, 0.205, 0.165) * (0.55 + 0.8 * Fbm(q * 5));
+    m.color = lerp(stone, lime, joint) * (1 - 0.45 * smoothstep(0.3, 0.7, gap) * (1 - joint));
+    // Moss likes the joints and what faces up, near the ground.
+    float moss = smoothstep(0.52, 0.72, Fbm(local * 2.1 + 12) + 0.22 * gap + 0.25 * saturate(n.y) - 0.16 * local.y);
+    m.color = lerp(m.color, float3(0.050, 0.075, 0.018) * (0.5 + grain), 0.8 * moss);
+    m.open *= 1 - 0.45 * smoothstep(0.35, 0.9, gap);
+    m.roughness = lerp(0.78, 0.96, max(joint, moss));
+    height = grain * 0.007 + Fbm(q * 2.4) * 0.012 * (1 - joint);
+}
+
+/// The solid body of a thatched roof: the ends of thousands of stalks, laid in rows from the eaves to the ridge.
+void Thatched(inout Material m, inout float height, inout float thirst, float3 local, float3 side, float distance)
+{
+    float away = exp(-distance / 16), turn = smoothstep(0.35, 0.65, abs(side.x) / (abs(side.x) + abs(side.z) + 1e-4));
+    float across = lerp(local.x + local.z * 0.12, local.z + local.x * 0.12, turn), down = local.y * 1.35;
+    float bundles = Fbm(float3(across * 4.2, down * 1.1, 2)), lean = (bundles - 0.5) * 0.25;
+    float stalks = lerp(ValueNoise(float3((across + down * lean) * 95, down * 3.0, 1)), ValueNoise(float3((across - down * lean) * 160, down * 5.0, 9)), 0.45);
+    float rows = frac(down * 0.95 + bundles * 0.7 + ValueNoise(float3(across * 22, 0, 3)) * 0.10);
+    m.color *= lerp(0.92, 0.42 + 1.05 * stalks, max(away, 0.3)) * lerp(0.70, 1.22, bundles) * lerp(1, 0.70, smoothstep(0.14, 0.0, rows));
+    // Rain turns straw gray, and old roofs grow moss where it stays wet.
+    float old = smoothstep(0.35, 0.70, Fbm(local * float3(0.55, 0.40, 0.55) + 21));
+    m.color = lerp(m.color, dot(m.color, float3(0.4, 0.4, 0.2)) * float3(1.02, 0.97, 0.88), 0.55 * old);
+    float moss = smoothstep(0.58, 0.76, Fbm(local * 1.1 + 5) + 0.10 * (stalks - 0.5));
+    m.color = lerp(m.color, float3(0.085, 0.105, 0.030) * (0.45 + stalks), 0.60 * moss);
+    height = (stalks * 0.014 + smoothstep(0, 0.22, rows) * 0.022) * away;
+    m.soft = 0.2;
+    thirst = 0.5;
+}
+
+/// Loose stalks on top of it. Each has its own yellow or gray.
+void Straws(inout Material m, float3 local, float4 data, float4 more, float distance)
+{
+    float t = more.x, own = data.w;
+    float3 stalk = Stalk(t, more.y * 2 - 1, own);
+    float near = exp(-distance / 9), tone = lerp(own, stalk.x, 0.65);
+    float old = smoothstep(0.35, 0.70, Fbm(local * float3(0.55, 0.40, 0.55) + 21));
+    m.color *= lerp(0.55, 1.42, tone) * lerp(0.72, 1.12, t) * (1 - 0.35 * near * smoothstep(0.1, 0.4, stalk.y));
+    m.color = lerp(m.color, dot(m.color, float3(0.4, 0.4, 0.2)) * float3(1.04, 0.98, 0.88), saturate(0.50 * old + 0.35 * step(0.75, frac(stalk.x * 5.3))));
+    m.open = 1 - data.x;
+    m.soft = 0.3;
+    m.through = m.color * float3(0.9, 0.75, 0.45) * 0.35;
+}
+
+/// Lime on a wall of clay and stones: put on by hand, washed again and again, stained by rain. Here and there it has come off.
+void Plastered(inout Material m, inout float height, inout float thirst, float3 local, float3 side, float distance, float pixel)
+{
+    float2 wall = OnWall(local, side);
+    float near = exp(-distance / 25), stain = Fbm(local * float3(1.1, 0.4, 1.1) * Look.z), fine = Fbm(local * 7), trowel = Fbm2(wall * float2(1.6, 2.6) + 3);
+    float low = smoothstep(0.95, 0.10, local.y + (stain - 0.5) * 0.9), runs = Fbm2(float2(wall.x * 7, wall.y * 0.7));
+    float3 color = m.color * lerp(0.74, 1.14, stain) * lerp(0.92, 1.06, fine);
+    // A paler coat shows where the last one is thin.
+    color = lerp(color, float3(0.62, 0.57, 0.46), 0.55 * smoothstep(0.52, 0.66, Fbm(local * 1.9 + 70)));
+    color *= lerp(1, 0.80, smoothstep(0.50, 0.75, runs) * smoothstep(0.35, 0.65, stain));
+    color = lerp(color, color * float3(0.56, 0.52, 0.40), 0.75 * low);
+    float split = abs(Fbm(local * 1.25 + 90) - 0.5), crack = (1 - smoothstep(0.0012, 0.0055 + pixel * 0.6, split)) * smoothstep(0.62, 0.78, ValueNoise(local * 0.9 + 15)) * saturate(1 - pixel * 60);
+    height = ((trowel - 0.5) * 0.045 + fine * 0.007 - crack * 0.006) * near;
+    color *= 1 - 0.40 * crack;
+
+    // Where it has come off there are stones in clay. The edge of the plaster is thick, and broken.
+    float worn = Fbm(local * float3(0.85, 1.05, 0.85) + 33) + 0.10 * low + 0.07 * (Fbm2(wall * 9) - 0.5), off = smoothstep(0.618, 0.628 + pixel, worn);
+    [branch] if (worn > 0.57)
+    {
+        Layer under = Cobbled(wall * 1.35 + 11, near, pixel * 1.35);
+        float3 clay = lerp(float3(0.200, 0.140, 0.085), under.color * float3(1.35, 1.2, 1.0), 0.75);
+        color = lerp(color * lerp(1, 0.82, smoothstep(0.57, 0.605, worn)), clay * (1 - 0.45 * smoothstep(0.66, 0.623, worn)), off);
+        height = lerp(height, under.height * 0.45 * near - 0.020, off);
+    }
+    m.color = color;
+    thirst = 0.3;
+}
+
+/// Small panes in lead, each a little askew, some colored. Dark by day, and warm when it gets dark outside.
+void Leaded(inout Material m, inout float3 tilt, float3 local, float3 n, float3 side, float pixel)
+{
+    float2 wall = OnWall(local, side);
+    float2 grid = float2(wall.x * 1.45 + wall.y, wall.x * 1.45 - wall.y) * Look.z, pane = floor(grid), f = abs(frac(grid) - 0.5);
+    float blur = pixel * Look.z * 1.8, lead = smoothstep(0.445 - blur, 0.455 + blur, max(f.x, f.y)) / (1 + blur * 4);
+    float own = Hash2(pane + 3.3), other = Hash2(pane + 19.1), wave = Fbm2(wall * 30);
+    float3 old = lerp(float3(0.55, 0.80, 0.62), float3(1, 0.92, 0.70), other), glass = lerp(old, float3(1, 1, 1), 0.3);
+    if (own > 0.965) glass = float3(1.0, 0.42, 0.28); else if (own > 0.93) glass = float3(0.55, 0.85, 0.55); else if (own > 0.87) glass = float3(1.0, 0.75, 0.35);
+    float dark = smoothstep(0.55, 0.08, DayLight());
+    // Behind it is a room, brighter in the middle, with curtains and shadows.
+    float room = 0.25 + 0.95 * smoothstep(0.25, 0.75, Fbm2(wall * 2.1 + 5));
+    m.glow = BaseColor.rgb * glass * room * Look.w * lerp(0.02, 1, dark) * (1 - lead);
+    m.color = lerp(float3(0.022, 0.028, 0.026) * glass, float3(0.075, 0.075, 0.078), lead);
+    m.roughness = lerp(0.07 + 0.08 * wave, 0.55, lead);
+    float3 along = abs(n.z) > abs(n.x) ? float3(1, 0, 0) : float3(0, 0, 1);
+    tilt = (along * (own - 0.5) + float3(0, 1, 0) * (other - 0.5)) * 0.10 * (1 - lead) + (along + float3(0, 0.6, 0)) * (wave - 0.5) * 0.05;
+}

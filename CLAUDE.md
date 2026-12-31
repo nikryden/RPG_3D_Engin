@@ -16,13 +16,13 @@ The game is original: no names, characters, maps, text, art or music from other 
 - `src/Axiom.Render` everything SDL3 and HLSL. SDL types must not leak out of it.
 - `src/Axiom.Sim` Jolt physics, walking, swimming, floating, carrying, villagers (`Village`, `Villager`, `Paths`), `GameWorld`. No graphics or sound; Jolt types stay inside.
 - `src/Axiom.Audio` sounds from formulas (`Synth`), `Mixer`, `Speaker`.
-- `src/Axiom.Tool` command line. `src/Hearthlight` the game and its editor (`Editor` tools, `EditorPanel` ImGui).
+- `src/Axiom.Tool` command line (`check --parts` counts triangles). `src/Hearthlight` the game and its editor (`Editor` tools, `EditorPanel` ImGui).
 - `content/models/*.sdf` models; format in docs/sdf-format.md. `content/worlds/*.world`; format in docs/world-format.md.
 - `content/people/*` looks, bodies and cards (50 MB); docs/person-format.md. Bodies are made by `tools/people` in Blender with MPFB, never by hand.
 
 ## Conventions
 - Meters, Y up, right-handed. Triangles counter-clockwise from outside. Colors linear inside, sRGB in files.
-- Structs and HLSL blocks must match: `FrameUniforms` common.hlsl, `ViewUniforms` vertex.hlsl, `SurfaceUniforms` surface.hlsl, `TileUniforms` grass.hlsl, `PushUniforms` vertex.hlsl, `WaterUniforms` waves.hlsl, `MistUniforms` mist.hlsl, `LensUniforms` haze.hlsl, shrink.hlsl and lens.hlsl. `Swell` is written twice: Water.cs and waves.hlsl. So is the number of ripples: `Wake.Most` and `Ripples`.
+- Structs and HLSL blocks must match: `FrameUniforms` common.hlsl, `ViewUniforms` vertex.hlsl, `SurfaceUniforms` building.hlsl, `TileUniforms` grass.hlsl, `PushUniforms` vertex.hlsl, `WaterUniforms` waves.hlsl, `MistUniforms` mist.hlsl, `LensUniforms` haze.hlsl, shrink.hlsl and lens.hlsl. `Swell` is written twice: Water.cs and waves.hlsl. So is the number of ripples: `Wake.Most` and `Ripples`.
 - Walls and boulders (`Rocks`) and loose stones (`StoneField`, one mesh per 16 m) come from the shape of land and water, waterfalls from river levels (`Waterfalls`, drawn by `FallingWater`). Neither is stored in world files.
 - Movements plan where hips, hands and feet are (`Stance`) and only then bend the limbs (`Pose.Reach`). Mix stances, not poses, or feet slide.
 - A step has four moments, an eighth of a stride apart: contact, down (lowest), passing, up (highest). Keep them when changing `Gait`.
@@ -30,7 +30,11 @@ The game is original: no names, characters, maps, text, art or music from other 
 - `Feeler` finds with rays what can be climbed, `Climber` moves the body, `Climbing` poses it. The way of the feet is `Climbing.Way`. Physics rests meanwhile.
 - The sword hangs on the joint `Cape` (`Hanging`). ClimbTests measures that it stays clear of the arms.
 - `Vertex.Data` on people means 3 bones with weights, blood, beard and openness; pictures have their own vertex stream. See person.hlsl.
-- A static model named `*-roof` is hidden while the player is under it.
+- A static model named `*-roof` is hidden while the player is in its `room`. One named `*-door` opens by itself (`Doors` in Axiom.Sim).
+- Houses are made of pieces in `content/models/house` (`use`), and have three models: walls, `-roof` and the door. The `form` of the roof is in both files and must match.
+- `SdfNode.GrainAt` tells which beam, board or stone a place is on. `BakedModel.Grained` stores it per triangle, building.hlsl draws it. New shapes with pieces override it.
+- Thatch is a solid body plus loose straw: `grow` with `leaf=straw`. Straw casts no shadow.
+- Finished models and shaders are kept in `model-cache` and `shader-cache` next to the program. They notice changes by themselves.
 - `MaterialKind` numbers are used in surface.hlsl. `Vertex.Data` means paint and nearby water on ground, flow, depth, wildness, fall and rapids on water (see `Waters.Build`), and shade and sway on plants.
 - Shaders return light through `Finish`, which squeezes it below 1. `Lens` turns it into the picture: dark corners, sunbeams, glow, colors.
 - Leaves and blossoms that cover a shape are a `Growth` (`grow` and `bloom` in .sdf files), those on a plant are `Blossoms`.

@@ -1,126 +1,132 @@
 model cottage
-# One room of 5.2 x 4.2 m, built by hand: nothing is straight. The door side looks along +Z. The roof is a model of its own.
-material plaster kind=plaster color=#d8cbb0 rough=0.95 scale=1.4
-material timber  kind=wood color=#5a4330 rough=0.85 scale=9
-material footing kind=stone color=#8d877a rough=0.9 scale=3
-material planks  kind=wood color=#80603f rough=0.75 scale=7
-material door    kind=wood color=#3f5a52 rough=0.7 scale=8
-material glass   kind=glass color=#ffc878 rough=0.2 glow=0.5
-material ivy     kind=foliage leaf=ivy color=#4c6b2a rough=0.5
-material rose    kind=petal color=#d8597f rough=0.6
-material pale    kind=petal color=#f0c4c8 rough=0.6
-smoke -3.35 7.0 -0.4
+# A long cottage of 8.0 x 5.2 m inside, with a deep roof and a porch over the door. The door side looks along +Z.
+# The roof is a model of its own (cottage-roof); the form of the roof below must match the one there. The door is oak-door.
+material plaster kind=plaster color=#c9ad7c rough=0.95 scale=1.2
+material timber  kind=wood color=#57442f rough=0.85 scale=7
+material footing kind=stone color=#7d776b rough=0.9 scale=3
+material planks  kind=wood color=#7a5d3e rough=0.75 scale=6
+material iron    kind=metal color=#2c2a28 rough=0.62 scale=9
+smoke -4.95 9.3 -0.5
 
-part walls plaster cell=0.075
+form under
+  swoop 0.75 9.8 2.9 7.0
+    sag 0.24 9.8
+      thatch 13 4.25 7.3 12 1.25 at 0 2.55 0
+
+use house/window-wide at -1.95 1.62 2.88
+use house/window at 4.28 1.62 -0.6 rot 0 90 0
+use house/window-small at 4.28 4.55 0 rot 0 90 0
+use house/window-small at -1.95 4.22 2.80
+use house/window at 1.6 1.62 -2.88 rot 0 180 0
+use house/window at -2.2 1.62 -2.88 rot 0 180 0
+use house/doorway at 1.5 0 2.88
+
+use house/flowerbox at 4.40 1.02 -0.6 rot 0 90 0
+use house/lamp at 0.52 1.98 2.92
+use house/cascade at 3.75 2.72 3.42 rot 0 -8 0
+light 0.52 1.79 3.26 color=#ffb060 power=5
+material ivy kind=foliage leaf=ivy color=#4c6b2a rough=0.5
+grow ivy ivy density=1100 length=0.075 width=0.062 depth=0.16 cover=0.9 patch=0.7 seed=4
+  box 8.62 7 5.82 at 0 3.5 0
+  smooth 0.4
+    pebble 1.4 4.6 1.9 at 4.3 1.3 2.5
+    pebble 1.2 2.6 2.6 at 4.4 3.7 1.5
+
+part walls plaster cell=0.10
   subtract
-    crooked 0.05 1.3
+    crooked 0.05 1.5
       union
         intersect
-          box 5.70 8.00 4.70 at 0 3.60 0
-          thatch 9 3.5 6.7 9 1.3 at 0 2.40 0
-        # the little gable above the window
+          box 8.56 9.00 5.76 at 0 4.10 0
+          like under
+        # the front of the window in the roof
         intersect
-          box 1.70 3.00 1.60 at -1.55 2.9 1.60
-          thatch 5 1.45 2.30 6 1.2 at -1.55 2.75 1.8 rot 0 90 0
-    box 5.20 7.00 4.20 at 0 3.40 0
-    box 1.10 2.30 1.00 at 0 0.92 2.3
-    box 1.00 0.70 0.70 at 2.75 1.45 0.2
-    box 0.90 0.80 1.00 at -1.55 1.45 2.3
-    cylinder 0.27 1.4 at -1.55 3.05 2.2 rot 90 0 0
+          box 1.90 3.40 1.70 at -1.95 3.70 1.95
+          thatch 6 1.45 2.60 9 1.2 at -1.95 3.62 1.8 rot 0 90 0
+    box 8.00 10.0 5.20 at 0 4.92 0
+    box 1.16 2.60 1.00 at 1.5 1.00 2.8
+    box 1.90 1.10 1.00 at -1.95 1.62 2.8
+    box 0.70 0.70 1.60 at -1.95 4.22 2.4
+    box 1.00 1.00 1.00 at 4.2 1.62 -0.6
+    box 1.00 0.70 0.70 at 4.2 4.55 0
+    box 1.00 1.00 1.00 at 1.6 1.62 -2.8
+    box 1.00 1.00 1.00 at -2.2 1.62 -2.8
 
-part frame timber cell=0.04
-  crooked 0.045 0.8
+part frame timber cell=0.07
+  crooked 0.05 1.1
     union
       ring 2
-        box 0.22 2.80 0.22 at 2.79 1.30 2.29
-        box 0.22 2.80 0.22 at 2.79 1.30 -2.29
-      ring 2
-        box 5.76 0.18 0.15 at 0 2.55 2.31
-        box 0.14 0.18 4.70 at 2.81 2.55 0
-        box 0.12 2.40 0.17 at 2.82 3.70 0
-        box 0.12 0.13 1.65 at 2.82 0.95 -1.35
-        box 0.12 2.10 0.13 at 2.82 1.70 -1.30 rot 38 0 0
-        box 0.12 1.70 0.13 at 2.82 3.40 0.75 rot 42 0 0
-        box 0.12 1.70 0.13 at 2.82 3.40 -0.75 rot -42 0 0
-      box 5.70 0.13 0.13 at 0 0.95 -2.32
-      ring 2
-        box 0.13 1.60 0.13 at 1.2 1.75 -2.32
-      box 0.13 1.70 0.13 at 1.75 1.60 2.33 rot 0 0 -28
-      # around the door, with a bent beam above it
-      box 0.17 2.20 0.34 at 0.62 1.00 2.28
-      box 0.17 2.20 0.34 at -0.62 1.00 2.28
-      box 1.66 0.22 0.38 at 0 2.16 2.28
-      # around the windows
-      box 0.36 0.10 0.90 at 2.74 1.06 0.2
-      box 0.36 0.10 0.90 at 2.74 1.84 0.2
-      box 0.20 0.70 0.05 at 2.76 1.45 0.2
-      box 0.20 0.05 0.70 at 2.76 1.45 0.2
-      box 1.10 0.10 0.36 at -1.55 1.01 2.26
-      box 1.10 0.10 0.36 at -1.55 1.89 2.26
-      box 0.05 0.80 0.16 at -1.55 1.45 2.28
-      box 0.90 0.05 0.16 at -1.55 1.45 2.28
-      box 1.85 0.13 0.13 at -1.55 2.52 2.42
-      torus 0.28 0.045 at -1.55 3.05 2.43 rot 90 0 0
-      box 0.04 0.54 0.06 at -1.55 3.05 2.41
-      box 0.54 0.04 0.06 at -1.55 3.05 2.41
+        box 0.26 3.00 0.26 at 4.22 1.60 2.82
+        box 0.26 3.00 0.26 at 4.22 1.60 -2.82
+        # ends of the beams that carry the floor below the roof
+        row 9 0.98
+          box 0.15 0.18 0.62 at 0 2.98 2.86
+        # the gable
+        box 0.20 0.24 6.05 at 4.27 2.92 0
+        box 0.17 0.19 3.30 at 4.27 5.02 0
+        box 0.17 2.05 0.19 at 4.27 3.95 0.62
+        box 0.17 2.05 0.19 at 4.27 3.95 -0.62
+        box 0.17 1.60 0.17 at 4.27 5.85 0
+        box 0.17 0.17 2.35 at 4.27 3.75 1.75 rot 48 0 0
+        box 0.17 0.17 2.35 at 4.27 3.75 -1.75 rot -48 0 0
+        box 0.17 2.10 0.19 at 4.27 1.80 1.10
+        box 0.17 2.10 0.19 at 4.27 1.80 -1.30
+        box 0.17 0.17 1.75 at 4.27 1.95 2.00 rot -44 0 0
+        box 0.17 0.17 1.70 at 4.27 1.95 -2.05 rot 44 0 0
+        box 0.19 0.20 5.60 at 4.27 0.75 0
+      # front
+      box 4.95 0.20 0.20 at -1.80 0.75 2.87
+      box 8.60 0.24 0.22 at 0 2.82 2.87
+      box 1.60 0.20 0.20 at 3.45 0.75 2.87
+      box 0.19 2.10 0.18 at 0.30 1.80 2.87
+      box 0.19 2.10 0.18 at -3.25 1.80 2.87
+      box 0.19 2.10 0.18 at 2.85 1.80 2.87
+      box 1.55 0.17 0.16 at -3.80 1.75 2.87 rot 0 0 62
+      box 1.75 0.17 0.16 at 3.55 1.80 2.87 rot 0 0 -55
+      box 0.17 1.15 0.17 at -2.72 3.75 2.74
+      box 0.17 1.15 0.17 at -1.18 3.75 2.74
+      # back
+      box 8.60 0.24 0.22 at 0 2.82 -2.87
+      box 8.60 0.20 0.20 at 0 0.75 -2.87
+      row 5 1.85
+        box 0.19 2.10 0.18 at -0.3 1.80 -2.87
+      # porch
+      box 0.21 2.50 0.21 at 0.28 1.35 4.70
+      box 0.21 2.50 0.21 at 2.72 1.35 4.70
+      box 3.05 0.22 0.22 at 1.5 2.56 4.70
+      box 0.19 0.21 2.10 at 0.28 2.46 3.95
+      box 0.19 0.21 2.10 at 2.72 2.46 3.95
+      box 0.80 0.14 0.14 at 0.62 2.20 4.70 rot 0 0 47
+      box 0.80 0.14 0.14 at 2.38 2.20 4.70 rot 0 0 -47
+      box 0.14 1.25 0.14 at 1.5 3.20 4.68
+      box 1.75 0.15 0.14 at 0.85 3.10 4.70 rot 0 0 45
+      box 1.75 0.15 0.14 at 2.15 3.10 4.70 rot 0 0 -45
 
-part glass glass cell=0.05 solid=no
-  union
-    box 0.90 0.80 0.03 at -1.55 1.45 2.24
-    cylinder 0.27 0.03 at -1.55 3.05 2.34 rot 90 0 0
-    box 0.03 0.70 0.70 at 2.72 1.45 0.2
-
-# The door stands open against the wall.
-part door door cell=0.03 solid=no
+part footing footing cell=0.06
   subtract
-    box 0.98 1.98 0.07 at 1.14 1.03 2.47 rot 0 -8 0
-    box 0.02 2.2 0.03 at 0.90 1.03 2.52 rot 0 -8 0
-    box 0.02 2.2 0.03 at 1.14 1.03 2.52 rot 0 -8 0
-    box 0.02 2.2 0.03 at 1.38 1.03 2.52 rot 0 -8 0
+    fieldstone 0.36 0.085
+      union
+        crooked 0.05 0.9
+          box 8.86 1.17 6.06 at 0 0.085 0
+        # steps before the porch, and a base for each post
+        box 2.90 0.52 2.30 at 1.5 -0.20 4.00
+        box 0.42 0.80 0.42 at 0.28 -0.12 4.70
+        box 0.42 0.80 0.42 at 2.72 -0.12 4.70
+    box 8.04 8.00 5.24 at 0 1.00 0
+    box 1.16 3.00 2.00 at 1.5 1.50 2.8
 
-part footing footing cell=0.075
+part chimney footing cell=0.065
+  fieldstone 0.34 0.075
+    crooked 0.06 1.2
+      smooth 0.40
+        box 1.00 4.6 1.90 at -4.72 1.5 -0.5
+        box 0.72 9.2 0.84 at -4.92 4.2 -0.5
+        box 0.98 0.20 1.10 at -4.92 8.45 -0.5
+
+part chimneypot plaster cell=0.04
   subtract
-    chips 0.07 0.24
-      crooked 0.05 0.7
-        box 6.05 1.36 5.05 at 0 -0.32 0
-    box 5.24 3.00 4.24 at 0 1.05 0
-    box 1.10 3.00 2.00 at 0 1.53 2.3
-
-part step footing cell=0.05
-  chips 0.03 0.25
-    crooked 0.05 0.6
-      pebble 1.70 0.42 1.15 at 0 -0.10 2.85
-
-part chimney footing cell=0.06
-  chips 0.06 0.2
-    crooked 0.07 0.9
-      smooth 0.35
-        box 0.95 3.4 1.35 at -3.25 0.9 -0.4
-        box 0.62 6.6 0.66 at -3.32 3.3 -0.4
-        box 0.82 0.18 0.86 at -3.35 6.35 -0.4
+    cone 0.24 0.17 0.55 at -4.92 9.05 -0.5
+    cylinder 0.12 1 at -4.92 9.2 -0.5
 
 part floor planks cell=0.08
-  subtract
-    box 5.30 0.30 4.30 at 0 -0.11 0
-    box 5.4 0.05 0.015 at 0 0.04 -1.6
-    box 5.4 0.05 0.015 at 0 0.04 -0.8
-    box 5.4 0.05 0.015 at 0 0.04 0
-    box 5.4 0.05 0.015 at 0 0.04 0.8
-    box 5.4 0.05 0.015 at 0 0.04 1.6
-
-# Roses climb beside the door and around the corner.
-grow ivy ivy density=1500 length=0.075 width=0.062 depth=0.20 cover=0.92 patch=0.6 seed=4
-  box 5.78 5.4 4.78 at 0 1.9 0
-  smooth 0.3
-    pebble 1.9 5.2 1.2 at 2.75 1.3 2.4
-    pebble 3.4 1.0 0.9 at 1.6 2.55 2.45
-    pebble 1.0 3.6 3.4 at 2.85 0.9 1.6
-bloom roses rose density=62 size=0.085 shape=rose depth=0.24 cover=0.7 patch=0.5 seed=5
-  box 5.78 5.4 4.78 at 0 1.9 0
-  smooth 0.3
-    pebble 1.8 5.0 1.2 at 2.75 1.3 2.4
-    pebble 3.2 0.9 0.9 at 1.6 2.55 2.45
-    pebble 1.0 3.4 3.2 at 2.85 0.9 1.6
-bloom whites pale density=26 size=0.072 shape=rose depth=0.24 cover=0.7 patch=0.4 seed=6
-  box 5.78 5.4 4.78 at 0 1.9 0
-  pebble 1.8 5.0 3.4 at 2.75 1.3 1.6
+  boards 8.10 5.30 0.08 0.24 rot 90 0 0

@@ -8,7 +8,7 @@ using Axiom.Render;
 internal sealed class ModelLibrary : IDisposable
 {
     private readonly GpuDevice device;
-    private readonly string folder = Content.Find("models");
+    private readonly string folder = Content.Find("models"), kept = Path.Combine(AppContext.BaseDirectory, "model-cache");
     private readonly Dictionary<string, BakedModel> baked = [];
     private readonly Dictionary<string, GpuModel> graphics = [];
     private readonly Dictionary<string, Task<BakedModel>> loading = [];
@@ -26,7 +26,7 @@ internal sealed class ModelLibrary : IDisposable
     {
         this.device = device;
         var names = Directory.GetFiles(folder, "*.sdf", SearchOption.AllDirectories).Select(NameOf).ToList();
-        foreach (var (name, model) in names.AsParallel().Select(n => (n, BakedModel.Load(PathOf(n)))).ToList()) Put(name, model);
+        foreach (var (name, model) in names.AsParallel().Select(n => (n, BakedModel.Load(PathOf(n), kept))).ToList()) Put(name, model);
 
         watcher = new(folder, "*.sdf") { IncludeSubdirectories = true, NotifyFilter = NotifyFilters.LastWrite | NotifyFilters.FileName };
         void Touch(string path) => touched[NameOf(path)] = Stopwatch.GetTimestamp();
@@ -47,7 +47,11 @@ internal sealed class ModelLibrary : IDisposable
             // Programs often save a file in several steps, so wait until it has been quiet for a moment.
             if (Stopwatch.GetElapsedTime(when).TotalMilliseconds < 150 || loading.ContainsKey(name)) continue;
             touched.TryRemove(new(name, when));
-            if (File.Exists(PathOf(name))) loading[name] = Task.Run(() => BakedModel.Load(PathOf(name)));
+            if (!File.Exists(PathOf(name))) continue;
+            string changed = Path.GetFullPath(PathOf(name));
+            // A window that changes changes every house it is in.
+            foreach (string user in baked.Keys.Where(n => n != name && File.Exists(PathOf(n)) && ModelParser.UsedBy(PathOf(n)).Contains(changed))) touched.TryAdd(user, when);
+            loading[name] = Task.Run(() => BakedModel.Load(PathOf(name), kept));
         }
         foreach (var (name, task) in loading)
         {

@@ -38,7 +38,7 @@ internal struct ViewUniforms
     private readonly uint unused1, unused2;
 }
 
-/// <summary>Must match the Surface block in surface.hlsl.</summary>
+/// <summary>Must match the Surface block in building.hlsl.</summary>
 [StructLayout(LayoutKind.Sequential)]
 internal struct SurfaceUniforms
 {

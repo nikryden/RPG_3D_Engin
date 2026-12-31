@@ -9,6 +9,9 @@ internal static class GrowthBuilder
     /// <summary>One in this many is left at each level of detail.</summary>
     private static readonly int[] Thinning = [1, 5, 26];
 
+    /// <summary>A roof that loses its straw would look bald.</summary>
+    private static readonly int[] StrawThinning = [1, 2, 8];
+
     /// <summary>Distances in meters where the coarser levels start.</summary>
     public static readonly float[] Reach = [9, 42];
 
@@ -18,8 +21,8 @@ internal static class GrowthBuilder
     {
         var dice = new Dice(growth.Seed);
         var spots = Scatter(growth, dice);
-        return [.. Thinning.Take(levels ? 3 : 1).Select(thin => new BakedPart(growth.Material, growth.Shape is { } shape
-            ? Blooms(growth, shape, spots, thin) : Leaves(growth, spots, thin)))];
+        return [.. (growth.Material.Leaf == LeafShape.Straw ? StrawThinning : Thinning).Take(levels ? 3 : 1).Select(thin => new BakedPart(growth.Material, growth.Shape is { } shape
+            ? Blooms(growth, shape, spots, thin) : growth.Material.Leaf == LeafShape.Straw ? Straw(growth, spots, thin) : Leaves(growth, spots, thin)))];
     }
 
     /// <summary>Places on the form, in random order, so that the first part of the list is a thinner version of the whole.</summary>
@@ -56,6 +59,40 @@ internal static class GrowthBuilder
         return spots;
 
         static (Vertex, Vertex, Vertex) Corners(Mesh m, int t) => (m.Vertices[m.Indices[t * 3]], m.Vertices[m.Indices[t * 3 + 1]], m.Vertices[m.Indices[t * 3 + 2]]);
+    }
+
+    /// <summary>
+    /// Straw on a roof: strips that lie down the slope. leaf.hlsl cuts each into a few stalks. The body below curves away
+    /// at the lower edge and they do not, so there they stick out as a fringe.
+    /// </summary>
+    private static Mesh Straw(Growth growth, List<Spot> spots, int thin)
+    {
+        var dice = new Dice(growth.Seed + 79);
+        float larger = MathF.Pow(thin, 0.6f);
+        var vertices = new List<Vertex>(spots.Count / thin * 6);
+        var indices = new List<uint>(spots.Count / thin * 12);
+        foreach (var spot in spots.Take(spots.Count / thin))
+        {
+            float askew = dice.Around(), lift = dice.Next(), size = 0.6f + 0.8f * dice.Next(), phase = dice.Next();
+            if (spot.Out.Y < -0.25f) continue; // nothing lies on the underside
+            var down = -Vector3.UnitY + spot.Out * spot.Out.Y;
+            if (down.Length() < 0.15f) down = new Vector3(0, 0, spot.At.Z < 0 ? -1 : 1); // over the ridge
+            var side = Vector3.Normalize(Vector3.Cross(spot.Out, down));
+            var along = Vector3.Normalize(Vector3.Normalize(down) + side * (askew * askew * askew * 0.75f + askew * 0.10f));
+            side = Vector3.Normalize(Vector3.Cross(spot.Out, along));
+            float l = growth.Length * size, w = growth.Width * larger * (0.7f + 0.6f * dice.Next()) / 2;
+            var normal = Vector3.Normalize(spot.Out + new Vector3(dice.Around(), dice.Around(), dice.Around()) * 0.22f);
+            uint first = (uint)vertices.Count;
+            for (int i = 0; i < 3; i++)
+            {
+                float t = i / 2f, high = growth.Depth * (0.25f + lift * lift * 1.1f * t * t);
+                foreach (int across in (int[])[-1, 1])
+                    vertices.Add(new(spot.At + along * ((t - 0.3f) * l) + side * (across * w) + spot.Out * high, normal,
+                        PlantBuilder.Pack(spot.Deep * 0.55f, 0, phase, spot.Tint, t, across * 0.5f + 0.5f, 0.004f * t, 0.6f * t * lift)));
+            }
+            indices.AddRange([first, first + 2, first + 1, first + 1, first + 2, first + 3, first + 2, first + 4, first + 3, first + 3, first + 4, first + 5]);
+        }
+        return new([.. vertices], [.. indices]);
     }
 
     private static Mesh Leaves(Growth growth, List<Spot> spots, int thin)

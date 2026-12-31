@@ -83,7 +83,7 @@ Varyings SurfaceVertex(float3 position : TEXCOORD0, float3 normal : TEXCOORD1, f
     o.normal = mul(normal, (float3x3)world);
     o.local = position;
     o.data = data;
-    o.more = world[0].w == 0 ? more : float4(1, o.position.y - world[0].w, 0, 0); // stones: near water, height above it
+    o.more = world[0].w == 0 || data.x + data.y > 0 ? more : float4(1, o.position.y - world[0].w, 0, 0); // stones: near water, height above it
     o.clip = mul(float4(o.position, 1), ViewProjection);
     return o;
 }

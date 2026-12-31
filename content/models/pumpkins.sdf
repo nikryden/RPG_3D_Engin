@@ -1,0 +1,33 @@
+model pumpkins
+# A crate of pumpkins from the field.
+material boards kind=wood color=#8a6a45 rough=0.8 scale=7
+material orange kind=plain color=#c8691f rough=0.5
+material stem   kind=wood color=#6d6a3a rough=0.8 scale=20
+part crate boards cell=0.022
+  union
+    boards 0.92 0.34 0.022 0.11 at 0 0.19 0.30
+    boards 0.92 0.34 0.022 0.11 at 0 0.19 -0.30
+    boards 0.60 0.34 0.022 0.11 at 0.45 0.19 0 rot 0 90 0
+    boards 0.60 0.34 0.022 0.11 at -0.45 0.19 0 rot 0 90 0
+    boards 0.90 0.58 0.022 0.14 at 0 0.03 0 rot 90 0 0
+    box 0.05 0.36 0.05 at 0.42 0.19 0.27
+    box 0.05 0.36 0.05 at -0.42 0.19 0.27
+    box 0.05 0.36 0.05 at 0.42 0.19 -0.27
+    box 0.05 0.36 0.05 at -0.42 0.19 -0.27
+form pumpkin
+  smooth 0.05
+    ring 9
+      pebble 0.19 0.23 0.12 at 0.085 0 0
+part fruit orange cell=0.018
+  union
+    like pumpkin at -0.22 0.30 0.08 rot 10 20 0
+    like pumpkin at 0.20 0.29 0.10 rot -8 50 14 scale 0.95
+    like pumpkin at 0.02 0.28 -0.15 rot 0 10 -12 scale 0.9
+    like pumpkin at 0.03 0.47 0.03 rot 6 0 5 scale 0.85
+    like pumpkin at -0.28 0.28 -0.17 scale 0.7
+    like pumpkin at 0.30 0.28 -0.16 scale 0.75
+part stems stem cell=0.012
+  union
+    capsule 0.013 0.09 at -0.215 0.435 0.105 rot 10 0 12
+    capsule 0.013 0.09 at 0.18 0.42 0.09 rot -8 0 20
+    capsule 0.013 0.08 at 0.03 0.585 0.045 rot 6 0 -14

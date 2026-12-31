@@ -5,7 +5,7 @@ public static partial class ModelParser
     private const int MostLeaves = 400_000;
 
     /// <summary>Reads a plant: a trunk line, one line for each generation of branches, and one for the leaves.</summary>
-    private static Plant ReadPlant(List<Line> lines, ref int i, Line start, Dictionary<string, Material> materials)
+    private static Plant ReadPlant(Source lines, ref int i, Line start, Dictionary<string, Material> materials)
     {
         var plant = new Plant(Find(start, 1, materials), Find(start, 2, materials), 1);
         foreach (var (key, value) in Settings(start, 3))

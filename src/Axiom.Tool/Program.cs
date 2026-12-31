@@ -10,7 +10,7 @@ using Axiom.Core.World;
 using Axiom.Render;
 
 const string usage = """
-    axiom check <model.sdf>
+    axiom check <model.sdf> [--parts]   how many triangles each part has
     axiom render <model.sdf|name.body> [--out file.png] [--size 512] [--views 1|4] [--yaw deg] [--pitch deg]
                  people also: [--part body|face|hands|legs] [--move stand|walk|run|jump|leap|up|over|wall|swim|...] [--time stride or seconds]
                  [--mood calm|glad|proud|sad|tired|angry|afraid] [--height m]
@@ -22,7 +22,7 @@ try
     if (!File.Exists(path)) throw new ArgumentException($"file not found: {path}");
     switch (command)
     {
-        case "check": return Check(path);
+        case "check": return Check(path, rest is ["--parts"]);
         case "render": Render(path, ReadOptions(rest)); return 0;
         default: Console.WriteLine(usage); return 2;
     }
@@ -33,7 +33,7 @@ catch (Exception e) when (e is ModelException or ArgumentException or InvalidOpe
     return 1;
 }
 
-static int Check(string path)
+static int Check(string path, bool each)
 {
     var model = ModelParser.Load(path);
     int total = 0, empty = 0;
@@ -41,6 +41,7 @@ static int Check(string path)
     {
         int triangles = Mesher.Build(part.Shape, part.Cell).TriangleCount;
         total += triangles;
+        if (each) Console.WriteLine($"  {part.Name}: {triangles}");
         if (triangles > 0) continue;
         empty++;
         Console.Error.WriteLine($"error: part '{part.Name}' has no surface; it is empty or thinner than cell={part.Cell}");

@@ -1,0 +1,26 @@
+model birdhouse
+# A little house for swallows on a crooked post, with a thatched roof like its neighbors.
+material timber kind=wood color=#6b563f rough=0.85 scale=8
+material lime   kind=plaster color=#d9cfba rough=0.95 scale=3
+material straw  kind=straw color=#948061 rough=0.98
+material stalks kind=foliage leaf=straw color=#a89266 rough=0.8
+part post timber cell=0.03
+  crooked 0.05 0.7
+    union
+      cylinder 0.065 2.6 at 0 1.0 0
+      box 0.62 0.06 0.50 at 0 2.22 0
+      box 0.05 0.42 0.05 at 0.13 2.05 0 rot 0 0 -40
+      box 0.05 0.42 0.05 at -0.13 2.05 0 rot 0 0 40
+      cylinder 0.012 0.14 at 0 2.36 0.24 rot 90 0 0
+part house lime cell=0.022
+  subtract
+    intersect
+      box 0.40 0.70 0.32 at 0 2.55 0
+      thatch 1 0.34 0.56 0.9 1.1 at 0 2.50 0 rot 0 90 0
+    sphere 0.050 at 0 2.46 0.16
+part roof straw cell=0.022
+  sag 0.03 0.6
+    thatch 0.56 0.36 0.62 0.09 1.1 at 0 2.53 0 rot 0 90 0
+grow straw stalks density=900 length=0.16 width=0.045 depth=0.012 seed=3
+  sag 0.03 0.6
+    thatch 0.56 0.36 0.62 0.09 1.1 at 0 2.53 0 rot 0 90 0

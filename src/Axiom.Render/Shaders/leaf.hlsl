@@ -1,5 +1,5 @@
 // Leaves seen from nearby: their outline is cut out here, with lobes or teeth, and they have veins.
-static const float LeafOak = 1, LeafLance = 2, LeafIvy = 3, LeafNeedle = 4; // 0 is oval with teeth, as on a beech. See LeafShape in Model.cs
+static const float LeafOak = 1, LeafLance = 2, LeafIvy = 3, LeafNeedle = 4, LeafStraw = 5; // 0 is oval with teeth, as on a beech. See LeafShape in Model.cs
 
 /// Half the width of a leaf at a place along it, 0 to 1. Side is -1 or 1, because the halves of a real leaf differ.
 float LeafWidth(float t, float across, float side, float kind, float own)
@@ -28,9 +28,23 @@ float LeafWidth(float t, float across, float side, float kind, float own)
     return max(stalk, oval * (1 - 0.075 * (1 - teeth) * smoothstep(0, 0.1, s)));
 }
 
+/// A strip of straw holds nine stalks. Returns the number of the one here, 0 to 1, how far it is from its middle, and where it ends.
+float3 Stalk(float t, float across, float own)
+{
+    float c = (across * 0.5 + 0.5) * 9 + sin(t * 2.3 + own * 40) * 0.35 * (1 - abs(across));
+    float id = floor(c), number = frac(sin((id + 1) * 12.99 + own * 78.2) * 437.58);
+    return float3(number, abs(c - id - 0.5), 0.35 + 0.65 * frac(number * 7.13 + own * 3));
+}
+
 /// How much of this pixel the leaf covers.
 float LeafCover(float t, float across, float kind, float own)
 {
+    if (kind == LeafStraw)
+    {
+        float3 stalk = Stalk(t, across, own);
+        float wide = 0.40 * smoothstep(-0.05, 0.10, stalk.z - t) * smoothstep(-0.02, 0.08, t - 0.25 * frac(stalk.x * 3.7));
+        return wide <= 0.02 ? 0 : saturate((wide - stalk.y) / max(fwidth(across) * 4.5, 1e-4) + 0.5);
+    }
     float a = abs(across), side = across < 0 ? -1 : 1;
     float inside = LeafWidth(t, a, side, kind, own) - a;
     return saturate(inside / max(fwidth(across) + fwidth(t) * 0.7, 1e-4) + 0.5);

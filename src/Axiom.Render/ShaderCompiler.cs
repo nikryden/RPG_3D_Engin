@@ -1,3 +1,4 @@
+using System.Security.Cryptography;
 using System.Text;
 using SDL;
 using Vortice.Dxc;
@@ -17,12 +18,32 @@ internal static class ShaderCompiler
                 ?? throw new FileNotFoundException($"shader '{file}' is not embedded");
             source.AppendLine($"#line 1 \"{file}\"").AppendLine(new StreamReader(stream).ReadToEnd());
         }
+        // Compiling takes seconds, so results are kept next to the program, by a hash of everything they depend on.
+        string key = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes($"{stage} {entry} {format} {typeof(DxcCompiler).Assembly.GetName().Version}\n{source}")))[..32];
+        string kept = Path.Combine(AppContext.BaseDirectory, "shader-cache", $"{entry}-{key}.bin");
+        if (File.Exists(kept)) return File.ReadAllBytes(kept);
+        var code = Compile(stage, entry, format, files, source.ToString());
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(kept)!);
+            foreach (string old in Directory.GetFiles(Path.GetDirectoryName(kept)!, entry + "-*.bin")) File.Delete(old);
+            // Another copy of the program may be reading or writing the same one.
+            string fresh = $"{kept}.{Environment.ProcessId}";
+            File.WriteAllBytes(fresh, code);
+            File.Move(fresh, kept, true);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { } // then it is compiled again next time
+        return code;
+    }
+
+    private static byte[] Compile(DxcShaderStage stage, string entry, SDL_GPUShaderFormat format, string[] files, string source)
+    {
         var options = new DxcCompilerOptions
         {
             ShaderModel = DxcShaderModel.Model6_0,
             GenerateSpirv = format == SDL_GPUShaderFormat.SDL_GPU_SHADERFORMAT_SPIRV,
         };
-        using var result = DxcCompiler.Compile(stage, source.ToString(), entry, options, files[^1],
+        using var result = DxcCompiler.Compile(stage, source, entry, options, files[^1],
             [new() { Name = stage == DxcShaderStage.Vertex ? "VERTEX" : "FRAGMENT", Value = "1" }], null, null);
         if (result.GetStatus().Failure) throw new InvalidOperationException($"shader {entry}: {result.GetErrors()}");
         return result.GetObjectBytecodeArray();

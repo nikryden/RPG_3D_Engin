@@ -2,10 +2,10 @@ using System.Numerics;
 
 namespace Axiom.Core.Sdf;
 
-public enum MaterialKind { Plain, Metal, Wood, Stone, Glass, Ground, Leaf, Cloth, Bark, Foliage, Rock, Grass, Skin, Hair, Eye, Leather, Straw, Petal, Plaster, Ember }
+public enum MaterialKind { Plain, Metal, Wood, Stone, Glass, Ground, Leaf, Cloth, Bark, Foliage, Rock, Grass, Skin, Hair, Eye, Leather, Straw, Petal, Plaster, Ember, Pane }
 
-/// <summary>Beech: oval with small teeth. Oak: round lobes. Lance: long and narrow. Ivy: three points. Needle: not cut out. The numbers are used in leaf.hlsl.</summary>
-public enum LeafShape { Beech, Oak, Lance, Ivy, Needle }
+/// <summary>Beech: oval with small teeth. Oak: round lobes. Lance: long and narrow. Ivy: three points. Needle: not cut out. Straw: a few stalks that lie down a roof. The numbers are used in leaf.hlsl.</summary>
+public enum LeafShape { Beech, Oak, Lance, Ivy, Needle, Straw }
 
 /// <summary>A surface described by numbers; the shader turns them into a pattern.</summary>
 public sealed record Material(
@@ -30,6 +30,8 @@ public sealed record Model(string Name, IReadOnlyList<ModelPart> Parts, PointLig
 {
     /// <summary>Leaves and blossoms that grow over forms.</summary>
     public IReadOnlyList<Growth> Growths { get; init; } = [];
+    /// <summary>For roofs: the length and width of the room below. While the player is in it, the roof is not drawn.</summary>
+    public Vector2? Room { get; init; }
     /// <summary>Where smoke rises.</summary>
     public IReadOnlyList<Vector3> Smokes { get; init; } = [];
     /// <summary>Where flames burn, and how wide the fire is there.</summary>

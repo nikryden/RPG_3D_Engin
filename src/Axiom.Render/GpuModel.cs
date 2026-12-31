@@ -44,13 +44,18 @@ public sealed unsafe class GpuModel : IDisposable
         var indices = new List<uint>();
         var places = new List<Vector2>();
         var levels = new List<Piece[]>();
+        var stored = new Dictionary<Mesh, (uint Index, int Vertex)>(ReferenceEqualityComparer.Instance);
         foreach (var parts in model.Levels)
         {
             var pieces = new List<Piece>();
             foreach (var (material, mesh, covering) in parts)
             {
-                pieces.Add(new(material, (uint)indices.Count, (uint)mesh.Indices.Length, vertices.Count,
+                // Levels may share a mesh.
+                bool known = stored.TryGetValue(mesh, out var at);
+                if (!known) stored[mesh] = at = ((uint)indices.Count, vertices.Count);
+                pieces.Add(new(material, at.Index, (uint)mesh.Indices.Length, at.Vertex,
                     covering is null ? 0 : (nint)device.PictureOf(covering.Picture)));
+                if (known) continue;
                 if (covering is not null) places.AddRange(covering.Places);
                 vertices.AddRange(mesh.Vertices);
                 indices.AddRange(mesh.Indices);
@@ -73,11 +78,13 @@ public sealed unsafe class GpuModel : IDisposable
         Indices = device.Upload<uint>([.. indices], SDL_GPUBufferUsageFlags.SDL_GPU_BUFFERUSAGE_INDEX);
     }
 
-    internal int LevelAt(float distance, int coarser, bool shadow)
+    /// <summary>Shadow is the number of the shadow map, or -1 for what the player sees.</summary>
+    internal int LevelAt(float distance, int shadow)
     {
         int level = 0;
         while (level < reach.Length && distance >= reach[level]) level++;
-        if (level == 0 && coarser == 0 && shadow && leafy) coarser = 1;
+        // A house with flowers: thinner leaves already in the nearest map, and simpler walls in the next ones.
+        int coarser = Levels.Count > 3 ? shadow + 1 : level == 0 && shadow == 1 && leafy ? 1 : Math.Max(shadow - 1, 0);
         return Math.Min(level + coarser, Levels.Count - 1);
     }
 

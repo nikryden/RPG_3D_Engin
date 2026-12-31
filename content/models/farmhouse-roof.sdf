@@ -1,0 +1,58 @@
+model farmhouse-roof
+# An old gray thatch with two windows in it. It is not drawn while the player is in the room below.
+material straw  kind=straw color=#867860 rough=0.98
+material ridge  kind=straw color=#96815c rough=0.98
+material rods   kind=wood color=#5a4833 rough=0.9 scale=9
+material timber kind=wood color=#4a3a2a rough=0.85 scale=7
+material stalks kind=foliage leaf=straw color=#988a6e rough=0.8
+material fresh  kind=foliage leaf=straw color=#ab946c rough=0.8
+room 7.7 5.5
+
+form main
+  swoop 0.55 9.2 2.9 7.0
+    sag 0.30 9.2
+      thatch 9.30 4.45 7.5 0.56 1.30 at 0 2.80 0
+form roof
+  crooked 0.11 1.5
+    smooth 0.50
+      like main
+      thatch 3.20 1.45 2.75 0.38 1.2 at -1.9 3.83 1.65 rot 0 90 0
+      thatch 3.20 1.45 2.75 0.38 1.2 at 1.75 3.83 1.65 rot 0 90 0
+
+part thatch straw cell=0.11
+  layers 0.06 0.60
+    like roof
+form cap
+  crooked 0.11 1.5
+    like main round 0.07
+part ridge ridge cell=0.08
+  intersect
+    like cap
+    crooked 0.17 0.55
+      box 11 8 1.95 at 0 8.3 0
+part rods rods cell=0.06
+  subtract
+    intersect
+      like cap round 0.045
+      union
+        box 11 9 0.065 at 0 8.3 0.66
+        box 11 9 0.065 at 0 8.3 -0.66
+        box 11 9 0.065 at 0 8.3 0.28
+        box 11 9 0.065 at 0 8.3 -0.28
+        row 17 0.55
+          box 0.065 9 0.8 at 0 8.3 0.47 rot 0 40 0
+        row 17 0.55
+          box 0.065 9 0.8 at 0 8.3 -0.47 rot 0 -40 0
+    like cap round 0.012
+
+part rafters timber cell=0.07
+  crooked 0.03 0.8
+    ring 2
+      box 0.16 0.18 5.0 at 4.42 4.95 1.75 rot 55 0 0
+      box 0.16 0.18 5.0 at 4.42 4.95 -1.75 rot -55 0 0
+
+grow straw stalks density=230 length=0.48 width=0.085 depth=0.035 patch=0.5 seed=13
+  like roof
+grow capstraw fresh density=150 length=0.36 width=0.08 depth=0.02 patch=0.5 seed=14
+  like cap
+  box 11 8 1.90 at 0 8.3 0

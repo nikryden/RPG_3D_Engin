@@ -1,0 +1,22 @@
+model doorway
+# The heavy frame for a door of 1.10 x 2.20 m, with a bent beam over it. The origin is the middle of the threshold, on the
+# outside of the wall. The door itself is oak-door, which stands in the world by its own because it moves.
+material timber kind=wood color=#57442f rough=0.85 scale=7
+material stone  kind=stone color=#7d776b rough=0.9 scale=3
+material iron   kind=metal color=#2c2a28 rough=0.62 scale=9
+part frames timber cell=0.035
+  crooked 0.022 0.7
+    union
+      box 0.24 2.50 0.42 at -0.68 1.12 -0.08
+      box 0.24 2.50 0.42 at 0.68 1.12 -0.08
+      subtract
+        box 1.95 0.52 0.44 at 0 2.30 -0.08
+        cylinder 0.95 1 at 0 1.30 0 rot 90 0 0
+        box 3 1 1 at 0 3.02 0 rot 0 0 9
+        box 3 1 1 at 0 3.02 0 rot 0 0 -9
+      # pegs
+      box 0.05 0.05 0.06 at -0.70 2.24 0.15 rot 0 0 20
+      box 0.05 0.05 0.06 at 0.68 2.26 0.15 rot 0 0 35
+part thresholds stone cell=0.05
+  chips 0.02 0.2
+    box 1.60 0.30 0.60 at 0 -0.10 0.02 round 0.03

@@ -1,0 +1,22 @@
+model barrel
+# Oak staves held by three iron hoops on each half, with a lid a little below the rim.
+material oak  kind=wood color=#7b5a38 rough=0.75 scale=7
+material iron kind=metal color=#37332f rough=0.65 scale=9
+part staves oak cell=0.022
+  union
+    subtract
+      cask 0.30 0.88 0.20 15 at 0 0.44 0
+      cylinder 0.200 0.10 at 0 0.87 0
+      cylinder 0.200 0.06 at 0 0 0
+    boards 0.30 0.40 0.03 0.10 at 0 0.82 0 rot 90 0 0
+part hoops iron cell=0.018
+  subtract
+    cask 0.313 0.88 0.20 0 at 0 0.44 0
+    box 2 0.10 2 at 0 0.44 0
+    box 2 0.055 2 at 0 0.335 0
+    box 2 0.055 2 at 0 0.545 0
+    box 2 0.16 2 at 0 0.225 0
+    box 2 0.16 2 at 0 0.655 0
+    box 2 0.05 2 at 0 0.015 0
+    box 2 0.05 2 at 0 0.865 0
+    cylinder 0.215 2

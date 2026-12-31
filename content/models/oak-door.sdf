@@ -1,0 +1,45 @@
+model oak-door
+# A plank door of 1.10 x 2.20 m that hangs on its hinges at the origin and reaches along +X. Its outside looks along +Z.
+# Models whose names end in -door open by themselves when somebody comes near.
+material oak  kind=wood color=#6d4a2a rough=0.75 scale=6
+material iron kind=metal color=#2c2a28 rough=0.58 scale=9
+form arch
+  union
+    box 1.15 1.66 1 at 0.55 0.83 0
+    intersect
+      cylinder 0.975 1 at 0.55 1.28 0 rot 90 0 0
+      box 1.15 2 1 at 0.55 1.6 0
+part planks oak cell=0.022 solid=no
+  intersect
+    boards 2.34 1.17 0.065 0.18 at 0.55 1.12 0 rot 0 0 90
+    like arch
+part battens oak cell=0.025 solid=no
+  union
+    box 0.96 0.13 0.04 at 0.55 0.45 -0.05
+    box 0.96 0.13 0.04 at 0.55 1.70 -0.05
+    box 1.45 0.12 0.035 at 0.55 1.08 -0.05 rot 0 0 55
+part ironwork iron cell=0.011 solid=no
+  union
+    # two long straps that end in curls, as a smith makes them
+    box 0.80 0.055 0.016 at 0.42 0.45 0.044
+    box 0.80 0.055 0.016 at 0.42 1.70 0.044
+    torus 0.075 0.013 at 0.80 0.545 0.044 rot 90 0 0
+    torus 0.075 0.013 at 0.80 0.355 0.044 rot 90 0 0
+    torus 0.075 0.013 at 0.80 1.795 0.044 rot 90 0 0
+    torus 0.075 0.013 at 0.80 1.605 0.044 rot 90 0 0
+    torus 0.055 0.011 at 0.45 0.53 0.044 rot 90 0 0
+    torus 0.055 0.011 at 0.45 0.37 0.044 rot 90 0 0
+    torus 0.055 0.011 at 0.45 1.78 0.044 rot 90 0 0
+    torus 0.055 0.011 at 0.45 1.62 0.044 rot 90 0 0
+    row 4 0.19
+      sphere 0.021 at 0.36 0.45 0.052
+    row 4 0.19
+      sphere 0.021 at 0.36 1.70 0.052
+    row 6 0.18
+      sphere 0.017 at 0.55 1.10 0.038
+    cylinder 0.030 0.20 at 0.0 0.45 0.02
+    cylinder 0.030 0.20 at 0.0 1.70 0.02
+    # ring to pull, and a plate with the keyhole
+    box 0.09 0.24 0.012 at 0.97 1.05 0.040
+    sphere 0.028 at 0.97 1.12 0.055
+    torus 0.060 0.011 at 0.97 1.065 0.065 rot 80 0 0

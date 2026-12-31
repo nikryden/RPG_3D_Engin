@@ -1,0 +1,22 @@
+model cascade
+# Violet flowers that hang from the eaves in long clusters, 1.9 m wide and up to 1.9 m down. The origin is where they start.
+material leaves kind=foliage leaf=lance color=#4e7431 rough=0.5
+material violet kind=petal color=#8560b4 rough=0.6
+material lilac  kind=petal color=#b79ad8 rough=0.6
+form clusters
+  crooked 0.10 0.45
+    union
+      row 6 0.34
+        capsule 0.085 1.15 at 0 -0.55 0
+      row 5 0.36
+        capsule 0.075 1.55 at 0.05 -0.75 0.13
+      row 3 0.55
+        capsule 0.070 1.85 at -0.12 -0.95 0.05
+grow leaves leaves density=420 length=0.11 width=0.034 depth=0.16 cover=0.9 patch=0.4 seed=3
+  smooth 0.2
+    pebble 2.10 0.40 0.55 at 0 0.00 0
+    pebble 1.10 0.55 0.45 at 0.35 -0.18 0.08
+bloom violets violet density=620 size=0.052 shape=star depth=0.05 cover=0.92 patch=0.3 seed=4
+  like clusters
+bloom lilacs lilac density=330 size=0.050 shape=star depth=0.06 cover=0.65 patch=0.25 seed=5
+  like clusters

@@ -1,0 +1,16 @@
+model window
+# A leaded window for a hole of 1.00 x 1.00 m. The origin is its middle, on the outside of a wall of 0.28 m.
+material timber kind=wood color=#57442f rough=0.85 scale=7
+material pane   kind=pane color=#ffcf94 rough=0.1 scale=8.5 glow=0.75
+part windows timber cell=0.045
+  crooked 0.012 0.5
+    union
+      # sill, head and sides, joined a little unevenly
+      box 1.42 0.13 0.42 at 0 -0.55 -0.02
+      box 1.46 0.17 0.34 at 0.02 0.57 -0.07
+      box 0.13 1.00 0.32 at -0.54 0 -0.09
+      box 0.13 1.00 0.32 at 0.54 0 -0.09
+      box 0.06 1.00 0.09 at 0 0 -0.10
+      box 1.00 0.05 0.08 at 0 0.16 -0.10
+part panes pane cell=0.05 solid=no
+  box 1.04 1.04 0.05 at 0 0 -0.13

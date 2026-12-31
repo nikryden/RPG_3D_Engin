@@ -3,7 +3,7 @@ namespace Axiom.Core.Sdf;
 public static partial class ModelParser
 {
     /// <summary>Reads leaves or blossoms on a form: the first shape below the line. Any further shapes say where they grow.</summary>
-    private static Growth ReadGrowth(List<Line> lines, ref int i, Line line, Dictionary<string, Material> materials)
+    private static Growth ReadGrowth(Source lines, ref int i, Line line, Dictionary<string, Material> materials)
     {
         bool bloom = line.Words[0] == "bloom";
         string name = Word(line, 1, "a name");

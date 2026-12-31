@@ -108,8 +108,8 @@ public sealed unsafe class Renderer : IDisposable
         list.Begin(scene);
         int main = list.AddView(scene, view, eye, openNear: false, smallest: 0);
         // Views are numbered in order: the camera, 3 for the sun, then 6 for the lamp.
-        for (int i = 0; i < 3; i++) list.AddView(scene, frame.SunMaps[i], eye, openNear: true, smallest: frame.ShadowTexel[i] * 2, coarser: i / 2, simpler: i > 0);
-        for (int i = 0; lamp && i < 6; i++) list.AddView(scene, frame.LampMaps[i], eye, openNear: false, smallest: 0.05f, simpler: true);
+        for (int i = 0; i < 3; i++) list.AddView(scene, frame.SunMaps[i], eye, openNear: true, smallest: frame.ShadowTexel[i] * 2, shadow: i);
+        for (int i = 0; lamp && i < 6; i++) list.AddView(scene, frame.LampMaps[i], eye, openNear: false, smallest: 0.05f, shadow: 1);
         list.Upload(commands);
         grass.Prepare(commands, scene.Grass);
         traces.Prepare(commands, scene.Traces);
@@ -233,10 +233,11 @@ public sealed unsafe class Renderer : IDisposable
             foreach (var piece in model.Levels[level])
             {
                 var m = piece.Material;
-                if (shadows && m.Kind == MaterialKind.Glass) continue; // light shines through
+                bool straw = m.Kind == MaterialKind.Foliage && m.Leaf == LeafShape.Straw;
+                if (shadows && (straw || m.Kind == MaterialKind.Glass)) continue; // light shines through
                 bool plant = m.Kind is MaterialKind.Bark or MaterialKind.Foliage or MaterialKind.Petal;
                 var wanted = model.Bends ? shadows ? pipelines.PersonShadow : pipelines.Person
-                    : shadows ? plant ? pipelines.PlantShadow : pipelines.Shadow : plant ? level == 0 && m.Kind == MaterialKind.Foliage && m.Leaf != LeafShape.Needle ? pipelines.Leaf : pipelines.Plant : pipelines.Surface;
+                    : shadows ? plant ? pipelines.PlantShadow : pipelines.Shadow : plant ? (level == 0 || straw) && m.Kind == MaterialKind.Foliage && m.Leaf != LeafShape.Needle ? pipelines.Leaf : pipelines.Plant : pipelines.Surface;
                 if (wanted != bound)
                 {
                     SDL_BindGPUGraphicsPipeline(pass, bound = wanted);

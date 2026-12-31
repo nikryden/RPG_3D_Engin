@@ -148,7 +148,7 @@ public sealed class Thatch(float length, float height, float width, float thickn
         float z = MathF.Min(MathF.Abs(p.Z), half), top = Top(z), slope = (Top(MathF.Max(z - 0.02f, 0)) - Top(z + 0.02f)) / 0.04f;
         float steep = MathF.Sqrt(1 + slope * slope), above = (p.Y - top) / steep;
         // A slab below the curve, cut at the ends and the eaves, with everything rounded.
-        float round = thickness * 0.42f;
+        float round = MathF.Min(thickness * 0.42f, 0.25f);
         var q = new Vector3(MathF.Abs(p.X) - length / 2 + round, MathF.Abs(above + thickness / 2) - thickness / 2 + round, MathF.Abs(p.Z) - half + round);
         return Vector3.Max(q, Vector3.Zero).Length() + MathF.Min(MathF.Max(q.X, MathF.Max(q.Y, q.Z)), 0) - round;
     }

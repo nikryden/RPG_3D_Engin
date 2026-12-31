@@ -16,6 +16,13 @@ public abstract class SdfNode
     /// <summary>How fast Distance can change per meter. 1 for true distances; the mesher skips space with it.</summary>
     public virtual float Slope => 1;
 
+    /// <summary>Which beam, board or stone a place belongs to. Wood grows along the longest side.</summary>
+    public virtual Grain GrainAt(Vector3 p)
+    {
+        var s = Bounds.Size;
+        return new(s.X >= s.Y && s.X >= s.Z ? Vector3.UnitX : s.Y >= s.Z ? Vector3.UnitY : Vector3.UnitZ, 0.5f, -1);
+    }
+
     /// <summary>Direction pointing straight out of the surface.</summary>
     public Vector3 Normal(Vector3 p, float step)
     {

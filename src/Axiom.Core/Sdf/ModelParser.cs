@@ -10,9 +10,18 @@ public static partial class ModelParser
 {
     private sealed record Line(int Number, int Indent, string[] Words);
 
-    public static Model Load(string path) => Parse(File.ReadAllText(path));
+    private sealed class Source : List<Line>
+    {
+        /// <summary>Shapes with a name, to be used again with 'like NAME'.</summary>
+        public Dictionary<string, SdfNode> Forms { get; } = [];
+    }
 
-    public static Model Parse(string text)
+    public static Model Load(string path) => Parse(File.ReadAllText(path), Path.GetDirectoryName(Path.GetFullPath(path)));
+
+    /// <summary>Folder is where to look for models that this one uses.</summary>
+    public static Model Parse(string text, string? folder = null) => Parse(text, folder, 0);
+
+    private static Model Parse(string text, string? folder, int depth)
     {
         var lines = Split(text);
         var materials = new Dictionary<string, Material>();
@@ -23,6 +32,8 @@ public static partial class ModelParser
         PointLight? light = null;
         var fires = new List<Vector4>();
         Plant? plant = null;
+        Vector2? room = null;
+        var used = new Dictionary<string, Model>();
 
         for (int i = 0; i < lines.Count;)
         {
@@ -40,18 +51,21 @@ public static partial class ModelParser
                 case "smoke": smokes.Add(new(Number(line, Word(line, 1, "x y z")), Number(line, Word(line, 2, "x y z")), Number(line, Word(line, 3, "x y z")))); break;
                 case "grow" or "bloom": growths.Add(ReadGrowth(lines, ref i, line, materials)); break;
                 case "part": parts.Add(ReadPart(lines, ref i, line, materials)); break;
+                case "form": lines.Forms[Word(line, 1, "a name")] = Combine(ReadChildren(lines, ref i, line)); break;
+                case "use": ReadUse(line, folder, depth, used, parts, growths, smokes); break;
+                case "room": room = new(Positive(line, Word(line, 1, "x z")), Positive(line, Word(line, 2, "x z"))); break;
                 case "plant": plant = ReadPlant(lines, ref i, line, materials); break;
                 default: throw new ModelException(line.Number,
-                    $"unknown '{line.Words[0]}', expected model, material, light, smoke, fire, part, grow, bloom or plant");
+                    $"unknown '{line.Words[0]}', expected model, material, light, smoke, fire, room, form, use, part, grow, bloom or plant");
             }
         }
         if (parts.Count + growths.Count == 0 == plant is null) throw new ModelException(1, "a model needs either parts or a plant");
-        return new(name, parts, light, plant) { Growths = growths, Smokes = smokes, Fires = fires };
+        return new(name, parts, light, plant) { Growths = growths, Smokes = smokes, Fires = fires, Room = room };
     }
 
-    private static List<Line> Split(string text)
+    private static Source Split(string text)
     {
-        var result = new List<Line>();
+        var result = new Source();
         var raw = text.Split('\n');
         for (int i = 0; i < raw.Length; i++)
         {
@@ -66,7 +80,7 @@ public static partial class ModelParser
         return result;
     }
 
-    private static ModelPart ReadPart(List<Line> lines, ref int i, Line line, Dictionary<string, Material> materials)
+    private static ModelPart ReadPart(Source lines, ref int i, Line line, Dictionary<string, Material> materials)
     {
         string name = Word(line, 1, "a part name");
         var material = Find(line, 2, materials);
@@ -87,7 +101,7 @@ public static partial class ModelParser
         Word(line, index, "a material name") is var name && materials.TryGetValue(name, out var material) ? material
             : throw new ModelException(line.Number, $"material '{name}' is not defined above this line");
 
-    private static List<SdfNode> ReadChildren(List<Line> lines, ref int i, Line parent)
+    private static List<SdfNode> ReadChildren(Source lines, ref int i, Line parent)
     {
         var children = new List<SdfNode>();
         if (i < lines.Count && lines[i].Indent > parent.Indent)
@@ -105,7 +119,7 @@ public static partial class ModelParser
 
     private static SdfNode Combine(List<SdfNode> nodes) => nodes.Count == 1 ? nodes[0] : new Union(nodes);
 
-    private static SdfNode ReadNode(List<Line> lines, ref int i)
+    private static SdfNode ReadNode(Source lines, ref int i)
     {
         var line = lines[i++];
         int at = 1;
@@ -135,6 +149,9 @@ public static partial class ModelParser
             "pebble" => new Pebble(new(Size(), Size(), Size())),
             "rubble" => new Rubble(new(Size(), Size(), Size()), Count(1)),
             "thatch" => new Thatch(Size(), Size(), Size(), Size(), Size()),
+            "like" => lines.Forms.TryGetValue(Word(line, at++, "the name of a form"), out var form) ? form : throw new ModelException(line.Number, $"there is no form '{line.Words[1]}' above this line"),
+            "boards" => new Boards(Size(), Size(), Size(), Size()),
+            "cask" => new Cask(Size(), Size(), Math.Min(Size(), 0.9f), Count(0)),
             "union" => new Union(ReadChildren(lines, ref i, line)),
             "subtract" => new Subtract(ReadChildren(lines, ref i, line)),
             "intersect" => new Intersect(ReadChildren(lines, ref i, line)),
@@ -143,12 +160,29 @@ public static partial class ModelParser
             "shell" => new Shell(Size(), Combine(ReadChildren(lines, ref i, line))),
             "rough" => new Rough(Size(), Size(), Combine(ReadChildren(lines, ref i, line))),
             "layers" => new Layered(Size(), Size(), Combine(ReadChildren(lines, ref i, line))),
+            "row" => new Row(Count(1), Size(), Combine(ReadChildren(lines, ref i, line))),
+            "fieldstone" => new Fieldstone(Size(), Size(), Combine(ReadChildren(lines, ref i, line))),
+            "swoop" => new Swoop(Size(), Size(), Size(), Size(), Combine(ReadChildren(lines, ref i, line))),
             "sag" => new Sagging(Size(), Size(), Combine(ReadChildren(lines, ref i, line))),
             "crooked" => new Crooked(Size(), Size(), Combine(ReadChildren(lines, ref i, line))),
             "chips" => new Chipped(Size(), Size(), Combine(ReadChildren(lines, ref i, line))),
             var other => throw new ModelException(line.Number, $"unknown shape '{other}'"),
         };
 
+        return ReadPlace(line, ref at, node);
+    }
+
+    /// <summary>at X Y Z rot X Y Z scale S round R</summary>
+    private static SdfNode ReadPlace(Line line, ref int next, SdfNode node)
+    {
+        int at = next;
+        float[] Take(int count)
+        {
+            var values = new float[count];
+            for (int k = 0; k < count; k++) values[k] = Number(line, Word(line, at++, $"{count} number(s)"));
+            return values;
+        }
+        float Size() { float v = Take(1)[0]; return v > 0 ? v : throw new ModelException(line.Number, "sizes must be above 0"); }
         Vector3 position = default, degrees = default;
         float scale = 1, round = 0;
         while (at < line.Words.Length)
@@ -163,6 +197,7 @@ public static partial class ModelParser
                 default: throw new ModelException(line.Number, $"unexpected '{word}', expected at, rot, scale or round");
             }
         }
+        next = at;
         if (round > 0) node = new Round(round, node);
         if (position == default && degrees == default && scale == 1) return node;
         var rad = degrees * (MathF.PI / 180);
@@ -189,7 +224,7 @@ public static partial class ModelParser
                 "scale" => m with { Scale = Positive(line, value) },
                 "density" => m with { Density = (density = Positive(line, value)).Value },
                 "leaf" => Enum.TryParse<LeafShape>(value, true, out var leaf) && !char.IsDigit(value[0]) ? m with { Leaf = leaf }
-                    : throw new ModelException(line.Number, "leaf must be beech, oak, lance or ivy"),
+                    : throw new ModelException(line.Number, "leaf must be beech, oak, lance, ivy, needle or straw"),
                 "glow" => m with { Glow = MathF.Max(Number(line, value), 0) },
                 _ => throw new ModelException(line.Number, $"unknown setting '{key}'"),
             };
@@ -201,7 +236,7 @@ public static partial class ModelParser
     {
         MaterialKind.Metal => 7800,
         MaterialKind.Wood or MaterialKind.Bark => 650,
-        MaterialKind.Stone or MaterialKind.Plaster or MaterialKind.Rock or MaterialKind.Glass => 2500,
+        MaterialKind.Stone or MaterialKind.Plaster or MaterialKind.Rock or MaterialKind.Glass or MaterialKind.Pane => 2500,
         MaterialKind.Leaf or MaterialKind.Cloth => 200,
         _ => 1000,
     };

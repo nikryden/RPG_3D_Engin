@@ -10,7 +10,7 @@ public sealed record Covering(Vector2[] Places, Image? Picture);
 public sealed record BakedPart(Material Material, Mesh Mesh, Covering? Covering = null);
 
 /// <summary>A model turned into triangles once, shared by graphics and physics.</summary>
-public sealed class BakedModel
+public sealed partial class BakedModel
 {
     /// <summary>How much coarser each level of detail is than the first.</summary>
     private static readonly float[] Coarseness = [1, 2.5f, 6];
@@ -29,6 +29,8 @@ public sealed class BakedModel
     /// <summary>A light mesh of only the solid parts, for collisions.</summary>
     public Mesh Solid { get; }
     public Bounds Bounds { get; }
+    /// <summary>See <see cref="Model.Room"/>.</summary>
+    public Vector2? Room { get; }
     public PointLight? Light { get; }
     public IReadOnlyList<Vector3> Smokes { get; } = [];
     public IReadOnlyList<Vector4> Fires { get; } = [];
@@ -40,7 +42,7 @@ public sealed class BakedModel
     public BakedModel(Model model, bool levels = true)
     {
         Name = model.Name;
-        (Light, Smokes, Fires) = (model.Light, model.Smokes, model.Fires);
+        (Light, Smokes, Fires, Room) = (model.Light, model.Smokes, model.Fires, model.Room);
         if (model.Plant is { } plant)
         {
             // A plant is only a plant: its leaves are not solid and its weight is the wood.
@@ -51,14 +53,18 @@ public sealed class BakedModel
             Bounds = Around(Levels[0].SelectMany(p => p.Mesh.Vertices));
             return;
         }
-        Levels = [.. Coarseness.Take(levels ? 3 : 1).AsParallel().AsOrdered().Select(k => Bake(model.Parts, k))
-            .Where(parts => parts.Count > 0)];
+        var baked = Coarseness.Take(levels ? 3 : 1).AsParallel().AsOrdered().Select(k => Bake(model.Parts, k)).ToList();
+        Levels = [.. baked.Where(parts => parts.Count > 0)];
         if (model.Growths.Count > 0)
         {
             var grown = model.Growths.AsParallel().AsOrdered().Select(g => GrowthBuilder.Build(g, levels)).ToList();
-            Levels = [.. Enumerable.Range(0, levels ? 3 : 1).Select(i => (IReadOnlyList<BakedPart>)
-                [.. i < Levels.Count ? Levels[i] : [], .. grown.Select(g => g[i]).Where(p => p.Mesh.TriangleCount > 0)])];
-            Reach = GrowthBuilder.Reach;
+            // Leaves get coarser earlier than walls, so every step of either one is a level.
+            float wide = Bigness(model);
+            float[] leaves = GrowthBuilder.Reach, walls = [MathF.Max(leaves[0], wide * 4), MathF.Max(leaves[1], wide * 14)];
+            Reach = levels ? [.. walls.Concat(leaves).Distinct().Order()] : [];
+            Levels = [.. Reach.Prepend(0).Select(from => (IReadOnlyList<BakedPart>)
+                [.. Levels.Count == 0 ? [] : Levels[Math.Min(walls.Count(r => r <= from), Levels.Count - 1)], .. grown.Select(g => g[leaves.Count(r => r <= from)]).Where(p => p.Mesh.TriangleCount > 0)])
+                .Where(parts => parts.Count > 0)];
         }
         if (Levels.Count == 0) throw new InvalidOperationException($"model '{model.Name}' has no visible surface");
         Bounds = model.Parts.Select(p => p.Shape.Bounds).Concat(model.Growths.Select(g => g.Form.Bounds.Grow(g.Depth + g.Length))).Where(b => !b.IsEmpty).Aggregate((a, b) => a.Union(b));
@@ -67,10 +73,12 @@ public sealed class BakedModel
         var coarse = Bake(solid, 2.5f);
         Solid = Mesh.Join((coarse.Count > 0 ? coarse : Bake(solid, 1)).Select(p => p.Mesh));
         Blocks = Solid.TriangleCount > 0;
-        var fine = Bake(solid, 1);
+        var fine = baked[0].Count == model.Parts.Count ? [.. baked[0].Where((_, i) => model.Parts[i].Solid)] : Bake(solid, 1);
         Mass = fine.Sum(p => p.Mesh.Volume() * p.Material.Density);
         if (Mass > 0) Density = Mass / fine.Sum(p => p.Mesh.Volume());
     }
+
+    private static float Bigness(Model model) => model.Parts.Select(p => p.Shape.Bounds).Concat(model.Growths.Select(g => g.Form.Bounds)).Aggregate((a, b) => a.Union(b)).Size.Length() / 2;
 
     public BakedModel(string name, Material material, Mesh mesh)
     {
@@ -104,7 +112,38 @@ public sealed class BakedModel
 
     public static BakedModel Load(string path, bool levels = true) => new(ModelParser.Load(path), levels);
 
+    /// <summary>Tells the shader for every point of wood and stone which beam, board or stone it is on.</summary>
+    private static Mesh Grained(ModelPart part, Mesh mesh)
+    {
+        if (part.Material.Kind is not (MaterialKind.Wood or MaterialKind.Stone)) return mesh;
+        // A triangle lies on one piece only. Where two meet, both get their own points.
+        var pieces = new ulong[mesh.TriangleCount];
+        var gaps = new float[mesh.Vertices.Length];
+        Parallel.For(0, gaps.Length, i => gaps[i] = part.Shape.GrainAt(mesh.Vertices[i].Position - mesh.Vertices[i].Normal * 0.002f).Gap);
+        if (part.Material.Kind == MaterialKind.Stone && Array.TrueForAll(gaps, g => g < 0)) return mesh; // hewn from one block
+        Parallel.For(0, pieces.Length, t =>
+        {
+            Vertex a = mesh.Vertices[mesh.Indices[t * 3]], b = mesh.Vertices[mesh.Indices[t * 3 + 1]], c = mesh.Vertices[mesh.Indices[t * 3 + 2]];
+            var inward = Vector3.Cross(b.Position - a.Position, c.Position - a.Position);
+            pieces[t] = (part.Shape.GrainAt((a.Position + b.Position + c.Position) / 3 - inward * (0.002f / MathF.Max(inward.Length(), 1e-12f))) with { Gap = 0 }).Pack();
+        });
+        var known = new Dictionary<(uint, ulong), uint>();
+        var vertices = new List<Vertex>(mesh.Vertices.Length * 5 / 4);
+        var indices = new uint[mesh.Indices.Length];
+        for (int i = 0; i < indices.Length; i++)
+        {
+            uint old = mesh.Indices[i];
+            if (!known.TryGetValue((old, pieces[i / 3]), out uint at))
+            {
+                known[(old, pieces[i / 3])] = at = (uint)vertices.Count;
+                vertices.Add(mesh.Vertices[old] with { Data = pieces[i / 3] | (ulong)(Math.Clamp(gaps[old], 0, 1) * 255 + 0.5f) << 32 });
+            }
+            indices[i] = at;
+        }
+        return new([.. vertices], indices);
+    }
+
     private static List<BakedPart> Bake(IEnumerable<ModelPart> parts, float coarseness) =>
-        [.. parts.Select(p => new BakedPart(p.Material, Mesher.Build(p.Shape, p.Cell * coarseness)))
+        [.. parts.Select(p => new BakedPart(p.Material, Grained(p, Mesher.Build(p.Shape, p.Cell * coarseness))))
             .Where(p => p.Mesh.TriangleCount > 0)];
 }

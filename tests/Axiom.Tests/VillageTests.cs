@@ -51,9 +51,9 @@ public class VillageTests
         Assert.True(way.Count >= 3, "it must go around the house");
         for (var (i, at) = (0, new Vector2(0, -8)); i < way.Count; at = way[i++]) Assert.True(paths.IsClear(at, way[i]));
         Assert.Contains(Enumerable.Range(1, way.Count - 1), i => Crosses(way[i - 1], way[i]));
-        Assert.False(paths.IsFree(new(2.7f, 0)));
+        Assert.False(paths.IsFree(new(4.2f, 0)));
 
-        static bool Crosses(Vector2 a, Vector2 b) => (a.Y - 2.3f) * (b.Y - 2.3f) <= 0 && MathF.Abs(a.X + (b.X - a.X) * (2.3f - a.Y) / (b.Y - a.Y + 1e-6f)) < 0.55f;
+        static bool Crosses(Vector2 a, Vector2 b) => (a.Y - 2.74f) * (b.Y - 2.74f) <= 0 && MathF.Abs(a.X + (b.X - a.X) * (2.74f - a.Y) / (b.Y - a.Y + 1e-6f) - 1.5f) < 0.6f;
     }
 
     [Fact]
