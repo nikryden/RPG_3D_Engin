@@ -170,12 +170,15 @@ float Web(float2 xz, float2 flow, float amount)
 }
 
 /// Foam seen close by: a heap of bubbles of a few sizes. Amount is how much lies here, 0 to 1. Slopes of its surface in xy,
-/// how much of the light gets there in z, and how much it covers in w.
-float4 Suds(float2 xz, float amount, float pixel)
+/// how much of the light gets there in z, and how much it covers in w. Size is bubbles per meter. Loose bubbles float
+/// side by side as a thin froth, and do not heap up.
+float4 Suds(float2 xz, float amount, float pixel, float size, bool loose)
 {
     float3 lumps = NoiseSlope(xz * 11);
     float4 o = float4(-lumps.yz * 0.5, 0.45 + 0.75 * lumps.x, 0);
-    float full = amount * 1.5 + (lumps.x - 0.5) * 0.9, size = 30, cover = smoothstep(0.55, 0.85, full);
+    float full = amount * 1.5 + (lumps.x - 0.5) * 0.9, cover = smoothstep(0.55, 0.85, full);
+    if (loose) o = float4(0, 0, 0.9, 0);
+    if (loose) cover = 0.35 * amount * lumps.x * smoothstep(0.1, 0.5, pixel * size); // too far away to see single ones
     for (int k = 0; k < 2; k++)
     {
         float show = 1 - smoothstep(0.15, 0.45, pixel * size);
@@ -206,6 +209,7 @@ struct Surf
     float wet;   // how far up the sand is still wet
     float foam;  // how much foam lies here, 0 to 1: a thin roll along the edge
     float roll;  // how it is rounded: slope towards the shore, above 0 at the front
+    float behind; // how far behind that edge this is, so that the foam can ride on it
     float crest; // slope of the wave that comes in, towards the shore
 };
 
@@ -227,7 +231,7 @@ Surf Breakers(float2 xz, float shore, float strength)
         float full = smoothstep(0, 0.08, phase) * (1 - old) * min(strength * 1.3, 1);
         float breadth = (0.07 + 0.42 * lobes * lobes) * (0.75 + 0.5 * min(strength, 1.4)), into = behind / breadth;
         float heap = smoothstep(0, 0.10, into) * (0.25 + 0.75 * smoothstep(0.75, 0.12, into)) * smoothstep(1, 0.6, into) * full * smoothstep(0.30, 0.62, Noise2(xz * 1.9 + own * 5.3 + k * 9) + 0.25 * strength);
-        if (heap > o.foam) { o.foam = heap; o.roll = lerp(1.5, -0.35, smoothstep(0, 0.35, into)); }
+        if (heap > o.foam) { o.foam = heap; o.behind = behind + own * 3.7 + k; o.roll = lerp(1.5, -0.35, smoothstep(0, 0.35, into)); }
         // The same wave before it arrives.
         float off = shore - (1 - phase) * 4.2, near = smoothstep(3.4, 0.4, shore) * smoothstep(0, 0.35, shore), wide = 0.20 + 0.10 * shore;
         o.crest += off / wide * exp(-off * off / (2 * wide * wide)) * near * 0.30 * strength * (0.4 + lobes);

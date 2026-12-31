@@ -167,15 +167,20 @@ float4 WaterFragment(WaterVaryings input) : SV_Target0
         slope += (NoiseSlope(p.xz * 1.6 + float2(t * 0.9, -t * 0.7)).yz + NoiseSlope(p.xz * 3.4 + float2(-t * 1.3, t * 1.1) + 9).yz * 0.8) * 0.28 * wild;
     }
     // Rings that were left behind and grow. Where many of them touch they add up to a wake.
-    float wash = 0;
+    float spume = 0;
+    float2 sway = 0;
     for (int i = 0; i < 48 && Ripples[i].w > 0; i++)
     {
         float2 away = p.xz - Ripples[i].xz;
         float age = Ages[i / 4][i % 4], r = length(away), off = r - 0.12 - 0.85 * age, wide = 0.10 + 0.17 * age;
         if (r > 4.5 || abs(p.y - Ripples[i].y) > 0.8) continue;
         float left = saturate(1 - age / 3.6);
-        slope += away / max(r, 0.05) * cos(off * 2 * PI / (0.34 + 0.20 * age)) * exp(-off * off / (2 * wide * wide)) * Ripples[i].w * left * left * smoothstep(0, 0.12, age + 0.05) * 0.85 / (0.7 + r * 0.5);
-        wash = max(wash, smoothstep(0.42 + 0.25 * age, 0.05, r) * saturate(Ripples[i].w * 1.5 - 0.25) * exp(-age * 1.5));
+        float size = exp(-off * off / (2 * wide * wide)) * Ripples[i].w * left * left * smoothstep(0, 0.12, age + 0.05) * 0.85 / (0.7 + r * 0.5), rise = off * 2 * PI / (0.34 + 0.20 * age);
+        float2 push = away / max(r, 0.05) * cos(rise) * size;
+        slope += push * 0.55;
+        // A few bubbles ride on the crests of strong young rings, and rock to and fro with them.
+        sway += push * 0.006;
+        spume += sin(rise) * size * exp(-age * 1.1) * smoothstep(0.35, 0.9, Ripples[i].w);
     }
     float struck = 0;
     [branch] if (Weather.w > 0 && distance < 40)
@@ -212,7 +217,7 @@ float4 WaterFragment(WaterVaryings input) : SV_Target0
     float stirred = Stirred(p) * (1 - fall), mud = Screen.z * (1 - 0.3 * fall) * lerp(1, 0.6, wild);
     float3 color = below * exp(-path * (lerp(float3(0.60, 0.14, 0.19), float3(3.0, 3.7, 6.2), mud) + stirred * float3(9, 11, 15)));
     float3 murk = lerp(float3(0.011, 0.042, 0.036), float3(0.030, 0.040, 0.038), fall) * (skylight * 1.1 + sunlight * (0.10 + 0.22 * saturate(LightDirection.y)));
-    float3 earth = lerp(lerp(float3(0.235, 0.180, 0.105), float3(0.135, 0.118, 0.068), smoothstep(0.4, 2.2, depth)), float3(0.098, 0.056, 0.024), stirred);
+    float3 earth = lerp(lerp(float3(0.235, 0.180, 0.105), float3(0.135, 0.118, 0.068), smoothstep(0.4, 2.2, here)), float3(0.098, 0.056, 0.024), stirred);
     earth *= 0.88 + 0.24 * Fbm2(p.xz * 0.35 - flow * 0.2); // never the same everywhere
     earth *= skylight * 0.9 + sunlight * saturate(LightDirection.y) / PI;
     color += lerp(murk * (1 - exp(-path * 0.55)), earth * (1 - exp(-path * (4.2 + 10 * stirred))), max(mud, stirred));
@@ -223,7 +228,7 @@ float4 WaterFragment(WaterVaryings input) : SV_Target0
     mirrored.y = abs(mirrored.y) + 0.01;
     mirrored = normalize(mirrored);
     float facing = saturate(dot(n, v));
-    float shine = (0.02 + 0.98 * pow(1 - facing, 5) / (1 + 14 * hidden)) * (1 - fall);
+    float shine = (0.02 + 0.98 * pow(1 - facing, 5) / (1 + 14 * hidden)) * (1 - fall) * lerp(1, 0.72, Screen.z); // mud floats at the surface too, so it is duller
     // Two rays, spread a little as real ripples would, and different in each pixel of a block. Without this, reflected
     // leaves and reeds turn into grains.
     float2 pixel = floor(input.clip.xy) % 2;
@@ -233,9 +238,9 @@ float4 WaterFragment(WaterVaryings input) : SV_Target0
 
     Material m = (Material)0;
     m.normal = n;
-    m.roughness = clamp(sqrt(sqrt(0.0003 + hidden * 0.5)), 0.13, 0.5);
+    m.roughness = clamp(sqrt(sqrt(0.0003 + hidden * 0.5)), lerp(0.13, 0.36, Screen.z), 0.5);
     m.open = 1;
-    color += Shade(m, v, LightDirection.xyz, sunlight) * 0.5 * (1 - fall);
+    color += Shade(m, v, LightDirection.xyz, sunlight) * lerp(0.5, 0.22, Screen.z) * (1 - fall);
     float3 toLamp = LampPosition.xyz - p;
     float lamp2 = dot(toLamp, toLamp);
     float3 lamplight = 0;
@@ -249,23 +254,39 @@ float4 WaterFragment(WaterVaryings input) : SV_Target0
     // Foam: in rapids, along the shore and around things, and on the crests of a storm.
     float froth = Froth(p.xz, flow), lap = 0.05 + 0.035 * sin(Breeze.w * 1.3 + Noise2(p.xz * 0.6) * 9);
     lap *= smoothstep(0.2, 2.5, shore);
-    foam = max(foam, smoothstep(lap * (1 + 2 * wind + 4 * speed) + 1e-4, 0, shallow) * smoothstep(0.42, 0.62, froth) * (0.35 + 0.4 * min(wind + speed, 1)));
+    foam = max(foam, smoothstep(lap * (1 + 2 * wind + 4 * speed) + 1e-4, 0, shallow) * smoothstep(0.42, 0.62, froth) * 0.75 * saturate(speed * 2.5 - 0.3 + max(wind - 0.8, 0) * 2)); // not around legs in a calm lake
     foam = max(foam, fall * lerp(0.12, 1, smoothstep(0.36, 0.58, threads)) * smoothstep(0.0, 0.12, here * upright) * smoothstep(0, 0.35, fallen + 0.1));
     if (layer > 1.5) foam = 1;
-    float churned = max(saturate(rapid * 0.95 + chop.x * 1.6) * smoothstep(0, 0.15, rapid), max(wild, wash * 0.75));
+    float churned = max(saturate(rapid * 0.95 + chop.x * 1.6) * smoothstep(0, 0.15, rapid), wild);
     [branch] if (churned > 0.01) foam = max(foam, Web(p.xz, flow, saturate(churned)) * smoothstep(0, 0.2, churned));
     float crest = Swell(p.xz, input.data.z * 5.1).x / max(0.012 + 0.10 * wind * wind, 0.001);
     foam = max(foam, smoothstep(0.9, 1.4, wind) * smoothstep(0.35, 0.75, crest + (froth - 0.5) * 1.6) * smoothstep(0.45, 0.65, Fbm2(p.xz * 1.7 - Breeze.xy * Breeze.w * 0.9)) * 0.8);
     color = lerp(color, float3(0.72, 0.76, 0.77) * (lerp(skylight, dot(skylight, 1.0 / 3), 0.6 * fall) + (sunlight * lerp(saturate(dot(n, LightDirection.xyz) * 0.8 + 0.2), saturate(LightDirection.y + 0.15), max(fall, 0.35)) + lamplight) / PI) * lerp(1, (0.30 + 1.15 * threads) * relief * lerp(0.74, 1.10, clump * (layer > 1.5 ? 1 : 0.35)), fall), saturate(foam) * lerp(0.85, 0.93, fall));
 
     // The roll of foam at the edge of a beach stands up from the water and has light and dark sides.
-    [branch] if (surf.foam > 0.01)
+    spume = smoothstep(0.35, 1.3, spume) * 0.5 * (1 - fall);
+    float heap = max(surf.foam, spume), grain = max(length(ddx(p.xz)), length(ddy(p.xz)));
+    [branch] if (heap > 0.01)
     {
-        float4 suds = Suds(p.xz, surf.foam, max(length(ddx(p.xz)), length(ddy(p.xz))));
-        float3 bulge = normalize(float3(inland.x * surf.roll + suds.x, 1, inland.y * surf.roll + suds.y));
+        float4 suds = 0;
+        float2 tilt = 0;
+        if (spume >= surf.foam)
+        {
+            suds = Suds(p.xz + sway, spume, grain, 95, true);
+            tilt = suds.xy;
+        }
+        else
+        {
+            // Bubbles are carried by the edge: one direction of the pattern is the distance to it, the other runs along the shore.
+            float across = smoothstep(0.67, 0.74, abs(inland.x));
+            if (across > 0) { float4 one = Suds(float2(surf.behind, p.z), heap, grain, 30, false); suds += one * across; tilt += (one.y * float2(0, 1) - one.x * inland) * across; }
+            if (across < 1) { float4 one = Suds(float2(surf.behind, p.x), heap, grain, 30, false); suds += one * (1 - across); tilt += (one.y * float2(1, 0) - one.x * inland) * (1 - across); }
+            tilt += inland * surf.roll;
+        }
+        float3 bulge = normalize(float3(tilt.x, 1, tilt.y));
         float3 lit = skylight * (0.55 + 0.45 * bulge.y) + sunlight * saturate(dot(bulge, LightDirection.xyz) * 0.85 + 0.15) / PI + lamplight / PI;
         float glint = pow(saturate(dot(bulge, normalize(LightDirection.xyz + v))), 60) * 0.35;
-        color = lerp(color, float3(0.62, 0.61, 0.57) * lit * suds.z + sunlight * glint, suds.w * lerp(0.55, 0.95, surf.foam));
+        color = lerp(color, float3(0.62, 0.61, 0.57) * lit * suds.z + sunlight * glint, suds.w * lerp(0.42, 0.95, saturate(surf.foam * 2)));
         edge += 0.05 * suds.w; // no soft film in front of it
     }
 
