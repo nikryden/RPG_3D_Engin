@@ -46,10 +46,11 @@ internal sealed class Folk : IDisposable
     {
         var walker = world.Player;
         var held = world.Carrying;
-        Draw(scene, world, figures[Player], new(walker.PositionAt(between), walker.FacingAt(between))
+        var at = walker.PositionAt(between);
+        Draw(scene, world, figures[Player], new(at, walker.FacingAt(between))
         {
             Stride = walker.StrideAt(between), Speed = walker.Speed, Swimming = walker.Swimming, Airborne = !walker.OnGround && walker.Climbing is null, Rise = walker.Velocity.Y,
-            ActTime = world.Time, Ground = world.Terrain.Height, Manner = walker.Manner, Effort = walker.Effort, Crouch = walker.Crouch, Climb = walker.Climbing,
+            Act = world.Chests.Since is null ? Act.Stand : Act.Lift, ActTime = world.Chests.Since ?? world.Time, Ground = Footing(world, at), Flight = world.FlightAt(at, walker.FacingAt(between)), Manner = walker.Manner, Effort = walker.Effort, Crouch = walker.Crouch, Climb = walker.Climbing,
             Carried = held is null ? null : new(held.Pose(between).Translation, held.Model.Bounds.Size.X / 2 * held.Scale),
             LookAt = world.Village.Talk is { } talk ? Eyes(talk.With) : null,
         }, seconds);
@@ -60,9 +61,11 @@ internal sealed class Folk : IDisposable
         var figure = figures[person.Key];
         bool attentive = person.Listening || Vector3.Distance(person.Position, world.Player.Position) < 3.2f && person.Act is not (Act.Chop or Act.Hoe);
         bool chatting = person.Act == Act.Talk && !person.Walking;
-        var motion = new Motion(person.PositionAt(between), person.FacingAt(between))
+        var at = person.PositionAt(between);
+        bool close = Vector3.DistanceSquared(at, world.Player.Position) < 24 * 24;
+        var motion = new Motion(at, person.FacingAt(between))
         {
-            Stride = person.StrideAt(between), Speed = person.Speed, ActTime = person.ActTime + between * Physics.Step, Climb = person.Climbing, Ground = world.Terrain.Height, Manner = person.Manner,
+            Stride = person.StrideAt(between), Speed = person.Speed, ActTime = person.ActTime + between * Physics.Step, Climb = person.Climbing, Ground = close ? Footing(world, at) : null, Flight = world.FlightAt(at, person.FacingAt(between)), Manner = person.Manner,
             Act = person.Listening && person.Act is not (Act.Sleep or Act.Sit or Act.Mend) ? person.Speaking > 0 ? Act.Talk : Act.Stand : person.Act,
             // In a talk between neighbors, one speaks and the other listens.
             Speaking = person.Speaking > 0 || chatting && MathF.Sin(world.Time * 0.9f + (person.Key.Length % 2) * MathF.PI) > 0.1f,
@@ -72,6 +75,9 @@ internal sealed class Folk : IDisposable
         if (motion.Act == person.Act && !person.Walking && Acts.Tool(figure.Mover.Skeleton, person.Act, motion.ActTime) is { } shaft)
             DrawTool(scene, person.Act == Act.Hoe ? "tools/hoe" : "tools/axe", shaft, Place(motion));
     }
+
+    /// <summary>What feet stand on around a place.</summary>
+    private static Func<float, float, float> Footing(GameWorld world, Vector3 at) => (x, z) => world.FootingAt(x, z, at.Y);
 
     private static Vector3 Eyes(Villager person) => person.Position + new Vector3(0, person.Act is Act.Sit or Act.Mend ? 1.2f : person.Act == Act.Sleep ? 0.3f : 1.55f, 0);
 

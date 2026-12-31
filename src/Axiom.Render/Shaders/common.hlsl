@@ -19,8 +19,11 @@ cbuffer Frame : register(b0, space3)
     row_major float4x4 SunMaps[3];
     row_major float4x4 LampMaps[6];
     float4 Others[20];       // lamps without shadows: place and color of each. The place has the number of its room in w
+    float4 Above;            // the picture from straight above: middle x and z, half its size (0 is none), height of its upper end
     float4 Rooms[8];         // houses nearby: middle x and z, sine and cosine of the turn, then half length, half width, height where the roof closes in, height of the ridge
 };
+
+static const float AboveRange = 120; // meters from the upper to the lower end of the picture from above. As in FromAbove.cs
 
 /// The house that the pixel is in, from 1, or 0 in the open. Lights only reach what is in the same house.
 static int Here = 0;
@@ -54,7 +57,7 @@ float RoomLight(float3 p, float3 n)
     float2 side = abs(float2(n.x * at.w - n.z * at.z, n.x * at.z + n.z * at.w)), gap = max(size.xy - abs(q.xz) - 0.16, 0);
     float2 dark = 1 - 0.5 * exp(-gap * 2.6) * (1 - side);
     // Little finds its way out again under a roof, where light falls on slopes close by.
-    return 0.46 * dark.x * dark.y * lerp(1, 1.9, smoothstep(size.z - 0.5, size.z + 0.3, q.y));
+    return 0.60 * dark.x * dark.y * lerp(1, 1.9, smoothstep(size.z - 0.5, size.z + 0.3, q.y));
 }
 
 float3 SkyColor(float3 dir)

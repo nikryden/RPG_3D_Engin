@@ -23,6 +23,7 @@ Text, in meters, Y is up. `#` starts a comment. Children are indented with space
 | `room X Z EAVES RIDGE` | For models named `*-roof`: length and width of the house below, and how high the inside is at its long walls and at the ridge. In there it does not rain, daylight is dim, and lamps light only that house |
 | `stairs X Y Z X Y Z WIDTH` | A slope to walk on, from the middle of the foot to the middle of the top. At most 45 degrees. Draw the steps with `solid=no`. Whoever climbs needs 2 m above them, so the hole in the floor must be long enough |
 | `ladder X Y Z X Y Z` | The middle of the foot and of the place where it leans on the floor above. Draw it with `solid=no`. Villagers find their way over stairs and ladders by themselves |
+| `lid MODEL X Y Z` | Makes a chest: another model is its lid, and X Y Z is the hinge. Make the lid in the place where it lies when shut. Its front is at +Z. See home/chest.sdf |
 | `part NAME MATERIAL cell= solid=yes/no` | A shape with one material. `cell` is mesh detail in meters. Things pass through parts that are not solid |
 
 **Shapes** (centered on the origin, axis along Y)

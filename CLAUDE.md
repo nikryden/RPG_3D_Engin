@@ -7,7 +7,7 @@ The game is original: no names, characters, maps, text, art or music from other 
 - Build: `dotnet build -c Release`   Test: `dotnet test -c Release`
 - Tool: `src/Axiom.Tool/bin/Release/net11.0/axiom.exe check|render <file.sdf> [--out f.png --size 512 --views 4 --yaw --pitch]`
 - Game: `src/Hearthlight/bin/Release/net11.0/Hearthlight.exe`; options are listed at the top of its Program.cs
-- See a change without a window: `Hearthlight.exe --shot out/a.png --time 18 --yaw 75 --play walk|run|prints|carry|throw|edit|ground|water|swim|talk|jump|climb-fence|climb-rock|upstairs --weather rain --seconds 3 --turn 150` (`--turn` looks back afterwards)
+- See a change without a window: `Hearthlight.exe --shot out/a.png --time 18 --yaw 75 --play walk|run|prints|carry|throw|edit|ground|water|swim|talk|jump|climb-fence|climb-rock|upstairs|downstairs|chest --weather rain --seconds 3 --turn 150` (`--turn` looks back afterwards)
 - See a movement: add `--frames 12 --from 1 --turn 80 --world nowhere` for pictures side by side, drawn as in play. `--mood sad` works too
 
 ## Map
@@ -22,7 +22,7 @@ The game is original: no names, characters, maps, text, art or music from other 
 
 ## Conventions
 - Meters, Y up, right-handed. Triangles counter-clockwise from outside. Colors linear inside, sRGB in files.
-- Structs and HLSL blocks must match: `FrameUniforms` common.hlsl, `ViewUniforms` vertex.hlsl, `SurfaceUniforms` building.hlsl, `TileUniforms` grass.hlsl, `PushUniforms` vertex.hlsl, `WaterUniforms` waves.hlsl, `MistUniforms` mist.hlsl, `LensUniforms` haze.hlsl, shrink.hlsl and lens.hlsl. `Swell` is written twice: Water.cs and waves.hlsl. So is the number of ripples: `Wake.Most` and `Ripples`.
+- Structs and HLSL blocks must match: `FrameUniforms` common.hlsl, `ViewUniforms` vertex.hlsl (its `Above` is in both), `SurfaceUniforms` building.hlsl, `TileUniforms` grass.hlsl, `PushUniforms` vertex.hlsl, `WaterUniforms` waves.hlsl, `MistUniforms` mist.hlsl, `LensUniforms` haze.hlsl, shrink.hlsl and lens.hlsl. `Swell` is written twice: Water.cs and waves.hlsl. So is the number of ripples: `Wake.Most` and `Ripples`.
 - Walls and boulders (`Rocks`) and loose stones (`StoneField`, one mesh per 16 m) come from the shape of land and water, waterfalls from river levels (`Waterfalls`, drawn by `FallingWater`). Neither is stored in world files.
 - Movements plan where hips, hands and feet are (`Stance`) and only then bend the limbs (`Pose.Reach`). Mix stances, not poses, or feet slide.
 - A step has four moments, an eighth of a stride apart: contact, down (lowest), passing, up (highest). Keep them when changing `Gait`.
@@ -32,11 +32,15 @@ The game is original: no names, characters, maps, text, art or music from other 
 - `Vertex.Data` on people means 3 bones with weights, blood, beard and openness; pictures have their own vertex stream. See person.hlsl.
 - A static model named `*-roof` has the `room` below it. `Room.Holds` and `RoomAt` in common.hlsl must match. Shaders set `Here`: indoors there is no weather, little sky, and only lamps of the same house. One named `*-door` opens by itself (`Doors` in Axiom.Sim).
 - Houses are made of pieces in `content/models/house` (`use`), and have three models: walls, `-roof` and the door. The `form` of the roof is in both files and must match.
+- Every beam ends in a wall, a post or another beam. In the houses the parts `inside` (posts, wall beams, joists) and, in the roof, `posts` and `spars` (rafters that follow the thatch to the ridge) do that; `like under` cuts them off at the roof.
 - Floors above are reached by a `Rise`: `stairs` (a slope in `BakedModel.Solid`) or `ladder` (`Ladder`, taken by `Climber`). `Paths` has one `Floor` for the ground and one for each rise. Every upper floor needs one; UpstairsTests walks them all.
+- Stairs have one step for every 0.234 m (`Rise.Steps`, as many as treads in house/stairs.sdf). Bodies glide over a slope, but feet stand on the steps: `Stairs.Height`, `GameWorld.FootingAt` and `Stepping`. `Stairs.Lead` brings people to the middle. A ladder has a rung every `Climbing.Rung`. FootingTests measures soles.
 - Under a roof, keep 0.35 m free between railing and thatch, or nobody gets past the stairs. A place on an upper floor has its height in `above`.
 - Furniture is in `content/models/home`, one thing each, and stands 0.10 above the ground in houses. A model has at most one `light`.
+- A model with a `lid` line is a chest (`Chests` in Axiom.Sim): the lid is a model of its own, turned around its hinge. Leave 0.3 m behind it.
 - Windows (`Pane`) are drawn after water by `GlassLayer`, pane by pane from far to near, with flames in between. They cast no shadow, so the sun shines in. Look is in glass.hlsl.
 - Only a lamp outdoors or in the player's own house casts shadows. Furniture casts them only there.
+- `FromAbove` draws roofs, ground and water from straight above into layer 3 of the sun maps while it is wet or snowy. `Open` in light.hlsl asks it whether rain reaches a place, and splashes (rain.hlsl) take their height from it. Rings in puddles and lakes are `Rings` in ground.hlsl.
 - `SdfNode.GrainAt` tells which beam, board or stone a place is on. `BakedModel.Grained` stores it per triangle, building.hlsl draws it. New shapes with pieces override it.
 - Thatch is a solid body plus loose straw: `grow` with `leaf=straw`. Straw casts no shadow.
 - Finished models and shaders are kept in `model-cache` and `shader-cache` next to the program. They notice changes by themselves.

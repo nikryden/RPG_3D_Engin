@@ -258,16 +258,22 @@ float Puddle(float2 xz, float flatness, float wet, float mud, float detail)
     return rain * flat;
 }
 
-/// Small rings where drops hit the water.
-float Rings(float2 xz, float time)
+/// Rings that run away from where drops hit the water: the slope in x and z, and how bright crests and the spot itself are.
+float3 Rings(float2 xz, float time, int many)
 {
-    float sum = 0;
-    for (int i = 0; i < 2; i++)
+    float3 sum = 0;
+    for (int i = 0; i < many; i++)
     {
-        float2 q = xz * (5 + i * 2.3) + i * 7.7, c = floor(q);
-        float own = Hash2(c), t = frac(time * (0.9 + own * 0.5) + own * 9);
-        float r = length(frac(q) - 0.3 - 0.4 * float2(own, Hash2(c + 5)));
-        sum += sin((r - t * 0.45) * 70) * smoothstep(0.07, 0, abs(r - t * 0.45)) * (1 - t);
+        // In each square one drop after the other falls, always somewhere else.
+        float side = 0.34 + 0.07 * (i % 4);
+        float2 q = xz / side + i * float2(7.71, 3.37), c = floor(q);
+        float own = Hash2(c + i * 31), turn = time * (1.05 + own * 0.5) + own * 9, t = frac(turn), n = floor(turn) % 97;
+        float2 away = (frac(q) - 0.36 - 0.28 * float2(Hash2(c + n * 1.7), Hash2(c + 5 + n * 2.3))) * side;
+        float r = length(away), front = 0.004 + t * 0.36 * side, left = 1 - t;
+        float inside = front - r, waves = sin(inside * 2 * PI / 0.026) * smoothstep(-0.008, 0.004, inside) * exp(-max(inside, 0) * 26);
+        sum.xy += away / max(r, 0.003) * waves * left * left;
+        sum.z += max(waves, 0) * left * left * 0.30;
+        sum.z += smoothstep(0.020, 0.004, r) * smoothstep(0.10, 0, t);
     }
     return sum;
 }

@@ -31,6 +31,56 @@ public class HouseTests
         Assert.Equal(1, bangs);
     }
 
+    [Fact]
+    public void ChestsOpenAndShutForWhoeverStandsInFront()
+    {
+        string home = Path.Combine(Repo.Root, "content", "models", "home");
+        var models = new Dictionary<string, BakedModel> { ["home/chest"] = BakedModel.Load(Path.Combine(home, "chest.sdf"), levels: false), ["home/chest-lid"] = BakedModel.Load(Path.Combine(home, "chest-lid.sdf"), levels: false) };
+        var map = new WorldMap();
+        map.Things[5] = new Thing("home/chest", 0, 0, 0);
+        using var world = new GameWorld(map, models);
+        void Steps(int count, Wishes wishes = default) { for (int i = 0; i < count; i++) world.Advance(wishes); }
+        void Press(Vector3 aim) => world.Advance(new(default, Use: true, Aim: aim));
+
+        world.Restart(new(0, 0.85f));
+        Steps(30);
+        Press(new(0, 0, 1)); // looks away
+        Steps(60);
+        Assert.Equal(0, world.Chests.Angle(5));
+        var sounds = new List<SoundKind>();
+        void Listen(int count) { for (int i = 0; i < count; i++) { world.Advance(new(default, Aim: new(0, 0, -1))); sounds.AddRange(world.Sounds.Select(s => s.Kind)); } }
+        Listen(1);
+        Assert.Equal((5, false), world.Chests.InReach);
+        Press(new(0, 0, -1));
+        Assert.Contains(world.Sounds, s => s.Kind == SoundKind.Creak);
+        float before = 0;
+        for (int i = 0; i < 120; i++)
+        {
+            Listen(1);
+            // Smoothly, and never back.
+            Assert.InRange(world.Chests.Angle(5) - before, 0, 0.05f);
+            before = world.Chests.Angle(5);
+        }
+        Assert.InRange(before, 1.6f, 1.9f);
+        Assert.Equal((5, true), world.Chests.InReach);
+        sounds.Clear();
+        Press(new(0, 0, -1));
+        Listen(150);
+        Assert.Equal(0, world.Chests.Angle(5));
+        Assert.Single(sounds, s => s == SoundKind.Knock);
+
+        // From behind there are only hinges.
+        world.Restart(new(0, -0.85f));
+        Steps(30, new(default, Aim: new(0, 0, 1)));
+        Assert.Null(world.Chests.InReach);
+
+        // The lid fits: shut it lies on the rim, open it is behind the chest.
+        var lid = models["home/chest"].Lid!;
+        Assert.InRange(models[lid.Model].Bounds.Max.X - models["home/chest"].Bounds.Max.X, -0.03f, 0.03f);
+        var edge = lid.Hinge with { Z = -lid.Hinge.Z };
+        Assert.True(Vector3.Transform(edge, lid.At(1.5f)).Y > lid.Hinge.Y + 0.4f);
+    }
+
     [Theory]
     [InlineData("  box 0.2 3 0.2 at 0 1.5 0", 0, 1, 0)]
     [InlineData("  box 0.2 3 0.2 at 0 1.5 0 rot 0 0 90", 1, 0, 0)]

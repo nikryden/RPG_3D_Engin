@@ -6,29 +6,29 @@ material rods   kind=wood color=#5a4833 rough=0.9 scale=9
 material timber kind=wood color=#4a3a2a rough=0.85 scale=7
 material stalks kind=foliage leaf=straw color=#988a6e rough=0.8
 material fresh  kind=foliage leaf=straw color=#ab946c rough=0.8
-room 7.7 5.5 3.4 6.7
+room 7.7 6.9 3.4 7.4
 
 form main
-  swoop 0.55 9.2 2.9 7.0
+  swoop 0.55 9.2 3.0 7.6
     sag 0.30 9.2
-      thatch 9.30 4.45 7.5 0.56 1.30 at 0 2.80 0
+      thatch 9.30 4.95 8.9 0.56 1.30 at 0 2.92 0
 # What is hollow: the room under the roof, also below its windows.
 form hollow
   intersect
-    box 7.42 10 5.22 at 0 5 0
+    box 7.42 12 6.62 at 0 6 0
     union
-      swoop 0.55 9.2 2.9 7.0
+      swoop 0.55 9.2 3.0 7.6
         sag 0.30 9.2
-          thatch 13 4.45 7.3 12 1.30 at 0 2.02 0
-      thatch 6 1.45 2.65 9 1.2 at -1.9 3.33 1.8 rot 0 90 0
-      thatch 6 1.45 2.65 9 1.2 at 1.75 3.33 1.8 rot 0 90 0
+          thatch 13 4.95 8.7 12 1.30 at 0 2.17 0
+      thatch 6 1.45 2.65 9 1.2 at -1.9 3.33 2.5 rot 0 90 0
+      thatch 6 1.45 2.65 9 1.2 at 1.75 3.33 2.5 rot 0 90 0
 form roof
   crooked 0.11 1.5
     subtract
       smooth 0.50
         like main
-        thatch 3.20 1.45 2.75 0.38 1.2 at -1.9 3.83 1.65 rot 0 90 0
-        thatch 3.20 1.45 2.75 0.38 1.2 at 1.75 3.83 1.65 rot 0 90 0
+        thatch 3.20 1.45 2.75 0.38 1.2 at -1.9 3.83 2.35 rot 0 90 0
+        thatch 3.20 1.45 2.75 0.38 1.2 at 1.75 3.83 2.35 rot 0 90 0
 
 part thatch straw cell=0.11
   subtract
@@ -43,45 +43,76 @@ part ridge ridge cell=0.08
     intersect
       like cap
       crooked 0.17 0.55
-        box 11 8 1.95 at 0 8.3 0
+        box 11 8 1.95 at 0 9.0 0
     like hollow
 part rods rods cell=0.06
   subtract
     intersect
       like cap round 0.045
       union
-        box 11 9 0.065 at 0 8.3 0.66
-        box 11 9 0.065 at 0 8.3 -0.66
-        box 11 9 0.065 at 0 8.3 0.28
-        box 11 9 0.065 at 0 8.3 -0.28
+        box 11 9 0.065 at 0 9.0 0.66
+        box 11 9 0.065 at 0 9.0 -0.66
+        box 11 9 0.065 at 0 9.0 0.28
+        box 11 9 0.065 at 0 9.0 -0.28
         row 17 0.55
-          box 0.065 9 0.8 at 0 8.3 0.47 rot 0 40 0
+          box 0.065 9 0.8 at 0 9.0 0.47 rot 0 40 0
         row 17 0.55
-          box 0.065 9 0.8 at 0 8.3 -0.47 rot 0 -40 0
+          box 0.065 9 0.8 at 0 9.0 -0.47 rot 0 -40 0
     like cap round 0.012
     like hollow
 
 part rafters timber cell=0.07
   crooked 0.03 0.8
-    ring 2
-      box 0.16 0.18 5.0 at 4.42 4.95 1.75 rot 55 0 0
-      box 0.16 0.18 5.0 at 4.42 4.95 -1.75 rot -55 0 0
-
-# Rafters under the thatch, seen from the room below the roof.
-part spars timber cell=0.055 solid=no
-  subtract
-    swoop 0.55 9.2 2.9 7.0
+    swoop 0.55 9.2 3.0 7.6
       sag 0.30 9.2
-        ring 2
-          row 7 1.16
-            box 0.11 0.15 3.9 at 0 4.32 1.52 rot 50 0 0
-    box 1.40 3 3 at -1.9 4.2 2.45
-    box 1.40 3 3 at 1.75 4.2 2.45
+        intersect
+          thatch 13 4.95 8.7 0.30 1.30 at 0 2.07 0
+          row 2 8.44
+            box 0.15 14 8.20 at 0 6 0
+# The frame of the roof. Rafters follow the thatch from the wall to the ridge. At the top they meet on a beam from
+# gable to gable, and some pairs are tied together by a beam across, high above everybody's head.
+part spars timber cell=0.055 solid=no
+  union
+    subtract
+      swoop 0.55 9.2 3.0 7.6
+        sag 0.30 9.2
+          intersect
+            thatch 13 4.95 8.7 0.26 1.30 at 0 2.16 0
+            row 7 1.19
+              box 0.11 14 6.70 at 0 6 0
+      box 1.5 9 3 at -1.87 5 2.92
+      box 1.5 9 3 at 1.78 5 2.92
+    intersect
+      swoop 0.55 9.2 3.0 7.6
+        sag 0.30 9.2
+          thatch 13 4.95 8.7 12 1.30 at 0 2.11 0
+      union
+        row 3 2.38
+          box 0.09 0.15 4.4 at 0 5.78 0
+    swoop 0.55 9.2 3.0 7.6
+      sag 0.30 9.2
+        union
+          box 8.84 0.24 0.15 at 0 6.76 0
+          intersect
+            thatch 13 4.95 8.7 0.26 1.30 at 0 2.16 0
+            box 3.67 14 0.17 at -1.785 6 1.36
+          intersect
+            thatch 13 4.95 8.7 0.26 1.30 at 0 2.16 0
+            box 3.67 14 0.17 at 1.785 6 1.36
+part posts timber cell=0.055
+  intersect
+    swoop 0.55 9.2 3.0 7.6
+      sag 0.30 9.2
+        thatch 13 4.95 8.7 12 1.30 at 0 2.11 0
+    row 2 7.20
+      union
+        box 0.13 4.3 0.14 at 0 4.98 0.64
+        box 0.13 4.3 0.14 at 0 4.98 -0.64
 grow straw stalks density=230 length=0.48 width=0.085 depth=0.035 patch=0.5 seed=13
   like roof
   subtract
-    box 14 12 14 at 0 5 0
+    box 14 14 14 at 0 6 0
     like hollow round 0.2
 grow capstraw fresh density=150 length=0.36 width=0.08 depth=0.02 patch=0.5 seed=14
   like cap
-  box 11 8 1.90 at 0 8.3 0
+  box 11 8 1.90 at 0 9.0 0

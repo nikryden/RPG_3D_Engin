@@ -108,6 +108,14 @@ public sealed class Walker : IDisposable
 
         (before, facingBefore, strideBefore) = (Position, Facing, Stride);
         if (Climb(wish, ref jump, handsFree)) return;
+        // Stairs are taken step by step.
+        var stairs = OnGround ? On(Stairs, Position, wish.LengthSquared() > 0.01f ? MathF.Atan2(wish.X, wish.Z) : Facing) : null;
+        if (OnGround && wish.Length() is > 0.01f and var pace)
+        {
+            // Pushed against a slope, a body keeps only the part of its speed that goes along it.
+            if (stairs is { Along: > 0 } way) wish *= Stepping.Speed(pace) / pace * (way.Toward > 0 ? 1 + way.Rise * way.Rise / (way.Run * way.Run) : 1);
+            wish = Stairs.Select(one => one.Lead(Position, wish)).FirstOrDefault(led => led is not null) ?? wish;
+        }
         // Knees bend before a jump, longer from a stand than from a run. A little too early counts too.
         asked = jump && !Swimming ? 8 : asked - 1;
         if (OnGround && gather == 0 && asked > 0) (gather, asked) = (Pace() > 2.6f ? 4 : 8, 0);
@@ -153,11 +161,20 @@ public sealed class Walker : IDisposable
         if (!OnGround || speed < 0.3f) return;
         // Longer steps at higher speed, as people do.
         float half = Stride * 2;
-        Stride += moved.Length() / Gait.StrideLength(speed, Manner);
+        Stride += moved.Length() / (stairs is { } flight ? Stepping.StrideLength(flight.Run, speed) : Gait.StrideLength(speed, Manner));
+        if (stairs is { } below) Stride += Math.Clamp(Stepping.Off(Stride, below, speed), -0.02f, 0.02f);
         Footfall = MathF.Floor(Stride * 2) > MathF.Floor(half);
     }
 
     internal IReadOnlyList<Ladder> Ladders { set => climber.Ladders = value; }
+    internal IReadOnlyList<Stairs> Stairs { get; set; } = [];
+    /// <summary>The stairs that somebody stands on, or null.</summary>
+    internal static Flight? On(IReadOnlyList<Stairs> stairs, Vector3 feet, float facing)
+    {
+        foreach (var one in stairs)
+            if (one.Seen(feet, facing) is { } seen) return seen;
+        return null;
+    }
 
     internal void MoveTo(Vector3 position)
     {
@@ -197,7 +214,8 @@ public sealed class Walker : IDisposable
         (Ahead, Footfall, Landing, Splash, Swimming) = (null, false, 0, 0, false);
         float facing = Facing;
         // Whoever jumps over something at a run keeps running.
-        Speed = climber.Now?.Kind == ClimbKind.Over ? Climber.Kept * climber.Pace : 0;
+        Speed = climber.Now is { Kind: ClimbKind.Over } ? Climber.Kept * climber.Pace : climber.Now is { Kind: ClimbKind.Ladder, Time: > 0 } ? Ladder.Speed : 0;
+        if (climber.Now?.Kind == ClimbKind.Ladder) Stride += Speed * Physics.Step / Gait.StrideLength(Ladder.Speed, Manner);
         body.Position = climber.Advance(Position, wish, jump, ref facing);
         Facing = facing;
         Footfall = climber.Grip;

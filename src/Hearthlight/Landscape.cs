@@ -8,7 +8,7 @@ using Axiom.Render;
 internal sealed class Landscape(GpuDevice device, WorldMap map, ModelLibrary models) : IDisposable
 {
     private const int Radius = 10, SceneryRadius = 6, UploadsPerFrame = 4;
-    private static readonly Material Ground = new("ground", MaterialKind.Ground, Vector3.One), Water = new("water", MaterialKind.Glass, Vector3.One);
+    private static readonly Material Ground = new("ground", MaterialKind.Ground, Vector3.One), Water = new("water", MaterialKind.Plain, Vector3.One);
 
     private sealed class Chunk
     {

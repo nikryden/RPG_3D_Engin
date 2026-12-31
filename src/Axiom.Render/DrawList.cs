@@ -64,6 +64,29 @@ internal sealed unsafe class DrawList(GpuDevice device) : IDisposable
             visible[model.LevelAt(distance, shadow)].Add(world);
         }
 
+        return Close();
+    }
+
+    /// <summary>Finds what keeps rain from the ground, and the ground and the water themselves. Rain falls through leaves, and people do not stand still.</summary>
+    public int AddFromAbove(Scene scene, in Matrix4x4 view, Vector3 eye)
+    {
+        Span<Vector4> planes = stackalloc Vector4[6];
+        Views.Planes(view, true, planes);
+        void Add(GpuModel model, in Matrix4x4 world, ReadOnlySpan<Vector4> planes)
+        {
+            var center = Vector3.Transform(model.Center, world);
+            if (model.Bends || model.IsPlant || !Views.Sees(planes, center, model.Radius * new Vector3(world.M11, world.M12, world.M13).Length())) return;
+            if (Array.TrueForAll(model.Visible, v => v.Count == 0)) touched.Add(model);
+            model.Visible[model.LevelAt(MathF.Max(Vector3.Distance(center, eye) - model.Radius, 0), 0)].Add(world);
+        }
+        foreach (var (model, world) in scene.Items) Add(model, world, planes);
+        foreach (var model in scene.Water) Add(model, Matrix4x4.Identity, planes);
+        return Close();
+    }
+
+    /// <summary>Turns what the last view sees into batches. Returns its number.</summary>
+    private int Close()
+    {
         viewStarts.Add(batches.Count);
         foreach (var model in touched)
             for (int level = 0; level < model.Visible.Length; level++)

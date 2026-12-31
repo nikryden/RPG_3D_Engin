@@ -83,7 +83,7 @@ void Underside(inout Material m, inout float height, float across, float down, f
     float bundles = ValueNoise(float3(across * 9, down * 0.35, 2)), stalks = ValueNoise(float3(across * 85, down * 1.6, 1));
     float row = down / 0.42 + (ValueNoise(float3(across * 0.8, 0, 7)) - 0.5) * 0.12, rod = abs(frac(row) - 0.5) * 0.42;
     float on = 1 - smoothstep(0.011, 0.015, rod), beside = 1 - smoothstep(0.012, 0.050, rod);
-    float3 color = m.color * float3(1.10, 1.0, 0.80) * lerp(0.72, 1.15, bundles) * lerp(1, 0.45 + stalks, max(near, 0.15));
+    float3 color = m.color * float3(1.10, 1.0, 0.80) * lerp(0.72, 1.15, bundles) * lerp(1, 0.45 + stalks, near);
     float3 wood = float3(0.115, 0.075, 0.045) * lerp(0.7, 1.3, ValueNoise(float3(across * 6, floor(row), 3)));
     m.color = lerp(color * (1 - 0.45 * beside), wood, on);
     height = (stalks * 0.004 + sqrt(saturate(1 - rod * rod * 5000)) * 0.013) * near;
@@ -93,7 +93,7 @@ void Underside(inout Material m, inout float height, float across, float down, f
 void Thatched(inout Material m, inout float height, inout float thirst, float3 local, float3 side, float distance)
 {
     float away = exp(-distance / 16), turn = smoothstep(0.35, 0.65, abs(side.x) / (abs(side.x) + abs(side.z) + 1e-4));
-    if (Here != 0) { Underside(m, height, lerp(local.x, local.z, turn), local.y * 1.35, exp(-distance / 6)); return; }
+    if (Here != 0) { Underside(m, height, lerp(local.x, local.z, turn), local.y * 1.35, exp(-distance / 2.5)); return; }
     float across = lerp(local.x + local.z * 0.12, local.z + local.x * 0.12, turn), down = local.y * 1.35;
     float bundles = Fbm(float3(across * 4.2, down * 1.1, 2)), lean = (bundles - 0.5) * 0.25;
     float stalks = lerp(ValueNoise(float3((across + down * lean) * 95, down * 3.0, 1)), ValueNoise(float3((across - down * lean) * 160, down * 5.0, 9)), 0.45);
@@ -155,13 +155,16 @@ void Plastered(inout Material m, inout float height, inout float thirst, float3 
 void Floored(inout Material m, inout float height, inout float3 tilt, float3 local, float3 side, float pixel)
 {
     const float wide = 0.215;
+    // Seen flat, a pixel is much longer than it is wide, and thin gaps would turn into rows of dots.
+    float flat = fwidth(local.z);
+    pixel = max(pixel, flat * 0.6);
     float row = floor(local.z / wide), across = frac(local.z / wide) - 0.5, shift = Hash2(float2(row, 5.7)), length = 1.7 + 1.3 * Hash2(float2(row, 2.1));
     float part = floor(local.x / length + shift), ahead = (frac(local.x / length + shift) - 0.5) * length;
     float own = Hash2(float2(part, row) + 11.3), other = Hash2(float2(row, part) + 47.9);
     float seam = (0.5 - abs(across)) * wide, joint = length * 0.5 - abs(ahead), fine = saturate(1 - pixel * 90), coarse = saturate(1 - pixel * 20);
     // Edges are worn round, and splintered a little.
     float uneven = (ValueNoise(float3(local.x * 9, row * 3, 1)) - 0.5) * 0.004, close = min(seam + uneven, joint + uneven * 0.5);
-    float gap = 1 - smoothstep(0.0022 - pixel * 0.4, 0.0040 + pixel * 0.7, close), rounded = 1 - smoothstep(0.003, 0.016, close);
+    float gap = (1 - smoothstep(0.0022 - pixel * 0.4, 0.0040 + pixel * 0.9, close)) * saturate(0.011 / (0.004 + flat)), rounded = 1 - smoothstep(0.003, 0.016, close);
 
     float3 w = float3(local.x + own * 31, local.y, local.z + other * 17) * float3(1, 1, 1);
     // Flames of year rings along the plank, here and there bent around a knot.

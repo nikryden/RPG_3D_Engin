@@ -5,30 +5,30 @@ material ridge  kind=straw color=#7f6d50 rough=0.98
 material rods   kind=wood color=#5a4833 rough=0.9 scale=9
 material timber kind=wood color=#57442f rough=0.85 scale=7
 material stalks kind=foliage leaf=straw color=#b19667 rough=0.8
-room 8.3 5.5 3.2 6.5
+room 8.3 6.9 3.4 7.3
 
 form main
-  swoop 0.75 9.8 2.9 7.0
+  swoop 0.75 9.8 3.15 7.7
     sag 0.24 9.8
-      thatch 9.90 4.25 7.4 0.52 1.25 at 0 2.62 0
+      thatch 9.90 4.75 8.8 0.52 1.25 at 0 2.87 0
 # What is hollow: the room under the roof, also below its window.
 form hollow
   intersect
-    box 8.02 10 5.22 at 0 5 0
+    box 8.02 12 6.62 at 0 6 0
     union
-      swoop 0.75 9.8 2.9 7.0
+      swoop 0.75 9.8 3.15 7.7
         sag 0.24 9.8
-          thatch 13 4.25 7.3 12 1.25 at 0 1.95 0
-      thatch 6 1.50 2.90 9 1.2 at -1.95 3.12 1.8 rot 0 90 0
+          thatch 13 4.75 8.7 12 1.25 at 0 2.20 0
+      thatch 6 1.50 2.90 9 1.2 at -1.95 3.27 2.5 rot 0 90 0
 form roof
   crooked 0.10 1.7
     subtract
       smooth 0.45
         like main
-        thatch 3.30 1.50 3.00 0.38 1.2 at -1.95 3.62 1.65 rot 0 90 0
-        thatch 4.40 1.65 3.50 0.38 1.2 at 1.5 2.62 3.10 rot 0 90 0
+        thatch 3.30 1.50 3.00 0.38 1.2 at -1.95 3.77 2.35 rot 0 90 0
+        thatch 4.40 1.65 3.50 0.38 1.2 at 1.5 2.62 3.80 rot 0 90 0
       # room to stand in the porch
-      thatch 3.60 1.42 2.70 4 1.2 at 1.5 2.42 4.66 rot 0 90 0
+      thatch 3.60 1.42 2.70 4 1.2 at 1.5 2.42 5.36 rot 0 90 0
 
 part thatch straw cell=0.11
   subtract
@@ -45,42 +45,70 @@ part ridge ridge cell=0.08
     intersect
       like cap
       crooked 0.13 0.40
-        box 11 8 1.75 at 0 8.3 0
+        box 11 8 1.75 at 0 9.05 0
     like hollow
 part rods rods cell=0.06
   subtract
     intersect
       like cap round 0.045
       union
-        box 11 9 0.065 at 0 8.3 0.62
-        box 11 9 0.065 at 0 8.3 -0.62
+        box 11 9 0.065 at 0 9.05 0.62
+        box 11 9 0.065 at 0 9.05 -0.62
         row 21 0.47
-          box 0.065 9 1.35 at 0 8.3 0 rot 0 22 0
+          box 0.065 9 1.35 at 0 9.05 0 rot 0 22 0
         row 21 0.47
-          box 0.065 9 1.35 at 0 8.3 0 rot 0 -22 0
+          box 0.065 9 1.35 at 0 9.05 0 rot 0 -22 0
     like cap round 0.012
     like hollow
 
 part rafters timber cell=0.07
   crooked 0.03 0.8
-    ring 2
-      box 0.15 0.17 4.9 at 4.72 4.75 1.72 rot 54 0 0
-      box 0.15 0.17 4.9 at 4.72 4.75 -1.72 rot -54 0 0
-
-# Rafters under the thatch, seen from the room below the roof.
-part spars timber cell=0.055 solid=no
-  subtract
-    swoop 0.75 9.8 2.9 7.0
+    swoop 0.75 9.8 3.15 7.7
       sag 0.24 9.8
-        ring 2
-          row 8 1.15
-            box 0.11 0.15 3.9 at 0 4.13 1.52 rot 49 0 0
-    box 1.50 3 3 at -1.95 4 2.45
+        intersect
+          thatch 13 4.75 8.7 0.30 1.25 at 0 2.1 0
+          row 2 9.00
+            box 0.15 14 8.20 at 0 6 0
+# The frame of the roof. Rafters follow the thatch from the wall to the ridge. At the top they meet on a beam from
+# gable to gable, and some pairs are tied together by a beam across, high above everybody's head.
+part spars timber cell=0.055 solid=no
+  union
+    subtract
+      swoop 0.75 9.8 3.15 7.7
+        sag 0.24 9.8
+          intersect
+            thatch 13 4.75 8.7 0.26 1.25 at 0 2.19 0
+            row 8 1.12
+              box 0.11 14 6.70 at 0 6 0
+      box 1.5 9 3 at -1.95 5 2.92
+    intersect
+      swoop 0.75 9.8 3.15 7.7
+        sag 0.24 9.8
+          thatch 13 4.75 8.7 12 1.25 at 0 2.14 0
+      union
+        row 4 2.24
+          box 0.09 0.15 4.4 at 0.56 5.72 0
+    swoop 0.75 9.8 3.15 7.7
+      sag 0.24 9.8
+        union
+          box 9.40 0.24 0.15 at 0 6.6 0
+          intersect
+            thatch 13 4.75 8.7 0.26 1.25 at 0 2.19 0
+            box 2.4 14 0.17 at -1.725 6 1.36
+part posts timber cell=0.055
+  intersect
+    swoop 0.75 9.8 3.15 7.7
+      sag 0.24 9.8
+        thatch 13 4.75 8.7 12 1.25 at 0 2.14 0
+    row 2 7.80
+      union
+        box 0.13 4.3 0.14 at 0 4.98 0.64
+        box 0.13 4.3 0.14 at 0 4.98 -0.64
 grow straw stalks density=230 length=0.46 width=0.085 depth=0.03 patch=0.5 seed=3
   like roof
   subtract
-    box 14 12 14 at 0 5 0
+    box 14 14 14 at 0 6 0
     like hollow round 0.2
 grow capstraw stalks density=150 length=0.36 width=0.08 depth=0.02 patch=0.5 seed=4
   like cap
-  box 11 8 1.70 at 0 8.3 0
+  box 11 8 1.70 at 0 9.05 0

@@ -148,11 +148,12 @@ float4 WaterFragment(WaterVaryings input) : SV_Target0
         slope += away / max(r, 0.05) * cos(off * 2 * PI / (0.34 + 0.20 * age)) * exp(-off * off / (2 * wide * wide)) * Ripples[i].w * left * left * smoothstep(0, 0.12, age + 0.05) * 0.85 / (0.7 + r * 0.5);
         wash = max(wash, smoothstep(0.42 + 0.25 * age, 0.05, r) * saturate(Ripples[i].w * 1.5 - 0.25) * exp(-age * 1.5));
     }
+    float struck = 0;
     [branch] if (Weather.w > 0 && distance < 40)
     {
-        float2 e = float2(0.012, 0);
-        float here = Rings(p.xz, Breeze.w);
-        slope += float2(Rings(p.xz + e.xy, Breeze.w) - here, Rings(p.xz + e.yx, Breeze.w) - here) / e.x * 0.006 * Weather.w * exp(-distance / 6);
+        float3 rings = Rings(p.xz, Breeze.w, 9) * Weather.w * Open(p, 0.25, 0) * exp(-distance / 9);
+        slope += rings.xy * 0.75;
+        struck = rings.z;
     }
     float3 n = normalize(float3(-slope.x, 1, -slope.y));
 
@@ -177,6 +178,7 @@ float4 WaterFragment(WaterVaryings input) : SV_Target0
     float3 color = below * exp(-path * float3(0.60, 0.14, 0.19));
     float3 murk = lerp(float3(0.011, 0.042, 0.036), float3(0.030, 0.040, 0.038), fall) * (skylight * 1.1 + sunlight * (0.10 + 0.22 * saturate(LightDirection.y)));
     color += murk * (1 - exp(-path * 0.55));
+    color += struck * skylight * 0.45;
 
     // The mirror. Seen from above water is clear, seen flat it reflects everything.
     float3 mirrored = reflect(-v, n);

@@ -9,7 +9,7 @@ namespace Axiom.Sim;
 /// <summary>What the player wants during one step.</summary>
 public readonly record struct Wishes(Vector3 Move, bool Jump = false, bool Use = false, bool Throw = false, Vector3 Aim = default, string? Ask = null);
 
-public enum SoundKind { Step, Land, Knock, Throw, PickUp, Wade, Splash }
+public enum SoundKind { Step, Land, Knock, Throw, PickUp, Wade, Splash, Creak }
 
 /// <summary>Something that can be heard. Strength runs from 0 to 1.</summary>
 public readonly record struct SoundEvent(SoundKind Kind, Vector3 Position, float Strength, float Mass = 0);
@@ -33,6 +33,7 @@ public sealed class GameWorld : IDisposable
     /// <summary>The people who live here.</summary>
     public Village Village { get; }
     public Doors Doors { get; } = new();
+    public Chests Chests { get; } = new();
     public LooseBody? Carrying { get; private set; }
     /// <summary>What "use" would pick up now.</summary>
     public LooseBody? InReach { get; private set; }
@@ -84,8 +85,11 @@ public sealed class GameWorld : IDisposable
         }
         Player.Ladders = [.. Map.Things.Values.Where(t => !t.Loose && models.ContainsKey(t.Model)).SelectMany(t => models[t.Model].Rises.Where(r => r.Ladder)
             .Select(r => new Ladder(Vector3.Transform(r.Foot, Map.PlaceOf(t)), Vector3.Transform(r.Top, Map.PlaceOf(t)))))];
+        Player.Stairs = [.. Map.Things.Values.Where(t => !t.Loose && models.ContainsKey(t.Model)).SelectMany(t => models[t.Model].Rises.Where(r => !r.Ladder)
+            .Select(r => new Stairs(Vector3.Transform(r.Foot, Map.PlaceOf(t)), Vector3.Transform(r.Top, Map.PlaceOf(t)), r.Width * t.Scale)))];
         Village.Restart(models);
         Doors.Restart(Map);
+        Chests.Restart(Map, models);
     }
 
     private Vector3 OnGround(float x, float z) => new(x, Terrain.Height(x, z) + 0.05f, z);
@@ -120,8 +124,16 @@ public sealed class GameWorld : IDisposable
         InReach = Carrying is null ? FindInReach(wishes.Aim) : null;
         Village.Advance(wishes);
         Doors.Advance(Village.People.Select(p => p.Position).Prepend(Player.Position));
-        if (Village.Near is not null || Village.Talk is not null) InReach = null;
-        if (wishes.Use && !Village.UseWasTaken) { if (Carrying is null) PickUp(); else Release(); }
+        Chests.Clear();
+        if (Carrying is null && InReach is null && Player.OnGround) Chests.Look(Player.Position, Ahead(wishes.Aim)); else Chests.Forget();
+        if (Village.Near is not null || Village.Talk is not null) { InReach = null; Chests.Forget(); }
+        if (wishes.Use && !Village.UseWasTaken)
+        {
+            if (Chests.Use() is { } chest) Player.Face(MathF.Atan2(chest.X - Player.Position.X, chest.Z - Player.Position.Z));
+            else if (Carrying is null) PickUp();
+            else Release();
+        }
+        Chests.Advance(wishes.Move == default);
         if (Carrying is not null) Carry(wishes);
         foreach (var body in Physics.Loose)
             if (body != Carrying && Floating.Push(body, Terrain, Player.Position, Time, Wind) is > 0.8f and var hit)
@@ -167,9 +179,28 @@ public sealed class GameWorld : IDisposable
     /// <summary>How far along a line the first fixed or loose thing is, from 0 to 1, or null when nothing is in the way.</summary>
     public float? FirstHit(Vector3 from, Vector3 way) => Player.Feeler.Ray(from, way / way.Length(), way.Length()) / way.Length();
 
+    /// <summary>The stairs that somebody is on, as they see them, or null.</summary>
+    public Flight? FlightAt(Vector3 feet, float facing) => Walker.On(Player.Stairs, feet, facing);
+
+    /// <summary>
+    /// How high the place is where a foot would stand: a step, a floor, a rock or the ground. Level is about how high the
+    /// feet are now, so that whoever is upstairs does not get the floor below.
+    /// </summary>
+    public float FootingAt(float x, float z, float level)
+    {
+        foreach (var stairs in Player.Stairs)
+            if (stairs.Height(x, z, level) is { } step) return step;
+        const float above = 0.30f, below = 0.55f;
+        float land = Terrain.Height(x, z);
+        if (Player.Feeler.Ray(new(x, level + above, z), -Vector3.UnitY, above + below) is not { } far) return MathF.Max(land, level - below);
+        // The ground that bodies walk on is a little rougher than the real one.
+        float hit = level + above - far;
+        return MathF.Abs(hit - land) < 0.05f ? land : hit;
+    }
+
     /// <summary>How deep feet stand in the ground at a place.</summary>
     public float SinkAt(Vector3 at) =>
-        at.Y - Terrain.Height(at.X, at.Z) > 0.07f || Terrain.WaterAt(at.X, at.Z) is { } water && water.Level > at.Y + 0.1f ? 0 : Soil.At(Terrain, at.X, at.Z, Weather).Give * 0.6f;
+        FootingAt(at.X, at.Z, at.Y) - Terrain.Height(at.X, at.Z) > 0.04f || Terrain.WaterAt(at.X, at.Z) is { } water && water.Level > at.Y + 0.1f ? 0 : Soil.At(Terrain, at.X, at.Z, Weather).Give * 0.6f;
 
     /// <summary>Everything at the surface that moves through the water leaves a wake.</summary>
     private void StirWater()
@@ -186,12 +217,14 @@ public sealed class GameWorld : IDisposable
                 Stir(body, body.Center, body.Velocity, 0.7f, water.Level);
     }
 
+    /// <summary>Where the player looks, level with the ground.</summary>
+    private Vector3 Ahead(Vector3 aim) => aim with { Y = 0 } is var level && level.LengthSquared() > 1e-4f ? Vector3.Normalize(level) : Player.Forward;
+
     /// <summary>Finds the best thing to pick up: close by, and near the middle of the view.</summary>
     private LooseBody? FindInReach(Vector3 aim)
     {
         var chest = Player.Position + new Vector3(0, 0.8f, 0);
-        var ahead = aim with { Y = 0 };
-        ahead = ahead.LengthSquared() > 1e-4f ? Vector3.Normalize(ahead) : Player.Forward;
+        var ahead = Ahead(aim);
         LooseBody? best = null;
         float bestScore = float.MaxValue;
         foreach (var body in Physics.Loose)
@@ -259,6 +292,7 @@ public sealed class GameWorld : IDisposable
     {
         sounds.AddRange(Village.Sounds);
         sounds.AddRange(Doors.Sounds);
+        sounds.AddRange(Chests.Sounds);
         if (Player.Splash > 1) sounds.Add(new(SoundKind.Splash, Player.Position, Math.Clamp(Player.Splash / 7, 0.2f, 1), 75));
         if (Player.Footfall) sounds.Add(new(Player.Depth > 0.06f ? SoundKind.Wade : SoundKind.Step, Player.Position, Math.Clamp(Player.Velocity.Length() / 6, 0.3f, 1)));
         if (Player.Landing > 1.5f && Player.Depth < 0.3f) sounds.Add(new(SoundKind.Land, Player.Position, Math.Clamp(Player.Landing / 8, 0.3f, 1)));

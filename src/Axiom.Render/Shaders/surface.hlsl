@@ -113,6 +113,10 @@ Material Evaluate(float3 p, float3 local, float3 n, float3 v, float distance, fl
 {
     Here = RoomAt(p);
     float4 weather = Here > 0 ? 0 : Weather; // it does not rain in
+    // Neither does it below the roof of a porch.
+    float free = 1;
+    [branch] if (weather.x + weather.y > 0) free = Open(p + n * 0.05, 0.25, 0.16);
+    weather *= free;
     Material m;
     m.color = BaseColor.rgb;
     m.roughness = Look.y;
@@ -127,7 +131,7 @@ Material Evaluate(float3 p, float3 local, float3 n, float3 v, float distance, fl
     float height = 0, water = 0, thirst = 0.45; // thirst: how much darker it gets when wet
     float3 q = local * Look.z;
     int kind = (int)Look.x;
-    if (Here > 0 && (kind == 8 || kind == 9 && Look.w != LeafStraw)) discard; // branches of a tree close to a house stay outside
+    if (Here > 0 && (kind == 8 || kind == 11 || kind == 9 && Look.w != LeafStraw)) discard; // branches of a tree close to a house stay outside
     // Houses and furniture are turned; their patterns need the side of the model, not that of the world.
     float3 side = cross(ddx(local), ddy(local));
     side /= max(length(side), 1e-12);
@@ -265,15 +269,22 @@ Material Evaluate(float3 p, float3 local, float3 n, float3 v, float distance, fl
         m.roughness = lerp(m.roughness, m.roughness * (kind == 5 ? 0.62 : 0.45), wet);
     }
     float detail = exp(-distance / 30);
+    float2 rings = 0;
+    water *= free;
     if (water > 0)
     {
         height *= 1 - water;
-        if (Weather.w > 0) height += Rings(p.xz, Air.y) * 0.0012 * Weather.w * water;
         // Clear water darkens the ground below it. Water between clods of mud is brown.
         float stirred = kind == 5 ? smoothstep(0.3, 0.8, more.x) : 0;
         m.color = lerp(m.color, lerp(m.color * 0.35, float3(0.078, 0.055, 0.032), stirred), water);
         m.roughness = lerp(m.roughness, 0.03, water);
         m.metal = 0;
+        [branch] if (weather.w > 0 && distance < 30)
+        {
+            float3 drops = Rings(p.xz, Air.y, 5) * weather.w * smoothstep(0.15, 0.6, water) * exp(-distance / 9);
+            rings = drops.xy * 1.1;
+            m.glow += drops.z * 0.5 * Ambient(float3(0, 1, 0));
+        }
     }
     if (weather.y > 0 && kind != 4 && kind != 11)
     {
@@ -287,8 +298,9 @@ Material Evaluate(float3 p, float3 local, float3 n, float3 v, float distance, fl
     if (above < 0) m.roughness = 1; // under water nothing glistens
     float3 even = Tilt(n, tilt * (1 - water));
     m.normal = Bump(even, p, height * detail, lerp(lerp(kind == 5 ? 0.6 : 0.9, 0.4, Weather.x), 0.12, saturate(water * 5)));
+    m.normal = normalize(m.normal - float3(rings.x, 0, rings.y));
     // Steep little edges are only a pixel wide. If they were smooth, they would glitter.
-    if (kind == 5) m.roughness = max(m.roughness, saturate(length(m.normal - even) * 2.2 - 0.25));
+    if (kind == 5) m.roughness = max(m.roughness, saturate(length(m.normal - even) * 2.2 - 0.25 - length(rings) * 9));
     return m;
 }
 

@@ -57,7 +57,7 @@ internal sealed class Game : IDisposable
 
         Begin(player, World.Hour, seconds, wait);
         foreach (var (id, thing) in Map.Things)
-            if (!thing.Loose && !IsHidden(thing)) Draw(thing, Doors.IsDoor(thing.Model) ? World.Doors.Angle(id) : 0);
+            if (!thing.Loose && !IsHidden(thing)) Draw(thing, Doors.IsDoor(thing.Model) ? World.Doors.Angle(id) : 0, World.Chests.Angle(id));
         foreach (var body in World.Physics.Loose) Scene.Add(Models[body.Name], body.Pose(between));
         PressGrass(playing: true);
         foreach (var r in World.Wake.Ripples) Scene.Ripples.Add((new(r.Position, r.Strength), r.Age + between * Physics.Step));
@@ -100,11 +100,17 @@ internal sealed class Game : IDisposable
         var way = Vector3.Normalize(Camera.Position - Camera.Target);
         var side = Vector3.Normalize(Vector3.Cross(way, Vector3.UnitY));
         var up = Vector3.Cross(side, way);
-        float free = Camera.Distance;
         // The picture has a width: its corners must not reach into a wall either.
-        foreach (var (x, y) in (ReadOnlySpan<(float, float)>)[(0, 0), (1, 1), (-1, 1), (1, -1), (-1, -1)])
-            if (World.FirstHit(Camera.Target, way * (Camera.Distance + margin) + (side * x + up * y) * margin) is { } far)
-                free = MathF.Min(free, far * (Camera.Distance + margin) - margin);
+        Span<float> hits = stackalloc float[5];
+        ReadOnlySpan<(float X, float Y)> corners = [(0, 0), (1, 1), (-1, 1), (1, -1), (-1, -1)];
+        for (int i = 0; i < 5; i++)
+            hits[i] = World.FirstHit(Camera.Target, way * (Camera.Distance + margin) + (side * corners[i].X + up * corners[i].Y) * margin) is { } far
+                ? far * (Camera.Distance + margin) - margin : Camera.Distance;
+        hits.Sort();
+        // A railing is in front of one or two of them only, and one can look past it.
+        float free = hits[2];
+        for (int i = 1; i >= 0; i--)
+            if (free - hits[i] < 0.4f) free = hits[i];
         // Below a roof the eye stays clear of the rafters.
         foreach (var room in Scene.Rooms)
             if (room.Within(Camera.Target).Y > room.Size.Z && room.Holds(Camera.Target, -0.45f))
@@ -113,9 +119,12 @@ internal sealed class Game : IDisposable
         Camera.Distance = MathF.Max(free, 0.3f);
     }
 
-    private void Draw(Thing thing, float turned = 0)
+    /// <summary>Doors are turned around their hinges, and chests are open by an angle.</summary>
+    private void Draw(Thing thing, float turned = 0, float open = 0)
     {
-        if (Models.Has(thing.Model)) Scene.Add(Models[thing.Model], Matrix4x4.CreateRotationY(turned) * Map.PlaceOf(thing));
+        if (!Models.Has(thing.Model)) return;
+        Scene.Add(Models[thing.Model], Matrix4x4.CreateRotationY(turned) * Map.PlaceOf(thing));
+        if (Models.Baked[thing.Model].Lid is { } lid && Models.Has(lid.Model)) Scene.Add(Models[lid.Model], lid.At(open) * Map.PlaceOf(thing));
     }
 
     private void Begin(Vector3 center, float hour, float seconds, bool wait)

@@ -27,7 +27,9 @@ public readonly record struct Motion(Vector3 Position, float Facing)
     /// <summary>Bent knees before a jump, 0 to 1.</summary>
     public float Crouch { get; init; }
     public Climb? Climb { get; init; }
-    /// <summary>The height of the ground in the world.</summary>
+    /// <summary>The stairs below the feet.</summary>
+    public Flight? Flight { get; init; }
+    /// <summary>The height in the world of what a foot stands on, at x and z.</summary>
     public Func<float, float, float>? Ground { get; init; }
 }
 
@@ -38,9 +40,10 @@ public sealed class Mover(Skeleton skeleton, int seed, bool sword = false)
     private readonly Pose pose = new(skeleton);
     private bool begun;
     private float clock = seed * 7.13f, speed, going, wet, air, carrying, looking, shuffle, afloat, hurry, bank, step, change = 1, facing = float.NaN;
-    private float speedBefore, breath, dip, dipSpeed, fell, hold, height, climbing;
+    private float stairs, speedBefore, breath, dip, dipSpeed, fell, hold, height, climbing;
     private int lead = 1;
     private Climb climb;
+    private Flight flight;
     private Vector3 edge;
     private readonly Hanging hanging = new(sword);
     private Act act;
@@ -85,7 +88,14 @@ public sealed class Mover(Skeleton skeleton, int seed, bool sword = false)
         var how = m.Manner ?? Manner.Calm;
         float whim = MathF.Sin(clock * 0.83f) * MathF.Sin(clock * 0.31f + seed), other = MathF.Sin(clock * 0.57f + 2) * MathF.Sin(clock * 0.23f + seed);
         var manner = how with { Arms = how.Arms * (1 + 0.10f * whim), Sway = how.Sway * (1 + 0.15f * other), Twist = how.Twist * (1 - 0.08f * other) };
-        if (going > 0.01f) stance = Stance.Mix(stance, Gait.At(s, m.Stride, MathF.Max(speed, 0.3f), manner, Below(m)), going);
+        if (m.Flight is { } steps) flight = steps;
+        Follow(ref stairs, m.Flight is null || m.Airborne ? 0 : 1, 14);
+        if (going > 0.01f)
+        {
+            var walk = Gait.At(s, m.Stride, MathF.Max(speed, 0.3f), manner, Below(m));
+            if (stairs > 0.01f) walk = Stance.Mix(walk, Stepping.At(s, m.Stride, m.Speed, flight, manner), stairs);
+            stance = Stance.Mix(stance, walk, going);
+        }
         // Feet are lifted between standing and walking, they do not glide.
         float between = going * (1 - going) * 4;
         stance.Left.Foot.Y += between * MathF.Min(0.12f * MathF.Abs(stance.Left.Foot.Z - last.Left.Foot.Z), 0.05f);
@@ -99,9 +109,18 @@ public sealed class Mover(Skeleton skeleton, int seed, bool sword = false)
         Give(ref stance, m, seconds);
         if (wet > 0.01f) stance = Stance.Mix(stance, Swimming.At(s, m.Stride, afloat), wet);
         // Climbing says where hands and feet are, whatever the rest was doing.
-        Follow(ref hold, m.Climb is null ? 0 : 1, m.Climb is null ? 9 : 16);
+        Follow(ref hold, m.Climb switch { null => 0, { Kind: ClimbKind.Ladder } on => 1 - Terrain.Smooth(0, 0.6f, on.Time), _ => 1 }, m.Climb is null ? 9 : 16);
         if (m.Climb is { } now) (climb, edge) = (now, Vector3.Transform(now.Edge - m.Position, Quaternion.CreateFromAxisAngle(Vector3.UnitY, -m.Facing)));
         if (hold > 0.01f) stance = Stance.Mix(stance, Climbing.At(s, climb, edge), hold * hold * (3 - 2 * hold));
+        if (hold < 0.01f && air < 0.05f && wet < 0.01f && Below(m) is { } floor)
+        {
+            // Between one way of walking and another a foot might take a short cut through a step or a floor.
+            float ankle = s[Joint.LeftFoot].Y, ball = s[Joint.LeftToes].Z - s[Joint.LeftFoot].Z;
+            Above(ref stance.Left);
+            Above(ref stance.Right);
+
+            void Above(ref SideStance leg) => leg.Foot.Y = MathF.Max(leg.Foot.Y, floor(leg.Foot.X, leg.Foot.Z + 0.06f) + ankle * MathF.Cos(leg.FootPitch) + ball * MathF.Max(MathF.Sin(leg.FootPitch), 0) - 0.012f);
+        }
         if (m.Carried is { } thing) held = Vector3.Transform(thing.AsVector3() - m.Position, Quaternion.CreateFromAxisAngle(Vector3.UnitY, -m.Facing));
         if (carrying > 0.01f) Hold(ref stance, m.Carried?.W ?? 0.15f);
         LookAround(ref stance, m, seconds);
@@ -167,14 +186,16 @@ public sealed class Mover(Skeleton skeleton, int seed, bool sword = false)
     {
         if (m.Ground is not { } ground) return null;
         float sin = MathF.Sin(m.Facing), cos = MathF.Cos(m.Facing), level = m.Position.Y;
-        // On a rock or a floor the ground below does not count.
-        if (level - ground(m.Position.X, m.Position.Z) > 0.10f) return null;
+        // Over an edge there is nothing to stand on.
+        if (level - ground(m.Position.X, m.Position.Z) > 0.20f) return null;
         return (x, z) => Math.Clamp(ground(m.Position.X + x * cos + z * sin, m.Position.Z - x * sin + z * cos) - level, -0.35f, 0.35f);
     }
 
     private void Settle(ref Stance stance, in Motion m)
     {
         if (Below(m) is not { } ground) return;
+        // On two steps the body is as high as the lower foot, or the knees would be bent all the time.
+        stance.Shift.Y += MathF.Max(MathF.Min(ground(stance.Left.Foot.X, stance.Left.Foot.Z), ground(stance.Right.Foot.X, stance.Right.Foot.Z)), 0);
         Put(ref stance.Left);
         Put(ref stance.Right);
         stance.Shift.Y = MathF.Min(stance.Shift.Y, MathF.Min(Gait.Highest(skeleton, 1, stance.Left.Foot, stance.Shift.X), Gait.Highest(skeleton, -1, stance.Right.Foot, stance.Shift.X)));

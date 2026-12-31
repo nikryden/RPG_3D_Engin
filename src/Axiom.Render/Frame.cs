@@ -24,6 +24,8 @@ internal struct FrameUniforms
     public LampMatrices LampMaps;
     /// <summary>Lamps without shadows: place and color of each.</summary>
     public SmallLamps Others;
+    /// <summary>See <see cref="FromAbove.Place"/>.</summary>
+    public Vector4 Above;
     /// <summary>Houses nearby, see RoomAt in common.hlsl.</summary>
     public Rooms Rooms;
 }
@@ -34,7 +36,7 @@ internal struct ViewUniforms
 {
     public Matrix4x4 ViewProjection;
     public Vector4 RayRight, RayUp, RayForward;
-    public Vector4 Eye, Wind, Falling;
+    public Vector4 Eye, Wind, Falling, Above;
     public uint FirstInstance;
     /// <summary>How far plants give way to people: 0 not at all, 1 like flowers. Below 0 only the twigs of a tree do.</summary>
     public float Give;

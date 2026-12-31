@@ -53,6 +53,24 @@ float SunLight(float3 p, float3 n)
     return 1;
 }
 
+/// How much of the sky above a point is free: 0 below a roof, where no rain and no snow falls. Only what is more than
+/// a bit higher counts. Soft is how wide the edge is, in meters.
+float Open(float3 p, float bit, float soft)
+{
+    float2 at = (p.xz - Above.xy) / (2 * max(Above.z, 0.01)) + 0.5;
+    if (Above.z <= 0 || max(abs(at.x - 0.5), abs(at.y - 0.5)) > 0.49) return 1;
+    float depth = (Above.w - p.y - bit) / AboveRange;
+    float sum = SunShadows.SampleCmpLevelZero(SunCompare, float3(at, 3), depth);
+    if (soft <= 0) return sum;
+    for (int i = 0; i < 8; i++)
+    {
+        float2 way; // around in a circle, near and far in turn
+        sincos(i * 2.3999632, way.x, way.y);
+        sum += SunShadows.SampleCmpLevelZero(SunCompare, float3(at + way * soft * sqrt((i + 1) / 8.0) / (2 * Above.z), 3), depth);
+    }
+    return sum / 9;
+}
+
 float LampLight(float3 p, float3 n)
 {
     float3 d = p - LampPosition.xyz, a = abs(d);

@@ -9,6 +9,7 @@ public enum ClimbKind { Up, Over, Wall, Ladder }
 /// <summary>
 /// One moment of a climb. Time goes from 0 to 1. Edge is the place in the world where the hands hold on, and Height how
 /// far it was above the feet at the start. On a wall or a ladder Reach counts pairs of holds, and Lean is how far the wall leans away.
+/// On a ladder Height is its length, and Time goes from 0 to 1 while stepping off onto the floor above.
 /// </summary>
 public readonly record struct Climb(ClimbKind Kind, float Time, Vector3 Edge, float Height, float Reach = 0, float Lean = 0);
 
@@ -17,8 +18,12 @@ public static class Climbing
 {
     /// <summary>Meters that the body moves along a wall for one hold with each hand.</summary>
     public const float WallStride = 0.62f;
-    /// <summary>The same on a ladder: two rungs.</summary>
-    public const float LadderStride = 0.55f;
+    /// <summary>From one rung of a ladder to the next, along the ladder. The first is as far from its foot.</summary>
+    public const float Rung = 0.2756f;
+    /// <summary>The same for a ladder: two rungs.</summary>
+    public const float LadderStride = 2 * Rung;
+    /// <summary>How far the feet of somebody on a ladder are behind it.</summary>
+    public const float LadderAway = 0.36f;
 
     /// <summary>How close to an edge the body comes before it goes up.</summary>
     public const float Near = 0.42f;
@@ -26,8 +31,8 @@ public static class Climbing
     /// <summary>Edge is seen from the feet, with +Z ahead.</summary>
     public static Stance At(Skeleton s, in Climb climb, Vector3 edge) => climb.Kind switch
     {
-        ClimbKind.Wall => Wall(s, climb.Reach, climb.Lean, WallStride, 1.72f, 0.60f),
-        ClimbKind.Ladder => Wall(s, climb.Reach, climb.Lean, LadderStride, 1.70f, 0.62f),
+        ClimbKind.Wall => Wall(s, climb.Reach, climb.Lean),
+        ClimbKind.Ladder => Ladder(s, climb.Reach, climb.Lean, climb.Height),
         ClimbKind.Over => Over(s, climb.Time, edge),
         _ => Up(s, climb.Time, edge, climb.Height),
     };
@@ -119,9 +124,9 @@ public static class Climbing
     }
 
     /// <summary>On a wall, one hand and the opposite foot move while the other two hold.</summary>
-    private static Stance Wall(Skeleton s, float reach, float lean, float stride, float high, float low)
+    private static Stance Wall(Skeleton s, float reach, float lean)
     {
-        const float holding = 0.66f, away = 0.36f;
+        const float away = 0.36f, stride = WallStride, high = 1.72f, low = 0.60f;
         var stance = Stance.Standing(s);
         float turn = (reach - MathF.Floor(reach)) * MathF.Tau;
         stance.Hips = new(0.02f, 0.10f * MathF.Cos(turn), 0.09f * MathF.Sin(turn));
@@ -137,33 +142,79 @@ public static class Climbing
             half.Hand = new(0.24f * side, high - stride * hand, away - 0.02f - 0.13f * handOff);
             half.Foot = new(0.17f * side, low - stride * foot, away - 0.15f - 0.10f * footOff);
             half.FootPitch = -0.35f + 0.5f * footOff;
-            half.Knee = new(0.75f * side, 0.3f, 1);
+            half.Knee = new(0.55f * side, 0.3f, 1);
             half.Elbow = new(0.8f * side, -0.8f, -0.5f);
             half.Curl = 0.9f - 0.5f * handOff;
             half.Shoulder = new(0.14f - 0.16f * hand, 0.10f);
         }
-        if (lean <= 0) return stance;
-        // On a slope everything turns forward around the feet.
+        if (lean > 0) Lean(ref stance, s, lean, 1);
+        return stance;
+    }
+
+    /// <summary>
+    /// Up a ladder: each hand and foot goes from the rung it is on to the second one above, a hand together with the
+    /// opposite foot. The knees stay in front of the body and the back upright, with the hips close to the ladder.
+    /// </summary>
+    private static Stance Ladder(Skeleton s, float reach, float lean, float length)
+    {
+        var stance = Stance.Standing(s);
+        float turn = (reach - MathF.Floor(reach)) * MathF.Tau, away = LadderAway * MathF.Cos(lean), ankle = stance.Left.Foot.Y;
+        stance.Hips = new(0.02f, 0.05f * MathF.Cos(turn), 0.05f * MathF.Sin(turn));
+        stance.Spine = new(0.03f, -0.06f * MathF.Cos(turn), -0.04f * MathF.Sin(turn));
+        stance.Chest = new(0.01f, -0.05f * MathF.Cos(turn), -0.03f * MathF.Sin(turn));
+        stance.Shift = new(0.022f * MathF.Sin(turn), 0.02f, -0.10f);
+        stance.Look = new(0.08f * MathF.Cos(turn), -0.22f);
+        stance.HandsFixed = 1;
+        foreach (int side in (ReadOnlySpan<int>)[1, -1])
+        {
+            ref var half = ref side > 0 ? ref stance.Left : ref stance.Right;
+            float hand = Hold(side > 0 ? 0 : 0.5f, 1.74f, 0.70f, out float handOff), foot = Hold(side > 0 ? 0.5f : 0, 0.50f, 0, out float footOff);
+            half.Hand = new(0.17f * side, hand + 0.01f, away - 0.045f - 0.10f * handOff);
+            half.Foot = new(0.10f * side, foot + ankle + 0.02f, away - 0.135f - 0.13f * footOff);
+            half.FootPitch = -0.10f + 0.40f * footOff;
+            half.Knee = new(0.26f * side, 0.1f, 1);
+            half.Elbow = new(0.35f * side, -1, -0.35f);
+            half.Curl = 1.15f - 0.7f * handOff;
+            half.Shoulder = new(0.05f * (hand - 1.3f), 0.06f);
+        }
+        Lean(ref stance, s, lean, 0.30f);
+        return stance;
+
+        // How high the rung is that a hand or foot holds, and how far it is off the ladder on its way to the next.
+        // Seen along the ladder, the feet of the body are a little lower than the place of the ladder in front of them.
+        // The poles go on above the last rung, where hands can hold on but feet cannot.
+        float Hold(float later, float high, float beyond, out float off)
+        {
+            float p = reach + later - MathF.Floor(reach + later), u = Math.Clamp((p - holding) / (1 - holding), 0, 1), at = reach * LadderStride - LadderAway * MathF.Sin(lean);
+            off = Bump(u);
+            float rung = MathF.Round((at + high) / Rung - 2 * p) + 2 * u * u * (3 - 2 * u);
+            return MathF.Min(rung * Rung, length + beyond) - at;
+        }
+    }
+
+    private const float holding = 0.66f;
+
+    /// <summary>On a slope everything turns forward around the feet. Body says how much of that the back does.</summary>
+    private static void Lean(ref Stance stance, Skeleton s, float lean, float body)
+    {
         var turned = Pose.Turn(lean);
         stance.Shift = Vector3.Transform(s[Joint.Hips] + stance.Shift, turned) - s[Joint.Hips];
-        stance.Hips.X += lean;
-        stance.Look.Y -= 0.5f * lean;
+        stance.Hips.X += lean * body;
+        stance.Look.Y -= 0.5f * lean * body;
         foreach (int side in (ReadOnlySpan<int>)[1, -1])
         {
             ref var half = ref side > 0 ? ref stance.Left : ref stance.Right;
             (half.Hand, half.Foot) = (Vector3.Transform(half.Hand, turned), Vector3.Transform(half.Foot, turned));
             (half.Knee, half.Elbow) = (Vector3.Transform(half.Knee, turned), Vector3.Transform(half.Elbow, turned));
-            half.FootPitch += lean * 0.6f;
+            half.FootPitch += lean * 0.6f * body;
         }
-        return stance;
+    }
 
-        // How far below its highest place a hold is, in strides, and how far the hand is off the wall.
-        static float Hold(float at, out float off)
-        {
-            float p = at - MathF.Floor(at);
-            float u = Math.Clamp((p - holding) / (1 - holding), 0, 1);
-            off = Bump(u);
-            return MathF.Min(p, holding) * (1 - u * u * (3 - 2 * u));
-        }
+    /// <summary>How far below its highest place a hold is, in strides, and how far the hand is off the wall.</summary>
+    private static float Hold(float at, out float off)
+    {
+        float p = at - MathF.Floor(at), u = Math.Clamp((p - holding) / (1 - holding), 0, 1);
+        off = Bump(u);
+        return MathF.Min(p, holding) * (1 - u * u * (3 - 2 * u));
     }
 }

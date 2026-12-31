@@ -37,6 +37,7 @@ public sealed unsafe class GpuModel : IDisposable
     public IReadOnlyList<Vector3> Smokes { get; }
     public IReadOnlyList<Vector4> Fires { get; }
     internal bool Bends { get; }
+    internal bool IsPlant { get; }
     /// <summary>See <see cref="ViewUniforms.Give"/>.</summary>
     internal float Give { get; }
     /// <summary>At the finest level.</summary>
@@ -79,7 +80,7 @@ public sealed unsafe class GpuModel : IDisposable
         }
         (Levels, Panes) = (levels, panes);
         Visible = [.. levels.Select(_ => new List<Matrix4x4>())];
-        (Light, Bends, Smokes, Fires) = (model.Light, model.Bends, model.Smokes, model.Fires);
+        (Light, Bends, IsPlant, Smokes, Fires) = (model.Light, model.Bends, model.IsPlant, model.Smokes, model.Fires);
         Bounds = model.Bounds;
         Give = model.IsPlant ? model.Blocks ? -1 : 1 : model.Blocks ? 0.3f : 1;
         (Center, Radius) = (Bounds.Center, Bounds.Size.Length() / 2);

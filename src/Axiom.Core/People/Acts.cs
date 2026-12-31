@@ -3,7 +3,7 @@ using System.Numerics;
 namespace Axiom.Core.People;
 
 /// <summary>What somebody can be doing. The names are used in people files.</summary>
-public enum Act { Stand, Sit, Sleep, Knead, Hoe, Chop, Warm, Talk, Mend }
+public enum Act { Stand, Sit, Sleep, Knead, Hoe, Chop, Warm, Talk, Mend, Lift }
 
 /// <summary>The movements that belong to work and rest. Time is in seconds. Everything repeats.</summary>
 public static class Acts
@@ -14,7 +14,7 @@ public static class Acts
     public static Stance At(Skeleton s, Act act, float time) => act switch
     {
         Act.Sit => Sit(s, time), Act.Sleep => Sleep(s, time), Act.Knead => Knead(s, time), Act.Hoe => Hoe(s, time), Act.Chop => Chop(s, time),
-        Act.Warm => Warm(s, time), Act.Talk => Talk(s, time), Act.Mend => Mend(s, time), _ => Stand(s, time),
+        Act.Warm => Warm(s, time), Act.Talk => Talk(s, time), Act.Mend => Mend(s, time), Act.Lift => Lift(s, time), _ => Stand(s, time),
     };
 
     private static float Wave(float time, float seconds, float shift = 0) => MathF.Sin((time / seconds + shift) * MathF.Tau);
@@ -60,6 +60,28 @@ public static class Acts
         stance.Left.Hand = Before(s, 1, 0.12f, -0.20f + rub, 0.42f);
         stance.Right.Hand = Before(s, -1, 0.12f, -0.20f - rub, 0.42f);
         stance.Left.Curl = stance.Right.Curl = 0.12f;
+        return stance;
+    }
+
+    /// <summary>Bends down to the lid of a chest and moves it with both hands. Takes about a second, once.</summary>
+    private static Stance Lift(Skeleton s, float time)
+    {
+        var stance = Stand(s, time);
+        float down = World.Terrain.Smooth(0, 0.30f, time) * (1 - World.Terrain.Smooth(0.45f, 1.15f, time)), up = World.Terrain.Smooth(0.30f, 0.95f, time);
+        stance.Shift += new Vector3(0, -0.10f * down, -0.03f - 0.05f * down);
+        stance.Hips.X = 0.12f + 0.38f * down;
+        stance.Spine.X = 0.08f + 0.24f * down;
+        stance.Chest.X = 0.05f + 0.10f * down;
+        stance.Look = new(0, 0.55f);
+        foreach (int side in (ReadOnlySpan<int>)[1, -1])
+        {
+            ref var half = ref side > 0 ? ref stance.Left : ref stance.Right;
+            half.Foot.Z += side > 0 ? 0.10f : -0.08f;
+            half.Hand = new(0.20f * side, 0.52f + 0.50f * up, s[Joint.Hips].Z + 0.50f - 0.04f * up);
+            half.Elbow = new(0.8f * side, -0.5f, -1);
+            half.Curl = 0.7f;
+        }
+        stance.HandsFixed = 1;
         return stance;
     }
 

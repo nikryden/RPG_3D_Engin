@@ -119,10 +119,10 @@ public sealed class Villager
         bodies.MoveKinematic(body, Position + new Vector3(0, Walker.Height / 2, 0), Quaternion.Identity, Physics.Step);
     }
 
-    private void Tread(float far)
+    private void Tread(float far, float? length = null)
     {
         float half = Stride * 2;
-        Stride += far / Gait.StrideLength(Speed, Manner);
+        Stride += far / (length ?? Gait.StrideLength(Speed, Manner));
         Footfall = MathF.Floor(Stride * 2) > MathF.Floor(half);
     }
 
@@ -137,7 +137,7 @@ public sealed class Villager
         if (left.Length() > 1e-4f) left -= Vector2.Normalize(left) * far;
         var at = Flat(to) - left;
         Position = new(at.X, float.Lerp(to.Y, from.Y, left.Length() / along.Length()), at.Y);
-        Tread(far);
+        Tread(far, Stepping.StrideLength(along.Length() / Core.Sdf.Rise.Steps(MathF.Abs(to.Y - from.Y)), Speed));
         if (left.Length() < 0.01f) next++;
     }
 
@@ -150,25 +150,28 @@ public sealed class Villager
         var (low, high) = up ? (from, to) : (to, from);
         var ladder = Ladder.Between(low, high);
         Speed = 0;
-        float off = FaceTo(Flat(ladder.Ahead), 5);
-        if (Climbing is null && MathF.Abs(off) > 0.35f) return;
+        float turn = FaceTo(Flat(ladder.Ahead), 5);
+        if (Climbing is null && MathF.Abs(turn) > 0.35f) return;
         // Three straight pieces: on the ladder, and from its top to the floor.
         float total = ladder.Length, now = Math.Clamp((Position.Y - low.Y) / (high.Y - low.Y), 0, 1);
-        float step = Ladder.Speed * (Manner.Pace * 0.5f + 0.5f) * Physics.Step, rung = MathF.Floor(now * total / 0.275f);
+        float step = Ladder.Speed * (Manner.Pace * 0.5f + 0.5f) * Physics.Step, rung = MathF.Floor(now * total / Core.People.Climbing.Rung);
         var top = ladder.At(1);
         if (up && now >= 0.9999f || !up && now >= 0.9999f && Vector3.Distance(Position, top) > 0.01f)
         {
             var goal = up ? to : top;
             var rest = goal - Position;
             Position = rest.Length() <= step ? goal : Position + Vector3.Normalize(rest) * step;
-            Climbing = ladder.Pose(Position, 1);
+            float off = Math.Clamp(1 - rest.Length() / Vector3.Distance(to, top), 0, 1);
+            Climbing = ladder.Pose(Position, 1, up ? off : 0);
+            Speed = Ladder.Speed;
+            Tread(step);
             if (up && Position == goal) Finish();
             return;
         }
         now = Math.Clamp(now + (up ? step : -step) / total, 0, 1);
         Position = ladder.At(now);
         Climbing = ladder.Pose(Position, now);
-        Footfall = MathF.Floor(now * total / 0.275f) != rung;
+        Footfall = MathF.Floor(now * total / Core.People.Climbing.Rung) != rung;
         if (!up && now <= 0) Finish();
 
         void Finish() => (Climbing, next) = (null, next + 1);

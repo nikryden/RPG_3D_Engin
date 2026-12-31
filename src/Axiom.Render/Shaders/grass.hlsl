@@ -122,35 +122,3 @@ Varyings GrassVertex(uint id : SV_VertexID, uint instance : SV_InstanceID)
     o.clip = mul(float4(p, 1), ViewProjection);
     return o;
 }
-
-struct DropVaryings { float4 clip : SV_Position; float2 uv : TEXCOORD0; float2 look : TEXCOORD1; float3 place : TEXCOORD2; };
-
-/// Rain and snow fall through a box around the camera. What leaves it on one side comes back on the other.
-DropVaryings DropVertex(uint id : SV_VertexID, uint instance : SV_InstanceID)
-{
-    static const float2 Corners[6] = { float2(-1, 0), float2(1, 0), float2(1, 1), float2(-1, 0), float2(1, 1), float2(-1, 1) };
-    uint state = Scramble(instance);
-    float3 seed = float3(Roll(state), Roll(state), Roll(state)), box = float3(26, 15, 26);
-    float own = Roll(state), time = Eye.w;
-    bool snow = Falling.y > Falling.x;
-    float3 speed = snow ? float3(Wind.x * Wind.z * 2.5, -1.1 - own * 0.6, Wind.y * Wind.z * 2.5)
-        : float3(Wind.x * Wind.z * 5, -9.5 - own * 2, Wind.y * Wind.z * 5);
-    float3 p = seed * box + speed * time;
-    if (snow) p += float3(sin(time * 1.3 + own * 40), 0, cos(time * 1.1 + own * 60)) * 0.35;
-    p = Eye.xyz + (frac((p - Eye.xyz) / box) - 0.5) * box;
-
-    float2 corner = Corners[id];
-    float3 view = p - Eye.xyz;
-    float distance = length(view);
-    float3 along = snow ? RayUp.xyz / length(RayUp.xyz) : normalize(speed);
-    float3 side = normalize(cross(along, view));
-    float width = snow ? 0.012 + 0.008 * own : 0.0022 + 0.0007 * distance;
-    p += side * corner.x * width + along * (corner.y - 0.5) * (snow ? width * 2 : 0.42 + 0.25 * own);
-
-    DropVaryings o;
-    o.uv = corner;
-    o.look = float2(snow ? 1 : 0, saturate(distance - 0.6) * (1 - smoothstep(9, 13, distance)));
-    o.place = p;
-    o.clip = mul(float4(p, 1), ViewProjection);
-    return o;
-}

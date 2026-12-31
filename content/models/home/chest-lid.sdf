@@ -1,0 +1,70 @@
+model chest-lid
+# The lid of the chest, made in the place where it lies when shut.
+material oak    kind=wood color=#7f5a38 rough=0.6 scale=9
+material iron   kind=metal color=#2a2725 rough=0.55 scale=11
+
+part staves oak cell=0.012 solid=no
+  union
+    box 0.95 0.024 0.083 at 0 0.4727 -0.2086 rot -56.57 0 0
+    box 0.95 0.024 0.083 at 0 0.5328 -0.1529 rot -37.71 0 0
+    box 0.95 0.024 0.083 at 0 0.5716 -0.0808 rot -18.86 0 0
+    box 0.95 0.024 0.083 at 0 0.5850 0.0000 rot 0.00 0 0
+    box 0.95 0.024 0.083 at 0 0.5716 0.0808 rot 18.86 0 0
+    box 0.95 0.024 0.083 at 0 0.5328 0.1529 rot 37.71 0 0
+    box 0.95 0.024 0.083 at 0 0.4727 0.2086 rot 56.57 0 0
+    intersect
+      cylinder 0.245 0.024 at 0.455 0.335 0 rot 0 0 90
+      box 1 0.3 1 at 0.455 0.583 0
+    intersect
+      cylinder 0.245 0.024 at -0.455 0.335 0 rot 0 0 90
+      box 1 0.3 1 at -0.455 0.583 0
+part bands iron cell=0.009 solid=no
+  union
+    intersect
+      subtract
+        cylinder 0.274 0.05 at -0.452 0.335 0 rot 0 0 90
+        cylinder 0.262 0.070 at -0.452 0.335 0 rot 0 0 90
+      box 2 0.4 1 at 0 0.634 0
+    intersect
+      subtract
+        cylinder 0.274 0.05 at -0.17 0.335 0 rot 0 0 90
+        cylinder 0.262 0.070 at -0.17 0.335 0 rot 0 0 90
+      box 2 0.4 1 at 0 0.634 0
+    intersect
+      subtract
+        cylinder 0.274 0.05 at 0.17 0.335 0 rot 0 0 90
+        cylinder 0.262 0.070 at 0.17 0.335 0 rot 0 0 90
+      box 2 0.4 1 at 0 0.634 0
+    intersect
+      subtract
+        cylinder 0.274 0.05 at 0.452 0.335 0 rot 0 0 90
+        cylinder 0.262 0.070 at 0.452 0.335 0 rot 0 0 90
+      box 2 0.4 1 at 0 0.634 0
+    box 0.965 0.028 0.008 at 0 0.448 0.243
+    box 0.965 0.028 0.008 at 0 0.448 -0.243
+    box 0.09 0.17 0.010 at 0 0.408 0.256 round 0.002
+    pebble 0.05 0.05 0.03 at 0 0.345 0.262
+    cylinder 0.013 0.07 at -0.17 0.43 -0.250 rot 0 0 90
+    cylinder 0.013 0.07 at 0.17 0.43 -0.250 rot 0 0 90
+part nails iron cell=0.006 solid=no
+  union
+    pebble 0.022 0.022 0.022 at -0.452 0.5000 -0.2112
+    pebble 0.022 0.022 0.022 at -0.452 0.5759 -0.1175
+    pebble 0.022 0.022 0.022 at -0.452 0.6030 0.0000
+    pebble 0.022 0.022 0.022 at -0.452 0.5759 0.1175
+    pebble 0.022 0.022 0.022 at -0.452 0.5000 0.2112
+    pebble 0.022 0.022 0.022 at -0.17 0.5000 -0.2112
+    pebble 0.022 0.022 0.022 at -0.17 0.5759 -0.1175
+    pebble 0.022 0.022 0.022 at -0.17 0.6030 0.0000
+    pebble 0.022 0.022 0.022 at -0.17 0.5759 0.1175
+    pebble 0.022 0.022 0.022 at -0.17 0.5000 0.2112
+    pebble 0.022 0.022 0.022 at 0.17 0.5000 -0.2112
+    pebble 0.022 0.022 0.022 at 0.17 0.5759 -0.1175
+    pebble 0.022 0.022 0.022 at 0.17 0.6030 0.0000
+    pebble 0.022 0.022 0.022 at 0.17 0.5759 0.1175
+    pebble 0.022 0.022 0.022 at 0.17 0.5000 0.2112
+    pebble 0.022 0.022 0.022 at 0.452 0.5000 -0.2112
+    pebble 0.022 0.022 0.022 at 0.452 0.5759 -0.1175
+    pebble 0.022 0.022 0.022 at 0.452 0.6030 0.0000
+    pebble 0.022 0.022 0.022 at 0.452 0.5759 0.1175
+    pebble 0.022 0.022 0.022 at 0.452 0.5000 0.2112

@@ -34,6 +34,8 @@ public sealed record Model(string Name, IReadOnlyList<ModelPart> Parts, PointLig
     public Vector4? Room { get; init; }
     /// <summary>Stairs and ladders.</summary>
     public IReadOnlyList<Rise> Rises { get; init; } = [];
+    /// <summary>For chests.</summary>
+    public Lid? Lid { get; init; }
     /// <summary>Where smoke rises.</summary>
     public IReadOnlyList<Vector3> Smokes { get; init; } = [];
     /// <summary>Where flames burn, and how wide the fire is there.</summary>

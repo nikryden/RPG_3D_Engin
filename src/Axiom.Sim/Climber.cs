@@ -81,9 +81,9 @@ internal sealed class Climber(Feeler feeler)
         up += want * Ladder.Speed * (1 + 0.3f * MathF.Sin(up * ladder.Length / Climbing.LadderStride * 2 * MathF.Tau)) * Physics.Step / ladder.Length;
         if (up <= 0 && want < 0) (Now, up) = (null, 0);
         else if (up > 1 && up >= 1 + (ladder.Landing - ladder.At(1)).Length() / ladder.Length) Now = null;
-        else Now = ladder.Pose(feet, MathF.Min(up, 1));
+        else Now = ladder.Pose(feet, MathF.Min(up, 1), MathF.Max(up - 1, 0) * ladder.Length / (ladder.Landing - ladder.At(1)).Length());
         up = MathF.Max(up, 0);
-        Grip = MathF.Floor(MathF.Min(up, 1) * ladder.Length / 0.275f) != MathF.Floor(MathF.Min(before, 1) * ladder.Length / 0.275f);
+        Grip = MathF.Floor(MathF.Min(up, 1) * ladder.Length / Climbing.Rung) != MathF.Floor(MathF.Min(before, 1) * ladder.Length / Climbing.Rung);
         var at = up <= 1 ? ladder.At(up) : ladder.At(1) + forward * ((up - 1) * ladder.Length);
         return Vector3.Lerp(from, at, Terrain.Smooth(0, 1, reaching));
     }

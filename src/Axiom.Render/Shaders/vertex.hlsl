@@ -1,4 +1,6 @@
 // Vertex shaders. SDL_GPU puts vertex storage buffers in space0 and uniforms in space1.
+static const float AboveRange = 120; // as in common.hlsl
+
 cbuffer View : register(b0, space1)
 {
     row_major float4x4 ViewProjection;
@@ -6,6 +8,7 @@ cbuffer View : register(b0, space1)
     float4 Eye;                         // the player's camera; w is seconds
     float4 Wind;                        // direction x and z, strength
     float4 Falling;                     // rain, snowfall, snow on the ground
+    float4 Above;                       // the picture from straight above, see common.hlsl
     uint FirstInstance;
     float Give;                         // how far plants give way to people. Below 0 only twigs do
 };

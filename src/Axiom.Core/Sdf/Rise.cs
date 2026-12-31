@@ -9,7 +9,10 @@ namespace Axiom.Core.Sdf;
 /// </summary>
 public readonly record struct Rise(Vector3 Foot, Vector3 Top, float Width, bool Ladder)
 {
-    /// <summary>What feet walk on: a slope, because single steps would shake everybody who climbs them.</summary>
+    /// <summary>How many steps stairs of a height have. The model of the stairs has as many.</summary>
+    public static int Steps(float height) => Math.Max((int)MathF.Round(height / 0.234f), 1);
+
+    /// <summary>What bodies walk on: a slope, because single steps would shake everybody who climbs them.</summary>
     internal Mesh Slope()
     {
         const float thick = 0.12f;

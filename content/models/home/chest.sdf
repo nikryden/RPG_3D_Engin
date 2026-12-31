@@ -1,20 +1,88 @@
 model chest
-# For clothes and blankets.
-material oak    kind=wood color=#6b4c30 rough=0.6 scale=9
+# Oak boards and iron bands. The lid is a model of its own, so that it can be opened.
+material oak    kind=wood color=#7f5a38 rough=0.6 scale=9
 material iron   kind=metal color=#2a2725 rough=0.55 scale=11
 
-part chest oak cell=0.03
-  union
-    box 0.90 0.40 0.44 at 0 0.24 0
-    boards 0.92 0.40 0.46 0.135 at 0 0.24 0
-    intersect
-      cylinder 0.28 0.96 at 0 0.36 0 rot 0 0 90
-      box 1 0.4 1 at 0 0.65 0
-part bands iron cell=0.016 solid=no
+material linen kind=cloth color=#b9ab8c rough=0.95 scale=40
+material blue  kind=cloth color=#3d5068 rough=0.95 scale=40
+material hide  kind=cloth color=#6d4a2e rough=0.7 scale=12
+material dark  kind=plain color=#0c0a09 rough=0.9
+lid home/chest-lid 0 0.43 -0.245
+part chest oak cell=0.012
   union
     ring 2
-      box 0.045 0.42 0.485 at 0.32 0.24 0
+      boards 0.94 0.37 0.024 0.123 at 0 0.245 0.227
+      boards 0.44 0.37 0.024 0.123 at 0.452 0.245 0 rot 0 90 0
+    box 0.94 0.022 0.15 at 0 0.075 0.150
+    box 0.94 0.022 0.15 at 0 0.075 -0.002
+    box 0.94 0.022 0.15 at 0 0.075 -0.154
+    ring 2
+      box 0.98 0.06 0.05 at 0 0.05 0.222 round 0.003
+      box 0.05 0.06 0.42 at 0.462 0.05 0 round 0.003
+      box 0.045 0.36 0.045 at 0.425 0.245 0.195
+      box 0.045 0.36 0.045 at -0.425 0.245 0.195
+      box 0.07 0.022 0.07 at 0.44 0.011 0.21
+      box 0.07 0.022 0.07 at -0.44 0.011 0.21
+part bands iron cell=0.009 solid=no
+  union
+    ring 2
+      box 0.05 0.37 0.008 at 0.17 0.245 0.243
+      box 0.05 0.37 0.008 at -0.17 0.245 0.243
+      box 0.065 0.37 0.008 at 0.446 0.245 0.243
+      box 0.065 0.37 0.008 at -0.446 0.245 0.243
+      box 0.008 0.37 0.065 at 0.470 0.245 0.212
+      box 0.008 0.37 0.065 at 0.470 0.245 -0.212
+      box 0.965 0.022 0.008 at 0 0.413 0.243
+      box 0.008 0.022 0.48 at 0.470 0.413 0
+      box 0.012 0.05 0.16 at 0.472 0.30 0 round 0.002
       subtract
-        cylinder 0.292 0.045 at 0.32 0.36 0 rot 0 0 90
-        box 1 0.4 1 at 0.32 0.25 0
-    box 0.10 0.12 0.02 at 0 0.42 0.24
+        torus 0.055 0.009 at 0.490 0.262 0 rot 0 0 90
+        box 0.1 0.03 0.2 at 0.50 0.32 0
+    box 0.15 0.15 0.010 at 0 0.325 0.243 round 0.002
+    torus 0.026 0.006 at 0 0.345 0.262 rot 0 90 0
+part keyhole dark cell=0.004 solid=no
+  union
+    cylinder 0.009 0.012 at 0 0.300 0.246 rot 90 0 0
+    box 0.007 0.028 0.012 at 0 0.284 0.246
+part nails iron cell=0.006 solid=no
+  ring 2
+    pebble 0.022 0.022 0.022 at -0.446 0.12 0.247
+    pebble 0.022 0.022 0.022 at -0.446 0.24 0.247
+    pebble 0.022 0.022 0.022 at -0.446 0.36 0.247
+    pebble 0.022 0.022 0.022 at -0.17 0.12 0.247
+    pebble 0.022 0.022 0.022 at -0.17 0.24 0.247
+    pebble 0.022 0.022 0.022 at -0.17 0.36 0.247
+    pebble 0.022 0.022 0.022 at 0.17 0.12 0.247
+    pebble 0.022 0.022 0.022 at 0.17 0.24 0.247
+    pebble 0.022 0.022 0.022 at 0.17 0.36 0.247
+    pebble 0.022 0.022 0.022 at 0.446 0.12 0.247
+    pebble 0.022 0.022 0.022 at 0.446 0.24 0.247
+    pebble 0.022 0.022 0.022 at 0.446 0.36 0.247
+    pebble 0.022 0.022 0.022 at 0.474 0.12 -0.2
+    pebble 0.022 0.022 0.022 at 0.474 0.24 -0.2
+    pebble 0.022 0.022 0.022 at 0.474 0.36 -0.2
+    pebble 0.022 0.022 0.022 at 0.474 0.12 0.2
+    pebble 0.022 0.022 0.022 at 0.474 0.24 0.2
+    pebble 0.022 0.022 0.022 at 0.474 0.36 0.2
+part sheets linen cell=0.014 solid=no
+  crooked 0.012 0.22
+    union
+      box 0.34 0.05 0.30 at -0.21 0.115 0.0 round 0.014
+      box 0.33 0.05 0.30 at -0.215 0.170 0.005 round 0.014
+      box 0.32 0.045 0.29 at -0.21 0.222 -0.005 round 0.014
+part blanket blue cell=0.014 solid=no
+  crooked 0.014 0.2
+    union
+      box 0.30 0.055 0.28 at -0.21 0.275 0.0 round 0.016
+      box 0.29 0.05 0.27 at -0.20 0.328 0.004 round 0.016
+part pouch hide cell=0.012 solid=no
+  union
+    smooth 0.03
+      pebble 0.17 0.15 0.16 at 0.17 0.155 0.09
+      cylinder 0.028 0.07 at 0.175 0.235 0.09 rot 8 0 -10
+      cone 0.024 0.045 0.05 at 0.182 0.275 0.093 rot 8 0 -10
+    pebble 0.24 0.10 0.17 at 0.23 0.135 -0.11
+part rolls linen cell=0.010 solid=no
+  union
+    cylinder 0.026 0.30 at 0.26 0.205 -0.09 rot 0 24 90
+    cylinder 0.024 0.28 at 0.24 0.200 -0.15 rot 0 14 90

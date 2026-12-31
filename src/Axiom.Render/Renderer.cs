@@ -14,7 +14,7 @@ public sealed unsafe class Renderer : IDisposable
     private const SDL_GPUTextureUsageFlags ColorTarget = SDL_GPUTextureUsageFlags.SDL_GPU_TEXTUREUSAGE_COLOR_TARGET;
     private const SDL_GPUTextureUsageFlags DepthTarget = SDL_GPUTextureUsageFlags.SDL_GPU_TEXTUREUSAGE_DEPTH_STENCIL_TARGET;
     private const SDL_GPUTextureUsageFlags Readable = SDL_GPUTextureUsageFlags.SDL_GPU_TEXTUREUSAGE_SAMPLER;
-    private const int MostDrops = 16_000;
+    private const int MostDrops = 16_000, MostSplashes = 2_600;
     private const SDL_GPUSampleCount Single = SDL_GPUSampleCount.SDL_GPU_SAMPLECOUNT_1;
 
     private readonly GpuDevice device;
@@ -25,6 +25,8 @@ public sealed unsafe class Renderer : IDisposable
     private readonly WaterLayer water;
     private readonly GlassLayer glass;
     private readonly Lens lens;
+    private readonly FromAbove above = new();
+    private bool still; // for a single picture everything has to be of this moment
     private readonly SDL_GPUTexture* sunMaps, lampMaps;
     private SDL_GPUTexture* multisampled, nearness, depth;
     private SDL_GPUTexture* behind, behindNearness; // the world without water, which the water shows and mirrors
@@ -51,7 +53,7 @@ public sealed unsafe class Renderer : IDisposable
         water = new(pipelines);
         glass = new(pipelines, water);
         lens = new(device, pipelines);
-        sunMaps = CreateTexture(Pipelines.DepthFormat, DepthTarget | Readable, Single, Views.SunMapSize, Views.SunMapSize, 3);
+        sunMaps = CreateTexture(Pipelines.DepthFormat, DepthTarget | Readable, Single, Views.SunMapSize, Views.SunMapSize, 4);
         lampMaps = CreateTexture(Pipelines.DepthFormat, DepthTarget | Readable, Single, Views.LampMapSize, Views.LampMapSize, 6);
     }
 
@@ -76,7 +78,9 @@ public sealed unsafe class Renderer : IDisposable
         Resize(width, height);
         var commands = SDL_AcquireGPUCommandBuffer(device.Handle);
         GpuDevice.Check(commands != null);
+        still = true;
         Draw(commands, scene, camera);
+        still = false;
 
         int size = width * height * 4;
         var transfer = device.CreateTransfer(size, SDL_GPUTransferBufferUsage.SDL_GPU_TRANSFERBUFFERUSAGE_DOWNLOAD);
@@ -113,6 +117,8 @@ public sealed unsafe class Renderer : IDisposable
         int home = scene.Rooms.FindIndex(r => r.Holds(camera.Target)) + 1;
         for (int i = 0; i < 3; i++) list.AddView(scene, frame.SunMaps[i], eye, openNear: true, smallest: frame.ShadowTexel[i] * 2, shadow: i, home);
         for (int i = 0; lamp && i < 6; i++) list.AddView(scene, frame.LampMaps[i], eye, openNear: false, smallest: 0.05f, shadow: 1, home, indoors: frame.LampPosition.W > 1);
+        int roofs = above.Update(scene, camera, still) ? list.AddFromAbove(scene, above.View, eye) : -1;
+        frame.Above = above.Place;
         list.Upload(commands);
         grass.Prepare(commands, scene.Grass);
         traces.Prepare(commands, scene.Traces);
@@ -121,8 +127,9 @@ public sealed unsafe class Renderer : IDisposable
 
         for (int i = 0; i < 3; i++) DrawShadows(commands, sunMaps, i, Views.Uniforms(scene, eye, frame.SunMaps[i]), main + 1 + i);
         for (int i = 0; lamp && i < 6; i++) DrawShadows(commands, lampMaps, i, Views.Uniforms(scene, eye, frame.LampMaps[i]), main + 4 + i);
+        if (roofs >= 0) DrawShadows(commands, sunMaps, FromAbove.Layer, Views.Uniforms(scene, eye, above.View), roofs);
         var (right, up, forward) = camera.Rays((float)Width / Height);
-        var seen = Views.Uniforms(scene, eye, view) with { RayRight = new(right, 0), RayUp = new(up, 0), RayForward = new(forward, 0) };
+        var seen = Views.Uniforms(scene, eye, view) with { RayRight = new(right, 0), RayUp = new(up, 0), RayForward = new(forward, 0), Above = above.Place };
         DrawWorld(commands, scene, frame, seen, main);
         lens.Draw(commands, light, behindNearness, Picture, sunMaps, lampMaps, frame, seen);
         Gui?.Draw(commands, Picture, Width, Height);
@@ -213,9 +220,14 @@ public sealed unsafe class Renderer : IDisposable
         if (more) water.DrawMist(commands, pass, scene, view);
         if (falling > 0)
         {
+            var fromAbove = new SDL_GPUTextureSamplerBinding { texture = sunMaps, sampler = pipelines.ExactSampler };
+            SDL_BindGPUFragmentSamplers(pass, 0, maps, 2);
+            SDL_BindGPUVertexSamplers(pass, 0, &fromAbove, 1);
             SDL_BindGPUGraphicsPipeline(pass, pipelines.Drops);
             SDL_PushGPUVertexUniformData(commands, 0, (nint)(&view), (uint)sizeof(ViewUniforms));
             SDL_DrawGPUPrimitives(pass, 6, (uint)(falling * MostDrops), 0, 0);
+            SDL_BindGPUGraphicsPipeline(pass, pipelines.Splashes);
+            SDL_DrawGPUPrimitives(pass, 6, (uint)(scene.Weather.Rain * MostSplashes), 0, 0);
         }
         SDL_EndGPURenderPass(pass);
     }

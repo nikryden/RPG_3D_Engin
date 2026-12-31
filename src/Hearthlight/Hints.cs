@@ -11,6 +11,7 @@ internal static class Hints
         : world.Player.Ahead is { } climb ? climb switch { ClimbKind.Over => "Space: jump over", ClimbKind.Up => "Space: climb up", _ => "Space: climb the rock" }
         : world.Player.Climbing is { Kind: ClimbKind.Ladder } ? "W and S: up and down    Space: let go"
         : world.Player.Climbing is { Kind: ClimbKind.Wall } ? "WASD: climb    Space: let go"
+        : world.Chests.InReach is { } chest ? chest.Open ? "E: shut the chest" : "E: open the chest"
         : world.InReach is { } body ? $"E: pick up {body.Name}"
         : null;
 }

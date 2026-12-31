@@ -36,6 +36,8 @@ internal sealed unsafe class Pipelines : IDisposable
     /// <summary>Windows, which let the view through.</summary>
     public SDL_GPUGraphicsPipeline* Glass { get; }
     public SDL_GPUGraphicsPipeline* Drops { get; }
+    /// <summary>What drops do where they land.</summary>
+    public SDL_GPUGraphicsPipeline* Splashes { get; }
     public SDL_GPUGraphicsPipeline* Mist { get; }
     public SDL_GPUGraphicsPipeline* Flames { get; }
     public SDL_GPUGraphicsPipeline* Sky { get; }
@@ -58,7 +60,8 @@ internal sealed unsafe class Pipelines : IDisposable
         Flowers = Create("FlowerVertex", "SurfaceFragment", SurfaceFiles, uniforms: 2, textures: 3, Use.Grass, bothSides: true);
         Water = Create("WaterVertex", "WaterFragment", ["noise.hlsl", "common.hlsl", "light.hlsl", "ground.hlsl", "waves.hlsl", "water.hlsl"], uniforms: 2, textures: 4, Use.Water);
         Glass = Create("SurfaceVertex", "PaneFragment", [.. SurfaceFiles, "glass.hlsl"], uniforms: 2, textures: 3, Use.Glass);
-        Drops = Create("DropVertex", "DropFragment", ["noise.hlsl", "common.hlsl", "drops.hlsl"], uniforms: 1, textures: 0, Use.Drops, bothSides: true);
+        Drops = Create("DropVertex", "DropFragment", ["noise.hlsl", "common.hlsl", "light.hlsl", "drops.hlsl"], uniforms: 1, textures: 2, Use.Drops, bothSides: true);
+        Splashes = Create("SplashVertex", "SplashFragment", ["noise.hlsl", "common.hlsl", "light.hlsl", "drops.hlsl"], uniforms: 1, textures: 2, Use.Drops, bothSides: true);
         Flames = Create("FlameVertex", "FlameFragment", ["noise.hlsl", "common.hlsl", "mist.hlsl", "flames.hlsl"], uniforms: 1, textures: 4, Use.Mist, bothSides: true);
         Mist = Create("MistVertex", "MistFragment", ["noise.hlsl", "common.hlsl", "mist.hlsl"], uniforms: 1, textures: 4, Use.Mist, bothSides: true);
         Sky = Create("SkyVertex", "SkyFragment", ["noise.hlsl", "common.hlsl", "sky.hlsl"], uniforms: 1, textures: 0, Use.Sky, bothSides: true);
@@ -96,9 +99,9 @@ internal sealed unsafe class Pipelines : IDisposable
     private SDL_GPUGraphicsPipeline* Create(string vertexEntry, string fragmentEntry, string[] files, uint uniforms, uint textures, Use use, bool bothSides = false, bool people = false, bool cut = false)
     {
         bool shadow = use == Use.Shadow, stored = use is Use.Surface or Use.Shadow or Use.Water or Use.Glass, clear = use is Use.Sky or Use.Drops or Use.Mist or Use.Glass;
-        string[] vertexFiles = use is Use.Grass or Use.Drops ? ["noise.hlsl", "vertex.hlsl", "grass.hlsl", "flowers.hlsl"]
+        string[] vertexFiles = use == Use.Grass ? ["noise.hlsl", "vertex.hlsl", "grass.hlsl", "flowers.hlsl"] : use == Use.Drops ? ["noise.hlsl", "vertex.hlsl", "rain.hlsl"]
             : use == Use.Water ? ["noise.hlsl", "vertex.hlsl", "waves.hlsl", "water.hlsl"] : use == Use.Mist ? ["noise.hlsl", "vertex.hlsl", "mist.hlsl", "flames.hlsl"] : ["noise.hlsl", "vertex.hlsl"];
-        var vertex = ShaderCompiler.Create(device, DxcShaderStage.Vertex, vertexEntry, vertexFiles, use switch { Use.Grass => 3, Use.Surface or Use.Shadow or Use.Water or Use.Mist or Use.Glass => 2u, _ => 1 }, 0, clear && use != Use.Glass || use == Use.Water ? 0u : 1);
+        var vertex = ShaderCompiler.Create(device, DxcShaderStage.Vertex, vertexEntry, vertexFiles, use switch { Use.Grass => 3, Use.Surface or Use.Shadow or Use.Water or Use.Mist or Use.Glass => 2u, _ => 1 }, use == Use.Drops ? 1u : 0, clear && use != Use.Glass || use == Use.Water ? 0u : 1);
         var fragment = ShaderCompiler.Create(device, DxcShaderStage.Pixel, fragmentEntry, files, uniforms, textures, 0);
         // People have a second buffer, with places on a picture.
         var layout = stackalloc SDL_GPUVertexBufferDescription[2];
@@ -197,6 +200,7 @@ internal sealed unsafe class Pipelines : IDisposable
         SDL_ReleaseGPUGraphicsPipeline(device.Handle, Water);
         SDL_ReleaseGPUGraphicsPipeline(device.Handle, Glass);
         SDL_ReleaseGPUGraphicsPipeline(device.Handle, Drops);
+        SDL_ReleaseGPUGraphicsPipeline(device.Handle, Splashes);
         SDL_ReleaseGPUGraphicsPipeline(device.Handle, Flames);
         SDL_ReleaseGPUGraphicsPipeline(device.Handle, Mist);
         SDL_ReleaseGPUGraphicsPipeline(device.Handle, Sky);

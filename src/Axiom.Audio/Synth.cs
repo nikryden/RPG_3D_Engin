@@ -38,6 +38,25 @@ public static class Synth
         }), 0.8f);
     }
 
+    /// <summary>An iron hinge under load: it sticks and slips many times a second, and wood carries the sound.</summary>
+    public static float[] Creak(int seed)
+    {
+        var random = new Random(seed);
+        float root = 310 + 90 * random.NextSingle(), slow = 24 + 8 * random.NextSingle(), phase = 0, since = 0, kick = 1;
+        return Normalize(Make(0.85f, t =>
+        {
+            float shape = MathF.Sin(MathF.PI * MathF.Pow(t / 0.85f, 0.7f));
+            // Every slip rings shortly. They come faster in the middle of the movement.
+            phase += (slow + 46 * shape) / Rate;
+            since += 1f / Rate;
+            if (phase >= 1) (phase, since, kick) = (phase - 1, 0, 0.6f + 0.8f * random.NextSingle());
+            float tone = root * (1 + 0.35f * shape), ring = 0;
+            foreach (var (ratio, fade, level) in (ReadOnlySpan<(float, float, float)>)[(1, 60, 1), (2.7f, 95, 0.55f), (4.9f, 140, 0.35f)])
+                ring += level * MathF.Exp(-since * fade) * MathF.Sin(MathF.Tau * tone * ratio * since);
+            return ring * kick * shape;
+        }), 0.35f);
+    }
+
     /// <summary>Air rushing past: noise that swells and fades while its tone rises.</summary>
     public static float[] Whoosh(int seed)
     {

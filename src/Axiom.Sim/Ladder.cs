@@ -8,7 +8,7 @@ internal readonly record struct Ladder(Vector3 Foot, Vector3 Top)
 {
     /// <summary>Meters per second, and how far the body hangs back.</summary>
     public const float Speed = 0.75f;
-    private const float Away = 0.36f, Step = 0.30f;
+    private const float Away = Climbing.LadderAway, Step = 0.30f;
 
     /// <summary>The ladder between where people hold on below, and where they stand above.</summary>
     public static Ladder Between(Vector3 low, Vector3 landing)
@@ -27,6 +27,7 @@ internal readonly record struct Ladder(Vector3 Foot, Vector3 Top)
     /// <summary>Where they step on or off at the top.</summary>
     public Vector3 Landing => Top + Ahead * Step;
 
-    public Climb Pose(Vector3 feet, float up) =>
-        new(ClimbKind.Ladder, 0, feet, 0, up * Length / Climbing.LadderStride, MathF.Atan2(((Top - Foot) with { Y = 0 }).Length(), Top.Y - Foot.Y));
+    /// <summary>Off goes from 0 to 1 between the ladder and the floor above.</summary>
+    public Climb Pose(Vector3 feet, float up, float off = 0) =>
+        new(ClimbKind.Ladder, off, feet, Length, up * Length / Climbing.LadderStride, MathF.Atan2(((Top - Foot) with { Y = 0 }).Length(), Top.Y - Foot.Y));
 }

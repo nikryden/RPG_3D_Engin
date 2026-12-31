@@ -16,7 +16,7 @@ public class UpstairsTests
         .ToDictionary(n => n, n => BakedModel.Load(Repo.Model(n), levels: false)));
 
     /// <summary>A house on flat land, turned a little, with somebody who stands in it.</summary>
-    private static (GameWorld World, Matrix4x4 Place, Rise Rise) In(string house, bool above = false)
+    internal static (GameWorld World, Matrix4x4 Place, Rise Rise) In(string house, bool above = false)
     {
         var map = new WorldMap();
         var edit = new WorldEditor(map);
@@ -70,6 +70,35 @@ public class UpstairsTests
         Go(world, place, above);
         Go(world, place, rise.Foot - ahead * (rise.Ladder ? 0.7f : 0.05f));
         Assert.InRange(world.Player.Position.Y - floor, -0.08f, 0.25f); // maybe still on the lowest step
+    }
+
+    /// <summary>Not only in the middle: close to the wall or the railing, running, and holding only the key for ahead.</summary>
+    [Theory]
+    [InlineData("cottage", -0.35f, 1.9f), InlineData("cottage", 0.35f, 1.9f), InlineData("cottage", 0.30f, 5.6f), InlineData("cottage", -0.30f, 5.6f)]
+    [InlineData("farmhouse", -0.35f, 1.9f), InlineData("farmhouse", 0.35f, 1.9f), InlineData("farmhouse", 0f, 5.6f)]
+    public void StairsHaveRoomOnBothSidesAndAboveTheHead(string house, float aside, float speed)
+    {
+        var (world, place, rise) = In(house);
+        using var _ = world;
+        float floor = world.Player.Position.Y;
+        Go(world, place, rise.Foot + new Vector3(aside, 0, 0.45f));
+        var up = Vector3.TransformNormal(-Vector3.UnitZ, place) * speed;
+        int steps = 0, slow = 0;
+        while (world.Player.Position.Y < floor + rise.Top.Y - rise.Foot.Y - 0.05f && steps++ < 60 * 8)
+        {
+            float before = world.Player.Position.Y;
+            world.Advance(new(up));
+            if (steps > 60 && before < floor + 2.5f && world.Player.Speed < 0.4f) Assert.True(++slow < 15, $"stuck at {before - floor} m");
+        }
+        Assert.InRange(steps, 60, 60 * 6);
+        // Up there is room to stand upright and to turn towards the room.
+        for (int i = 0; i < 20; i++) world.Advance(new(Vector3.Normalize(up) * 1.9f));
+        Go(world, place, rise.Top + new Vector3(-1.5f, 0, -0.35f), 60 * 4);
+        Assert.True(world.FirstHit(world.Player.Position + new Vector3(0, 0.5f, 0), new(0, 1.35f, 0)) is null, "the roof is above the head");
+        // Somebody who runs down from there arrives as well.
+        Go(world, place, rise.Top + new Vector3(aside * 0.5f, 0, -0.35f));
+        Go(world, place, rise.Foot + new Vector3(0, 0, 0.4f));
+        Assert.InRange(world.Player.Position.Y - floor, -0.05f, 0.05f);
     }
 
     [Fact]
