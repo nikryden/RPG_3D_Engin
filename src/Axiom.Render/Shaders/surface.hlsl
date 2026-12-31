@@ -143,6 +143,7 @@ Material Evaluate(float3 p, float3 local, float3 n, float3 v, float distance, fl
         m.roughness = saturate(m.roughness + (worn - 0.5) * 0.35);
     }
     else if (kind == 2) Timber(m, height, thirst, local, n, side, data, more.x, pixel);
+    else if (kind == 23) Logged(m, height, thirst, local, side, data, (more.yz - 0.5) * 2.5, pixel);
     else if (kind == 3) Masonry(m, height, local, n, data, more.x, pixel);
     else if (kind == 22) Bricked(m, height, local, side, pixel);
     else if (kind == 21) Floored(m, height, tilt, local, side, pixel);

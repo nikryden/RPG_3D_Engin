@@ -51,9 +51,27 @@ internal sealed class Folk : IDisposable
         {
             Stride = walker.StrideAt(between), Speed = walker.Speed, Swimming = walker.Swimming, Airborne = !walker.OnGround && walker.Climbing is null, Rise = walker.Velocity.Y,
             Act = world.Chests.Since is null ? Act.Stand : Act.Lift, ActTime = world.Chests.Since ?? world.Time, Ground = Footing(world, at), Flight = world.FlightAt(at, walker.FacingAt(between)), Manner = walker.Manner, Effort = walker.Effort, Crouch = walker.Crouch, Climb = walker.Climbing,
-            Carried = held is null ? null : new(held.Pose(between).Translation, held.Model.Bounds.Size.X / 2 * held.Scale),
+            Handle = held?.Model.Grip is not null, Carried = held is null || held.Model.Grip is not null ? null : new(held.Pose(between).Translation, held.Model.Bounds.Size.X / 2 * held.Scale),
             LookAt = world.Village.Talk is { } talk ? Eyes(talk.With) : null,
         }, seconds);
+        hung = held?.Model.Grip is null ? 0 : MathF.Min(hung + seconds / 0.3f, 1);
+        if (held?.Model.Grip is { } grip) Hang(scene, held, grip, figures[Player].Mover, Matrix4x4.CreateRotationY(walker.FacingAt(between)) * Matrix4x4.CreateTranslation(at), between);
+    }
+
+    private float hung;
+
+    /// <summary>A thing with a handle is drawn in the hand itself. Just picked up, it is still on its way there.</summary>
+    private void Hang(Scene scene, LooseBody held, Vector3 grip, Mover mover, Matrix4x4 place, float between)
+    {
+        var (palm, along) = mover.Hand(-1);
+        (palm, along) = (Vector3.Transform(palm, place), Vector3.TransformNormal(along, place));
+        // It hangs straight down, whatever the hand does, and turns with it.
+        var turn = Quaternion.CreateFromAxisAngle(Vector3.UnitY, MathF.Atan2(-along.Z, along.X));
+        var body = held.Pose(between);
+        var from = Quaternion.CreateFromRotationMatrix(Matrix4x4.CreateScale(1 / held.Scale) * body);
+        turn = Quaternion.Slerp(from, turn, hung);
+        var at = Vector3.Lerp(body.Translation, palm - Vector3.Transform(grip * held.Scale, turn), hung * hung * (3 - 2 * hung));
+        scene.Add(models[held.Name], Matrix4x4.CreateScale(held.Scale) * Matrix4x4.CreateFromQuaternion(turn) * Matrix4x4.CreateTranslation(at));
     }
 
     private void AddVillager(Scene scene, GameWorld world, Villager person, float between, float seconds)
@@ -71,7 +89,18 @@ internal sealed class Folk : IDisposable
             Speaking = person.Speaking > 0 || chatting && MathF.Sin(world.Time * 0.9f + (person.Key.Length % 2) * MathF.PI) > 0.1f,
             LookAt = attentive ? world.Player.PositionAt(between) + new Vector3(0, 1.6f, 0) : Neighbor(world, person, chatting),
         };
+        var cutter = world.Village.Woodcutters.FirstOrDefault(w => w.Person == person);
+        var arms = Lifting.Arms(person.Act, motion.ActTime);
+        // Hands close around a full armful, and around the first piece where it lies.
+        if (cutter?.Arms > 0) motion = motion with { Carried = new(Vector3.Transform(arms, Place(motion)), 0.13f) };
         Draw(scene, world, figure, motion, seconds);
+        if (cutter?.Arms > 0) DrawArmful(scene, figure.Mover, cutter, Place(motion));
+        if (!person.Walking && motion.Act == person.Act)
+        {
+            if (cutter is not null && person.Act == Act.Chop && Chopping.Log(motion.ActTime) is var (lies, turn) && models.Has("wood/log"))
+                scene.Add(models["wood/log"], Matrix4x4.CreateFromQuaternion(turn) * Matrix4x4.CreateTranslation(lies) * Place(motion));
+            if (Kneading.DoughAt(person.Act, motion.ActTime) is { } dough && models.Has("dough")) scene.Add(models["dough"], dough, Place(motion));
+        }
         if (motion.Act == person.Act && !person.Walking && Acts.Tool(figure.Mover.Skeleton, person.Act, motion.ActTime) is { } shaft)
             DrawTool(scene, person.Act == Act.Hoe ? "tools/hoe" : "tools/axe", shaft, Place(motion));
     }
@@ -90,6 +119,23 @@ internal sealed class Folk : IDisposable
         // Feet stand in soft ground, not on it.
         scene.Add(figure.Model, Place(motion with { Position = motion.Position - new Vector3(0, figure.Sink(motion.Airborne || motion.Climb is not null ? 0 : world.SinkAt(motion.Position), seconds), 0) }),
             figure.Mover.Update(motion, seconds), world.Terrain.WaterAt(motion.Position.X, motion.Position.Z)?.Level);
+
+    /// <summary>Logs or halves on both arms, three below, then two, then one. They move along with the hands.</summary>
+    private void DrawArmful(Scene scene, Mover mover, Woodcutter cutter, Matrix4x4 place)
+    {
+        string name = cutter.Whole ? "wood/log" : "wood/half";
+        if (!models.Has(name)) return;
+        var middle = (mover.Hand(1).At + mover.Hand(-1).At) / 2 + new Vector3(0, 0.075f, 0.01f);
+        for (int i = 0; i < cutter.Arms; i++)
+        {
+            var (row, column) = i < 3 ? (0, i - 1f) : i < 5 ? (1, i - 3.5f) : (2, 0f);
+            scene.Add(models[name], (cutter.Whole ? Matrix4x4.CreateRotationY(i * 1.7f) * Matrix4x4.CreateRotationZ(MathF.PI / 2) * Matrix4x4.CreateRotationY(0.05f * (i % 3 - 1)) : Flat(i))
+                * Matrix4x4.CreateTranslation(middle + new Vector3(0.02f * (i % 2 * 2 - 1), 0.088f * row, 0.150f * column)) * place);
+        }
+
+        // The split side up or down, along X.
+        static Matrix4x4 Flat(int i) => Matrix4x4.CreateRotationZ(i % 2 == 0 ? MathF.PI / 2 : -MathF.PI / 2) * Matrix4x4.CreateTranslation(0, i % 2 == 0 ? -0.04f : 0.04f, 0) * Matrix4x4.CreateRotationY(0.07f * (i % 3 - 1));
+    }
 
     /// <summary>Tools are made upright with the butt at the origin.</summary>
     private void DrawTool(Scene scene, string name, Acts.Shaft shaft, Matrix4x4 place)

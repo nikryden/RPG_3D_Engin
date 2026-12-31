@@ -122,10 +122,10 @@ public class WaterTests
             for (int i = 0; i < mesh.Indices.Length; i += 3)
             {
                 Vector3 P(int k) => mesh.Vertices[mesh.Indices[i + k]].Position;
-                Assert.True(Vector3.Cross(P(1) - P(0), P(2) - P(0)).Y > 0.99f);
+                Assert.True(Vector3.Normalize(Vector3.Cross(P(1) - P(0), P(2) - P(0))).Y > 0.6f); // it lies on the beach, or is level
             }
         }
-        Assert.InRange(triangles, 2 * 400, 2 * 1100); // about pi x 14 x 14 cells, without holes
+        Assert.InRange(triangles, 2 * 400 + 16 * 2 * 200, 2 * 1100 + 16 * 2 * 600); // about pi x 14 x 14 cells, those at the shore in 16 parts
         Assert.Null(Waters.Build(terrain, 5, 5));
     }
 

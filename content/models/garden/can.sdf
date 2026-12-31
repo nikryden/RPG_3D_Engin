@@ -1,6 +1,7 @@
 model can
 # A watering can.
 material tin kind=metal color=#b9b8b0 rough=0.45 scale=9
+grip 0 0.365 0
 part can tin cell=0.010
   union
     subtract

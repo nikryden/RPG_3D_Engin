@@ -10,7 +10,7 @@ namespace Axiom.Tests;
 
 public class ClimbTests(ITestOutputHelper say)
 {
-    private static readonly Dictionary<string, Lazy<BakedModel>> Models = ((string[])["fence", "crate", "rock", "bench", "table"])
+    private static readonly Dictionary<string, Lazy<BakedModel>> Models = ((string[])["fence", "crate", "rock", "bench", "table", "home/counter", "home/chest"])
         .ToDictionary(n => n, n => new Lazy<BakedModel>(() => BakedModel.Load(Path.Combine(Repo.Root, "content", "models", n + ".sdf"), levels: false)));
 
     /// <summary>A world with one thing 3 m ahead of the player, who looks along +Z.</summary>
@@ -46,7 +46,7 @@ public class ClimbTests(ITestOutputHelper say)
         Assert.InRange(world.Player.Position.Y - world.Terrain.Height(world.Player.Position.X, world.Player.Position.Z), -0.1f, 0.2f);
     }
 
-    [Theory, InlineData("rock", false, 1.7f), InlineData("table", false, 1f), InlineData("crate", true, 1.6f)]
+    [Theory, InlineData("rock", false, 1.7f), InlineData("home/counter", false, 1f), InlineData("home/chest", false, 1.4f), InlineData("crate", true, 1.6f)]
     public void WalkersClimbOntoThings(string model, bool loose, float scale)
     {
         using var world = With(model, loose, scale);

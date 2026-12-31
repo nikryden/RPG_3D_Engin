@@ -25,6 +25,7 @@ public static class WorldFile
         Line($"world {map.Name}");
         Line($"hour {map.Hour:0.##}");
         if (map.Weather != WeatherKind.Sunny) Line($"weather {map.Weather.ToString().ToLowerInvariant()}");
+        if (map.Mud != WorldMap.UsualMud) Line($"mud {map.Mud:0.##}");
         Line($"start {map.Start.X:0.##} {map.Start.Y:0.##}");
         foreach (var t in map.Things.Values)
             Line($"thing {t.Model} at {t.X:0.###} {t.Above:0.###} {t.Z:0.###} turn {t.Turn:0.#} scale {t.Scale:0.###} {(t.Loose ? "loose" : "fixed")}");
@@ -73,6 +74,7 @@ public static class WorldFile
                 {
                     case "world": map.Name = w[1]; break;
                     case "hour": map.Hour = Number(w[1]); break;
+                    case "mud": map.Mud = Math.Clamp(Number(w[1]), 0, 1); break;
                     case "weather":
                         map.Weather = Enum.TryParse<WeatherKind>(w[1], true, out var kind) && !char.IsDigit(w[1][0]) ? kind
                             : throw new FormatException($"unknown weather '{w[1]}'");

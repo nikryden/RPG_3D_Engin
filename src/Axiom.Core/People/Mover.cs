@@ -18,6 +18,8 @@ public readonly record struct Motion(Vector3 Position, float Facing)
     public float ActTime { get; init; }
     /// <summary>The middle of what is held in both arms, and half its width.</summary>
     public Vector4? Carried { get; init; }
+    /// <summary>Something hangs from the right hand.</summary>
+    public bool Handle { get; init; }
     public Vector3? LookAt { get; init; }
     public bool Speaking { get; init; }
     /// <summary>How a mood shows, or null for calm.</summary>
@@ -39,7 +41,7 @@ public sealed class Mover(Skeleton skeleton, int seed, bool sword = false)
     public Skeleton Skeleton => skeleton;
     private readonly Pose pose = new(skeleton);
     private bool begun;
-    private float clock = seed * 7.13f, speed, going, wet, air, carrying, looking, shuffle, afloat, hurry, bank, step, change = 1, facing = float.NaN;
+    private float clock = seed * 7.13f, speed, going, wet, air, carrying, gripping, looking, shuffle, afloat, hurry, bank, step, change = 1, facing = float.NaN;
     private float stairs, speedBefore, breath, dip, dipSpeed, fell, hold, height, climbing;
     private int lead = 1;
     private Climb climb;
@@ -50,6 +52,9 @@ public sealed class Mover(Skeleton skeleton, int seed, bool sword = false)
     private Stance last;
     private Vector2 look;
     private Vector3 held;
+
+    /// <summary>What the left (1) or right (-1) hand holds now. See <see cref="Pose.Palm"/>.</summary>
+    public (Vector3 At, Vector3 Along) Hand(int side) => pose.Palm(side);
 
     /// <summary>Call once per frame.</summary>
     public Pose Update(in Motion m, float seconds)
@@ -70,6 +75,7 @@ public sealed class Mover(Skeleton skeleton, int seed, bool sword = false)
         Follow(ref afloat, m.Swimming ? MathF.Min(m.Speed, 1.2f) : 0, 2.5f);
         Follow(ref air, m.Airborne && !m.Swimming ? 1 : 0, 10);
         Follow(ref carrying, m.Carried is null ? 0 : 1, 9);
+        Follow(ref gripping, m.Handle ? 1 : 0, 9);
         Follow(ref shuffle, m.Speed < 0.25f ? Math.Clamp(MathF.Abs(rate) / 2.5f, 0, 1) : 0, 8);
 
         // One activity turns into the next. Whoever is seen for the first time is already busy.
@@ -123,6 +129,7 @@ public sealed class Mover(Skeleton skeleton, int seed, bool sword = false)
         }
         if (m.Carried is { } thing) held = Vector3.Transform(thing.AsVector3() - m.Position, Quaternion.CreateFromAxisAngle(Vector3.UnitY, -m.Facing));
         if (carrying > 0.01f) Hold(ref stance, m.Carried?.W ?? 0.15f);
+        if (gripping > 0.01f) Grip(ref stance, m);
         LookAround(ref stance, m, seconds);
 
         stance.Solve(pose);
@@ -219,6 +226,18 @@ public sealed class Mover(Skeleton skeleton, int seed, bool sword = false)
         }
         stance.HandsFixed = float.Lerp(stance.HandsFixed, 1, carrying);
         stance.Spine.X -= 0.06f * carrying;
+    }
+
+    /// <summary>One arm hangs down with a weight in the hand. It swings less than an empty one.</summary>
+    private void Grip(ref Stance stance, in Motion m)
+    {
+        float swing = going * MathF.Min(0.05f + 0.02f * speed, 0.12f) * MathF.Sin(m.Stride * MathF.Tau), t = gripping * gripping * (3 - 2 * gripping);
+        // The wrist is above the fingers, and a palm away from the handle.
+        stance.Right.Hand = Vector3.Lerp(stance.Right.Hand, Acts.Handle + new Vector3(0.012f, 0.088f + 0.4f * MathF.Abs(swing) * going, -0.012f + swing) + stance.Shift with { Z = 0 }, t);
+        stance.Right.Elbow = Vector3.Lerp(stance.Right.Elbow, new(-0.6f, 0, -1), t);
+        stance.Right.Curl = float.Lerp(stance.Right.Curl, 1.35f, t);
+        stance.Right.Shoulder.X -= 0.05f * t;
+        stance.Spine.Z -= 0.03f * t;
     }
 
     private void LookAround(ref Stance stance, in Motion m, float seconds)

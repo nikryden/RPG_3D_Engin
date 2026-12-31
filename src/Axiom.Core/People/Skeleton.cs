@@ -34,6 +34,21 @@ public sealed class Skeleton
     /// <summary>The same joint on the left (1) or the right (-1).</summary>
     public static Joint Side(Joint left, int side) => side > 0 ? left : left < Joint.RightCollar ? left + (Joint.RightCollar - Joint.LeftCollar) : left + (Joint.RightLeg - Joint.LeftLeg);
 
+    /// <summary>How the hand must be turned in the space of the body so that its fingers and its palm look in two directions.</summary>
+    public Quaternion HandTowards(int side, Vector3 fingers, Vector3 palm)
+    {
+        var way = Way(Side(Joint.LeftHand, side), Side(Joint.LeftMiddle1, side));
+        var inside = Vector3.Cross(this[Side(Joint.LeftIndex1, side)] - this[Side(Joint.LeftLittle1, side)], way) * -side;
+        return Quaternion.Normalize(Quaternion.CreateFromRotationMatrix(Matrix4x4.Transpose(Basis(way, inside)) * Basis(fingers, palm)));
+
+        static Matrix4x4 Basis(Vector3 a, Vector3 b)
+        {
+            b = Vector3.Normalize(b - a * Vector3.Dot(a, b));
+            var c = Vector3.Cross(a, b);
+            return new(a.X, a.Y, a.Z, 0, b.X, b.Y, b.Z, 0, c.X, c.Y, c.Z, 0, 0, 0, 0, 1);
+        }
+    }
+
     /// <summary>From a joint towards the next one.</summary>
     public Vector3 Way(Joint from, Joint to) => Vector3.Normalize(this[to] - this[from]);
     public float Length(Joint from, Joint to) => Vector3.Distance(this[from], this[to]);

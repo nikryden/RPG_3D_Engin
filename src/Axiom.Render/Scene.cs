@@ -31,6 +31,10 @@ public sealed class Scene
     public List<Vector4> Fires { get; } = [];
     /// <summary>Rings that grow in the water: a position and, in W, a strength from 0 to 1, and an age in seconds. The last 48 count.</summary>
     public List<(Vector4 Place, float Age)> Ripples { get; } = [];
+    /// <summary>Clouds of mud in the water: a position and, in W, how thick from 0 to 1, and an age in seconds. The last 24 count.</summary>
+    public List<(Vector4 Place, float Age)> Silt { get; } = [];
+    /// <summary>How muddy the water is, from 0 to 1.</summary>
+    public float Mud { get; set; }
     /// <summary>Seconds, for waves. Separate, so things float exactly on the waves of the simulation.</summary>
     public float WaterTime { get; set; }
     public Weather Weather { get; set; } = Weather.Of(WeatherKind.Sunny);
@@ -50,6 +54,14 @@ public sealed class Scene
         world.M14 = water ?? 0;
         foreach (var fire in model.Fires) Fires.Add(new(Vector3.Transform(fire.AsVector3(), world), fire.W * world.GetRow(1).AsVector3().Length()));
         foreach (var smoke in model.Smokes) Smokes.Add(Vector3.Transform(smoke, world));
+        Items.Add((model, world));
+    }
+
+    /// <summary>Adds dough. The vertex shader folds and flattens it, in the space of whoever kneads it.</summary>
+    public void Add(GpuModel model, in Dough dough, Matrix4x4 person)
+    {
+        var world = Matrix4x4.CreateTranslation(dough.At) * person;
+        (world.M24, world.M34, world.M44) = (1 + dough.Press, dough.Turn, dough.Fold);
         Items.Add((model, world));
     }
 
@@ -74,5 +86,6 @@ public sealed class Scene
         Smokes.Clear();
         Fires.Clear();
         Ripples.Clear();
+        Silt.Clear();
     }
 }

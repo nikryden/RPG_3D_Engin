@@ -63,6 +63,14 @@ internal static class Scripts
         var world = game.World;
         for (int i = 0; i < steps; i++)
         {
+            if (play == "lantern")
+            {
+                var lamp = world.Physics.Loose.Where(b => b.Model.Grip is not null).MinBy(b => Vector3.Distance(b.Center, world.Player.Position))!;
+                var to = (lamp.Center - world.Player.Position) with { Y = 0 };
+                world.Advance(world.Carrying is not null ? new(game.FromCamera(0, 1) * (run ? 5.6f : 1.9f)) : new(to.Length() > 0.7f ? Vector3.Normalize(to) * 1.9f : default, Use: to.Length() <= 0.7f, Aim: to));
+                film?.Step(i);
+                continue;
+            }
             // The scripts turn towards the single crate, pick it up and maybe throw it.
             var toCrate = Vector3.Normalize(new Vector3(-1.4f, 0, -2.1f) - world.Player.Position with { Y = 0 });
             world.Advance(play switch

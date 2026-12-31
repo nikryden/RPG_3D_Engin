@@ -7,7 +7,7 @@ The game is original: no names, characters, maps, text, art or music from other 
 - Build: `dotnet build -c Release`   Test: `dotnet test -c Release`
 - Tool: `src/Axiom.Tool/bin/Release/net11.0/axiom.exe check|render <file.sdf> [--out f.png --size 512 --views 4 --yaw --pitch]`
 - Game: `src/Hearthlight/bin/Release/net11.0/Hearthlight.exe`; options are listed at the top of its Program.cs
-- See a change without a window: `Hearthlight.exe --shot out/a.png --time 18 --yaw 75 --play walk|run|prints|carry|throw|edit|ground|water|swim|talk|jump|climb-fence|climb-rock|upstairs|downstairs|chest --weather rain --seconds 3 --turn 150` (`--turn` looks back afterwards)
+- See a change without a window: `Hearthlight.exe --shot out/a.png --time 18 --yaw 75 --play walk|run|prints|carry|throw|edit|ground|water|swim|talk|jump|lantern|climb-fence|climb-rock|upstairs|downstairs|chest --weather rain --seconds 3 --turn 150` (`--turn` looks back afterwards, `--watch torvin` looks at a villager)
 - See a movement: add `--frames 12 --from 1 --turn 80 --world nowhere` for pictures side by side, drawn as in play. `--mood sad` works too
 
 ## Map
@@ -38,13 +38,16 @@ The game is original: no names, characters, maps, text, art or music from other 
 - Under a roof, keep 0.35 m free between railing and thatch, or nobody gets past the stairs. A place on an upper floor has its height in `above`.
 - Furniture is in `content/models/home`, one thing each, and stands 0.10 above the ground in houses. A model has at most one `light`.
 - A model with a `lid` line is a chest (`Chests` in Axiom.Sim): the lid is a model of its own, turned around its hinge. Leave 0.3 m behind it.
+- A model with a `grip` line hangs from the closed hand (`Pose.Palm`, `Folk.Hang`), everything else is carried in front.
+- `Chopping` and `Kneading` (Core/People) say where axe, logs, hands and dough are at each moment; `Woodcutter` (Sim) turns that into wood that splits, is gathered and delivered. The dough bends in vertex.hlsl (`Knead`) by the numbers of `Dough`.
+- `Breakers` in waves.hlsl moves the edge of the water; the sheet lies 1.5 cm above the sand up to `Shoreline.Reach`. `Silt` are clouds of mud, `mud` in a world file is how muddy all water is.
 - Windows (`Pane`) are drawn after water by `GlassLayer`, pane by pane from far to near, with flames in between. They cast no shadow, so the sun shines in. Look is in glass.hlsl.
 - Only a lamp outdoors or in the player's own house casts shadows. Furniture casts them only there.
 - `FromAbove` draws roofs, ground and water from straight above into layer 3 of the sun maps while it is wet or snowy. `Open` in light.hlsl asks it whether rain reaches a place, and splashes (rain.hlsl) take their height from it. Rings in puddles and lakes are `Rings` in ground.hlsl.
 - `SdfNode.GrainAt` tells which beam, board or stone a place is on. `BakedModel.Grained` stores it per triangle, building.hlsl draws it. New shapes with pieces override it.
 - Thatch is a solid body plus loose straw: `grow` with `leaf=straw`. Straw casts no shadow.
 - Finished models and shaders are kept in `model-cache` and `shader-cache` next to the program. They notice changes by themselves.
-- `MaterialKind` numbers are used in surface.hlsl. `Vertex.Data` means paint and nearby water on ground, flow, depth, wildness, fall and rapids on water (see `Waters.Build`), and shade and sway on plants.
+- `MaterialKind` numbers are used in surface.hlsl. `Vertex.Data` means paint and nearby water on ground, flow, depth, wildness, fall and rapids on water (see `Waters.Build`; in calm water fall holds the distance to the shore, `Shoreline`), and shade and sway on plants.
 - Shaders return light through `Finish`, which squeezes it below 1. `Lens` turns it into the picture: dark corners, sunbeams, glow, colors.
 - Leaves and blossoms that cover a shape are a `Growth` (`grow` and `bloom` in .sdf files), those on a plant are `Blossoms`.
 - Paint has seven kinds, one byte each. Cobble and field, the last two, move to bytes 6 and 7 in ground vertices because byte 5 is water nearby. That is full.

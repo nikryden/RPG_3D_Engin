@@ -10,9 +10,11 @@ namespace Axiom.Render;
 /// <summary>Draws lakes and rivers over the finished world. How water looks is decided in water.hlsl.</summary>
 internal sealed unsafe class WaterLayer(Pipelines pipelines)
 {
-    private const int MostRipples = 48;
+    private const int MostRipples = 48, MostSilt = 24;
     [InlineArray(MostRipples)] private struct Places { private Vector4 first; }
     [InlineArray(MostRipples / 4)] private struct Packed { private Vector4 first; }
+    [InlineArray(MostSilt)] private struct Clouds { private Vector4 first; }
+    [InlineArray(MostSilt / 4)] private struct CloudAges { private Vector4 first; }
 
     /// <summary>Must match the Water block in waves.hlsl.</summary>
     [StructLayout(LayoutKind.Sequential)]
@@ -22,6 +24,8 @@ internal sealed unsafe class WaterLayer(Pipelines pipelines)
         public Vector4 Breeze, Screen;
         public Places Ripples;
         public Packed Ages;
+        public Clouds Silt;
+        public CloudAges SiltAges;
     }
 
     /// <summary>Must match the Mist block in mist.hlsl.</summary>
@@ -49,7 +53,7 @@ internal sealed unsafe class WaterLayer(Pipelines pipelines)
         {
             View = view.ViewProjection,
             Breeze = new(Weather.WindDirection, scene.Weather.Wind, scene.WaterTime),
-            Screen = new(1f / width, 1f / height, 0, 0),
+            Screen = new(1f / width, 1f / height, scene.Mud, 0),
         };
         int count = Math.Min(scene.Ripples.Count, MostRipples);
         for (int i = 0; i < count; i++)
@@ -59,6 +63,7 @@ internal sealed unsafe class WaterLayer(Pipelines pipelines)
             water.Ripples[i] = place;
             water.Ages[i / 4][i % 4] = age;
         }
+        for (int i = 0; i < Math.Min(scene.Silt.Count, MostSilt); i++) (water.Silt[i], water.SiltAges[i / 4][i % 4]) = scene.Silt[^(i + 1)];
 
         SDL_BindGPUGraphicsPipeline(pass, pipelines.Water);
         SDL_PushGPUVertexUniformData(commands, 0, (nint)(&view), (uint)sizeof(ViewUniforms));

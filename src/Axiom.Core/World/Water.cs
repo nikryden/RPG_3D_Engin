@@ -48,7 +48,8 @@ public static class Waters
     /// The surface of the water in one chunk, or null when it is dry. Data holds the flow (offset 128, 32 per m/s)
     /// the depth (0 to 255 is 0 to 5.1 m), how wild the water is below a fall,
     /// how far it has fallen (two bytes, 1/2048 m), in which layer of the fall it is, and how rough
-    /// rapids are.
+    /// rapids are. In calm water the two bytes hold how far away the shore is (see <see cref="Shoreline"/>). There the
+    /// surface goes on over the beach, just above the sand, so that waves can run up.
     /// </summary>
     public static Mesh? Build(Terrain terrain, int chunkX, int chunkZ)
     {
@@ -59,17 +60,28 @@ public static class Waters
         const int far = 8;
         var falls = Waterfalls.Between(terrain, x0 - far, z0 - far, x0 + n + far, z0 + n + far);
         var falling = new FallingWater(terrain);
+        var shore = new Shoreline(terrain, chunkX, chunkZ);
+        var near = new bool[side * side]; // the shore is close by, and no fall
+        var land = new float[side * side];
         var above = new bool[side * side]; // the water is, or almost is, above the ground here
         for (int j = 0; j <= n; j++)
             for (int i = 0; i <= n; i++)
             {
                 int x = x0 + i, z = z0 + j;
                 var (level, flow) = terrain.Edits.WaterAt(x, z);
-                if (level == 0) continue;
+                land[j * side + i] = terrain.Height(x, z);
+                if (level == 0)
+                {
+                    if (shore.LevelAt(x, z) is not { } beside || beside > land[j * side + i]) continue; // never out over lower land
+                    vertices[j * side + i] = new(new(x, beside, z), Vector3.UnitY, 128 | 128 << 8);
+                    near[j * side + i] = shore.At(x, z, beside - land[j * side + i]) > -Shoreline.Reach;
+                    continue;
+                }
                 // Close to a fall the levels in between belong to one of the two pools.
                 var spot = falling.At(x, z);
                 level = spot.Level;
-                float depth = level - terrain.Height(x, z);
+                float depth = level - land[j * side + i];
+                near[j * side + i] = !spot.Falls && MathF.Abs(shore.At(x, z, depth)) < 3;
                 float At(int dx, int dz) => terrain.Edits.WaterAt(x + dx, z + dz).Level is not 0 and var l ? l : level;
                 ulong data = (ulong)(byte)((sbyte)(flow & 255) + 128) | (ulong)(byte)((sbyte)(flow >> 8) + 128) << 8 | (ulong)Math.Clamp(depth * 50, 0, 255) << 16;
                 float wild = 0;
@@ -97,10 +109,18 @@ public static class Waters
             for (int i = 0; i < n; i++)
             {
                 int a = j * side + i, b = a + 1, c = a + side, d = c + 1;
-                if (!(above[a] || above[b] || above[c] || above[d])) continue;
+                float Level(int k) => vertices[k].Position.Y;
+                // Not beside a fall, where the two pools would be joined by a wall of water.
+                bool beach = (near[a] || near[b] || near[c] || near[d])
+                    && MathF.Max(MathF.Max(Level(a), Level(b)), MathF.Max(Level(c), Level(d))) - MathF.Min(MathF.Min(Level(a), Level(b)), MathF.Min(Level(c), Level(d))) < 0.35f;
+                if (!(above[a] || above[b] || above[c] || above[d] || beach)) continue;
                 if (vertices[a].Normal == default || vertices[b].Normal == default || vertices[c].Normal == default || vertices[d].Normal == default) continue;
-                if (falling.Add(x0 + i, z0 + j, [vertices[a].Data, vertices[c].Data, vertices[d].Data, vertices[b].Data], points, indices)) continue;
-                if ((vertices[a].Data | vertices[b].Data | vertices[c].Data | vertices[d].Data) >> 56 != 0) AddFine(vertices[a], vertices[b], vertices[c], vertices[d], points, indices);
+                bool Real(int di, int dj) => terrain.Edits.WaterAt(x0 + i + di, z0 + j + dj).Level != 0;
+                bool real = Real(0, 0) && Real(1, 0) && Real(0, 1) && Real(1, 1);
+                if (real && falling.Add(x0 + i, z0 + j, [vertices[a].Data, vertices[c].Data, vertices[d].Data, vertices[b].Data], points, indices)) continue;
+                if (beach) AddFine(vertices[a], vertices[b], vertices[c], vertices[d], points, indices, shore, new(land[a], land[b], land[c], land[d]));
+                else if (!real) continue;
+                else if ((vertices[a].Data | vertices[b].Data | vertices[c].Data | vertices[d].Data) >> 56 != 0) AddFine(vertices[a], vertices[b], vertices[c], vertices[d], points, indices);
                 else indices.AddRange([Use(a), Use(c), Use(d), Use(a), Use(d), Use(b)]);
             }
         return indices.Count == 0 ? null : new([.. points], [.. indices]);
@@ -109,8 +129,11 @@ public static class Waters
     /// <summary>Faster water than this, in m/s, stands in waves.</summary>
     private const float Rapid = 1.1f;
 
-    /// <summary>A cell with 4 x 4 parts, so that the waves of rapids have room. Corners along X first, then along Z.</summary>
-    private static void AddFine(Vertex a, Vertex b, Vertex c, Vertex d, List<Vertex> points, List<uint> indices)
+    /// <summary>
+    /// A cell with 4 x 4 parts, so that the waves of rapids and the edge of the water have room. Corners along X first,
+    /// then along Z. Land is the height of the ground at the corners.
+    /// </summary>
+    private static void AddFine(Vertex a, Vertex b, Vertex c, Vertex d, List<Vertex> points, List<uint> indices, Shoreline? shore = null, Vector4 land = default)
     {
         const int n = 4;
         uint first = (uint)points.Count;
@@ -124,7 +147,14 @@ public static class Waters
                 ulong data = 0;
                 for (int shift = 0; shift < 64; shift += shift == 24 ? 32 : 8)
                     data |= (ulong)MathF.Round((a.Data >> shift & 255) * weights.X + (d.Data >> shift & 255) * weights.Y + (other.Data >> shift & 255) * weights.Z) << shift;
-                points.Add(new(a.Position * weights.X + d.Position * weights.Y + other.Position * weights.Z,
+                var at = a.Position * weights.X + d.Position * weights.Y + other.Position * weights.Z;
+                if (shore is not null)
+                {
+                    float ground = land.X * weights.X + land.W * weights.Y + (v > u ? land.Z : land.Y) * weights.Z;
+                    data |= Shoreline.Pack(shore.At(at.X, at.Z, at.Y - ground)) << 32;
+                    at.Y = MathF.Max(at.Y, ground + 0.015f);
+                }
+                points.Add(new(at,
                     Vector3.Normalize(a.Normal * weights.X + d.Normal * weights.Y + other.Normal * weights.Z), data));
             }
         for (uint j = 0; j < n; j++)

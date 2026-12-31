@@ -9,11 +9,11 @@ namespace Axiom.Tests;
 
 public class VillageTests
 {
-    private static readonly Lazy<Dictionary<string, BakedModel>> Models = new(() => Valley().Things.Values.Select(t => t.Model).Append("cottage").Distinct()
+    internal static readonly Lazy<Dictionary<string, BakedModel>> Models = new(() => Valley().Things.Values.Select(t => t.Model).Append("cottage").Append("wood/half").Distinct()
         .AsParallel().ToDictionary(n => n, n => BakedModel.Load(Repo.Model(n), levels: false)));
 
-    private static WorldMap Valley() => WorldFile.Load(Path.Combine(Repo.Root, "content", "worlds", "valley.world"));
-    private static Dictionary<string, PersonCard> Cards(WorldMap map) => map.People.ToDictionary(n => n, n => PersonCard.Load(Path.Combine(Repo.Root, "content", "people", n + ".person")));
+    internal static WorldMap Valley() => WorldFile.Load(Path.Combine(Repo.Root, "content", "worlds", "valley.world"));
+    internal static Dictionary<string, PersonCard> Cards(WorldMap map) => map.People.ToDictionary(n => n, n => PersonCard.Load(Path.Combine(Repo.Root, "content", "people", n + ".person")));
     private static Vector2 Flat(Vector3 p) => new(p.X, p.Z);
 
     [Fact]
@@ -75,9 +75,11 @@ public class VillageTests
                 var place = map.Places[duty.Place];
                 bool there = !p.Walking && p.Act == duty.Act && Vector2.Distance(Flat(p.Position), new(place.X, place.Z)) < 0.05f
                     && (p.Act != Act.Sleep || MathF.Abs(p.Position.Y - map.PositionOf(place).Y) < 0.05f);
+                there |= duty.Act == Act.Chop && p.OnErrand; // carrying wood is part of it, and what is in the arms is delivered before a meal
+                float patience = p.Card.Day.Any(d => d.Act == Act.Chop) ? 100 : 45;
                 late[p.Key] = there ? 0 : late.GetValueOrDefault(p.Key) + Physics.Step;
                 if (there) arrived.Add((p.Key, duty.Hour));
-                Assert.True(late[p.Key] < 45, $"{p.Key} does not get to {duty.Place}, and is at {p.Position}");
+                Assert.True(late[p.Key] < patience, $"{p.Key} does not get to {duty.Place}, and is at {p.Position}");
                 Assert.InRange(p.Speed, 0, 1.8f);
             }
         }

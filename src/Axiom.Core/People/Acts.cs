@@ -3,7 +3,7 @@ using System.Numerics;
 namespace Axiom.Core.People;
 
 /// <summary>What somebody can be doing. The names are used in people files.</summary>
-public enum Act { Stand, Sit, Sleep, Knead, Hoe, Chop, Warm, Talk, Mend, Lift }
+public enum Act { Stand, Sit, Sleep, Knead, Hoe, Chop, Warm, Talk, Mend, Lift, Pick, Put, Cover }
 
 /// <summary>The movements that belong to work and rest. Time is in seconds. Everything repeats.</summary>
 public static class Acts
@@ -11,10 +11,13 @@ public static class Acts
     /// <summary>How high a bench is. People sit at the place of the bench, facing away from it.</summary>
     public const float SeatHeight = 0.45f, TableHeight = 0.90f;
 
+    /// <summary>Where the right hand holds a handle: beside the leg, a little to the front.</summary>
+    public static readonly Vector3 Handle = new(-0.30f, 0.80f, 0.13f);
+
     public static Stance At(Skeleton s, Act act, float time) => act switch
     {
-        Act.Sit => Sit(s, time), Act.Sleep => Sleep(s, time), Act.Knead => Knead(s, time), Act.Hoe => Hoe(s, time), Act.Chop => Chop(s, time),
-        Act.Warm => Warm(s, time), Act.Talk => Talk(s, time), Act.Mend => Mend(s, time), Act.Lift => Lift(s, time), _ => Stand(s, time),
+        Act.Sit => Sit(s, time), Act.Sleep => Sleep(s, time), Act.Knead or Act.Cover => Kneading.At(s, act, time), Act.Hoe => Hoe(s, time), Act.Chop => Chopping.At(s, time),
+        Act.Warm => Warm(s, time), Act.Talk => Talk(s, time), Act.Mend => Mend(s, time), Act.Lift => Lift(s, time), Act.Pick or Act.Put => Lifting.At(s, act, time), _ => Stand(s, time),
     };
 
     private static float Wave(float time, float seconds, float shift = 0) => MathF.Sin((time / seconds + shift) * MathF.Tau);
@@ -142,26 +145,6 @@ public static class Acts
         return stance;
     }
 
-    /// <summary>Pushes dough on a table in front.</summary>
-    public static Stance Knead(Skeleton s, float time)
-    {
-        var stance = Stance.Standing(s);
-        float t = time / 1.5f % 1, push = 0.5f - 0.5f * MathF.Cos(t * MathF.Tau), side = Wave(time, 6);
-        stance.Shift = new(0.01f * side, -0.03f - 0.012f * push, 0.02f + 0.035f * push);
-        stance.Hips = new(0.10f + 0.04f * push, 0, 0);
-        stance.Spine = new(0.16f + 0.05f * push, 0.04f * side, 0);
-        stance.Chest = new(0.10f + 0.03f * push, 0, 0);
-        stance.Look = new(0.05f * side, 0.50f);
-        stance.Left.Foot.Z += 0.06f;
-        stance.Right.Foot.Z -= 0.10f;
-        float forward = s[Joint.Hips].Z + 0.36f + 0.13f * push, height = TableHeight + 0.075f + 0.045f * (1 - push);
-        stance.Left.Hand = new(0.075f + 0.01f * side, height, forward);
-        stance.Right.Hand = new(-0.075f + 0.01f * side, height + 0.01f, forward - 0.02f);
-        stance.Left.Curl = stance.Right.Curl = 0.55f - 0.25f * push;
-        stance.HandsFixed = 1;
-        return stance;
-    }
-
     /// <summary>Where a long tool is: its two ends, in the space of the body.</summary>
     public readonly record struct Shaft(Vector3 Butt, Vector3 Head);
 
@@ -174,14 +157,7 @@ public static class Acts
             float t = time / 2.1f % 1, up = World.Terrain.Smooth(0, 0.35f, t) - World.Terrain.Smooth(0.42f, 0.60f, t), pull = World.Terrain.Smooth(0.62f, 0.95f, t);
             return new(new(-0.22f, 0.93f + 0.10f * up, z + 0.10f - 0.10f * pull), new(0.12f, 0.02f + 0.50f * up, z + 1.12f - 0.22f * pull * (1 - up) - 0.05f * up));
         }
-        if (act == Act.Chop)
-        {
-            // Up over the shoulder, down fast, and a rest.
-            float t = time / 3.2f % 1, up = World.Terrain.Smooth(0.10f, 0.48f, t) - MathF.Pow(World.Terrain.Smooth(0.52f, 0.68f, t), 1.6f);
-            float turn = float.Lerp(-0.22f, 2.35f, up);
-            var butt = Vector3.Lerp(new(0, 0.80f, z + 0.34f), new(0.02f, 1.42f, z + 0.24f), up);
-            return new(butt, butt + new Vector3(-0.10f * up, MathF.Sin(turn), MathF.Cos(turn)) * 0.74f);
-        }
+        if (act == Act.Chop) return Chopping.Axe(time);
         return null;
     }
 
@@ -199,23 +175,8 @@ public static class Acts
         return Holding(stance, tool, right: 0.05f, left: 0.24f);
     }
 
-    private static Stance Chop(Skeleton s, float time)
-    {
-        var stance = Stance.Standing(s);
-        var tool = Tool(s, Act.Chop, time)!.Value;
-        float up = Math.Clamp((tool.Head.Y - 0.7f) / 1.1f, 0, 1);
-        stance.Shift = new(0, -0.03f - 0.05f * (1 - up), -0.03f * (1 - up));
-        stance.Hips = new(float.Lerp(0.20f, -0.02f, up), 0, 0);
-        stance.Spine = new(float.Lerp(0.24f, -0.08f, up), 0, 0);
-        stance.Chest = new(float.Lerp(0.18f, -0.06f, up), 0, 0);
-        stance.Look = new(0, 0.42f);
-        stance.Left.Foot.X += 0.09f;
-        stance.Right.Foot.X -= 0.09f;
-        return Holding(stance, tool, right: 0.62f - 0.42f * (1 - up), left: 0.06f);
-    }
-
     /// <summary>Puts the hands on a shaft, each at a share of its length.</summary>
-    private static Stance Holding(Stance stance, Shaft tool, float right, float left)
+    internal static Stance Holding(Stance stance, Shaft tool, float right, float left)
     {
         // The wrist is a little beside the shaft, because the fingers close around it.
         stance.Left.Hand = Vector3.Lerp(tool.Butt, tool.Head, left) + new Vector3(0.035f, 0.02f, -0.075f);

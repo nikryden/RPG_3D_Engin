@@ -9,6 +9,9 @@ namespace Axiom.Core.Sdf;
 /// </summary>
 public readonly record struct Grain(Vector3 Along, float Own, float Gap)
 {
+    /// <summary>In a log: how far from its heart, across it, where the bark is at a distance of 1.</summary>
+    public Vector2 Heart { get; init; }
+
     /// <summary>Another number for each copy or part.</summary>
     public Grain Part(int number) => this with { Own = Frac(Own + number * 0.61803f) };
 

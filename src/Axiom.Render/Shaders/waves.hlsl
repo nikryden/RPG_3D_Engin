@@ -7,9 +7,11 @@ cbuffer Water : register(b1, space3)
 {
     row_major float4x4 View; // the camera
     float4 Breeze;           // wind direction x and z, strength, seconds
-    float4 Screen;           // size of a pixel, 0 to 1
+    float4 Screen;           // size of a pixel, 0 to 1. Then how muddy the water is
     float4 Ripples[48];      // where something moved in the water: x, height, z, strength. Newest first
     float4 Ages[12];         // how long ago, in seconds, four in each
+    float4 Silt[24];         // mud that was stirred up: x, height, z, strength. Newest first
+    float4 SiltAges[6];
 };
 
 /// Long waves: height, then slopes along x and z. Must match Swell in Water.cs.
@@ -165,6 +167,83 @@ float Web(float2 xz, float2 flow, float amount)
     }
     float edge = lerp(0.95, 0.30, amount);
     return smoothstep(edge, edge + 0.20, sum);
+}
+
+/// Foam on a beach: bubbles of all sizes with thin white walls. With less foam the holes get bigger. Amount is 0 to 1.
+float Lace(float2 xz, float amount)
+{
+    xz += (float2(Noise2(xz * 1.3), Noise2(xz * 1.3 + 17)) - 0.5) * 0.5;
+    amount *= 0.55 + 0.85 * Fbm2(xz * 1.4 + 3); // thick here, almost gone there
+    float white = 0, size = 3.7;
+    for (int k = 0; k < 3; k++)
+    {
+        float2 p = xz * size + k * 11.3, cell = floor(p);
+        float first = 9, second = 9;
+        for (int j = -1; j <= 1; j++)
+            for (int i = -1; i <= 1; i++)
+            {
+                float2 c = cell + float2(i, j);
+                float d = length(c + float2(Hash2(c), Hash2(c + 57.3)) - p);
+                if (d < first) { second = first; first = d; } else second = min(second, d);
+            }
+        float wall = lerp(-0.10, 0.80, amount) * lerp(0.35, 1.65, Noise2(p * 0.9 + 5));
+        white = max(white, smoothstep(wall + 0.10, wall - 0.12, second - first) * (0.75 + 0.25 * amount));
+        size *= 1.9;
+    }
+    return white;
+}
+
+struct Surf
+{
+    float reach; // how far the water has run up on land, in meters
+    float wet;   // how far up the sand is still wet
+    float foam;  // how much foam lies here, 0 to 1
+    float rim;   // the white edge in front
+    float crest; // slope of the wave that comes in, towards the shore
+};
+
+/// Small waves that run up a beach: fast up, slowly back. Two take turns, and each has an edge of its own. Shore is the
+/// distance to the calm waterline, above 0 in the water.
+Surf Breakers(float2 xz, float shore, float strength)
+{
+    Surf o = (Surf)0;
+    for (int k = 0; k < 2; k++)
+    {
+        float turn = Breeze.w / 9 + Noise2(xz * 0.09) * 1.6 + k * 0.5, own = floor(turn), phase = turn - own;
+        float lobes = Noise2(xz * 0.45 + own * 13.7 + k * 5) * 0.62 + Noise2(xz * 1.35 + own * 7.3) * 0.27 + Noise2(xz * 3.6 + own * 3.1) * 0.11;
+        float size = (0.15 + 1.15 * smoothstep(0.2, 0.8, lobes)) * strength;
+        float up = phase < 0.2 ? sin(phase / 0.2 * PI / 2) : 0.5 + 0.5 * cos(min((phase - 0.2) / 0.5, 1) * PI);
+        float behind = shore + up * size, old = saturate((phase - 0.15) / 0.6);
+        o.reach = max(o.reach, up * size);
+        o.wet = max(o.wet, size * (phase < 0.2 ? up : 1 - 0.45 * (phase - 0.2) / 0.8));
+        // Thick just behind the edge. What the water leaves on its way back gets thinner and full of holes.
+        float full = smoothstep(0, 0.08, phase) * (1 - old) * min(strength * 0.98, 1);
+        o.foam = max(o.foam, step(0, behind) * exp(-max(behind - 0.06, 0) / (0.22 + 0.95 * up)) * full * (0.55 + 0.45 * lobes));
+        o.rim = max(o.rim, smoothstep(0, 0.012, behind) * smoothstep(0.10, 0.015, behind) * full);
+        // The same wave before it arrives.
+        float off = shore - (1 - phase) * 4.2, near = smoothstep(3.4, 0.4, shore) * smoothstep(0, 0.35, shore), wide = 0.20 + 0.10 * shore;
+        o.crest += off / wide * exp(-off * off / (2 * wide * wide)) * near * 0.30 * strength * (0.4 + lobes);
+        o.foam = max(o.foam, exp(-off * off / (off < 0 ? 0.02 : 0.10)) * smoothstep(1.2, 0.3, shore) * smoothstep(0, 0.2, shore) * lobes * min(strength * 0.9, 1));
+    }
+    return o;
+}
+
+/// Mud from the bed around the feet of whoever wades: clouds that grow, curl and thin out. 0 to 1.
+float Stirred(float3 p)
+{
+    float sum = 0;
+    for (int i = 0; i < 24 && Silt[i].w > 0; i++)
+    {
+        float2 away = p.xz - Silt[i].xz;
+        float age = SiltAges[i / 4][i % 4], wide = 0.16 + 0.36 * sqrt(age);
+        if (dot(away, away) > 9 * wide * wide || abs(p.y - Silt[i].y) > 0.8) continue;
+        // Curls: the place is bent by a noise that has its own turn in every cloud.
+        float2 bend = float2(Noise2(p.xz * 2.1 + i * 3.7 + age * 0.12), Noise2(p.xz * 2.1 + 31 + age * 0.12)) - 0.5;
+        float2 at = away + bend * wide * 1.5;
+        float lumps = 0.45 + 1.1 * Fbm2((p.xz + bend * 0.5) * 3.3 + age * 0.05);
+        sum += Silt[i].w * exp(-dot(at, at) / (wide * wide)) * lumps * smoothstep(0, 0.35, age) * pow(saturate(1 - age / 14), 1.3);
+    }
+    return 1 - exp(-sum * 2.4);
 }
 
 /// Bright moving lines where waves gather the sunlight on the bed.

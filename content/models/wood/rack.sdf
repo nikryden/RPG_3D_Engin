@@ -1,0 +1,15 @@
+model rack
+# Keeps firewood dry beside a house. Halves are laid in it from X = -0.55 to 0.55, from 0.12 up.
+material oak kind=wood color=#6d4f33 rough=0.8 scale=9
+part frame oak cell=0.016
+  union
+    ring 2
+      box 0.075 1.16 0.075 at 0.64 0.58 0.17
+      box 0.075 1.22 0.075 at 0.64 0.61 -0.17
+      box 0.06 0.06 0.40 at 0.64 0.30 0
+      box 0.06 0.06 0.40 at 0.64 1.00 0 rot 12 0 0
+    box 1.36 0.06 0.07 at 0 0.09 0.13
+    box 1.36 0.06 0.07 at 0 0.09 -0.13
+    box 1.36 0.05 0.03 at 0 0.55 -0.20
+part roof oak cell=0.016
+  boards 1.56 0.62 0.028 0.155 at 0 1.24 0 rot -78 0 0

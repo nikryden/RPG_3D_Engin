@@ -78,12 +78,50 @@ float3 Yield(float3 p, float root, float give)
     return p;
 }
 
+/// Dough below two hands: it is turned, its far side is pulled up and over, and the hands press it flat. Must match Kneading.cs.
+float3 Knead(float3 p, float press, float turn, float fold)
+{
+    float s, c;
+    sincos(turn, s, c);
+    p.xz = float2(p.x * c + p.z * s, p.z * c - p.x * s);
+    float out_ = p.z + 0.03;
+    if (out_ > 0)
+    {
+        // The far side rolls up around a line across the dough, more the further out it is.
+        float roll = fold * 2.7 * smoothstep(0, 0.13, out_), high = p.y - 0.045;
+        sincos(roll, s, c);
+        p.yz = float2(0.045 + high * c + out_ * s, -0.03 + out_ * c - high * s);
+    }
+    float2 hand = float2((abs(p.x) - 0.060) / 0.052, (p.z - 0.075) / 0.065);
+    float dent = exp(-dot(hand, hand)) * smoothstep(0.35, 1, press);
+    p.y *= (1 - 0.42 * press) * (1 - 0.50 * dent);
+    p.x *= 1 + 0.17 * press;
+    p.z += press * (0.16 * p.z + 0.035 * smoothstep(-0.10, 0.12, p.z));
+    p.y = max(p.y, 0.001);
+    return p;
+}
+
+/// Where a point of a thing is in the world. Only dough has something in the last column.
+float3 Placed(float3 position, float4x4 world, inout float3 normal)
+{
+    if (world[1].w > 0)
+    {
+        float press = world[1].w - 1, turn = world[2].w, fold = world[3].w;
+        float3 side = normalize(cross(normal, abs(normal.y) < 0.8 ? float3(0, 1, 0) : float3(1, 0, 0))), up = cross(side, normal);
+        float3 there = Knead(position, press, turn, fold);
+        normal = normalize(cross(Knead(position + up * 0.004, press, turn, fold) - there, Knead(position + side * 0.004, press, turn, fold) - there) + 1e-9);
+        position = there;
+    }
+    normal = mul(normal, (float3x3)world);
+    return mul(float4(position, 1), world).xyz;
+}
+
 Varyings SurfaceVertex(float3 position : TEXCOORD0, float3 normal : TEXCOORD1, float4 data : TEXCOORD2, float4 more : TEXCOORD3, uint instance : SV_InstanceID)
 {
     float4x4 world = Placements[FirstInstance + instance].world;
     Varyings o;
-    o.position = mul(float4(position, 1), world).xyz;
-    o.normal = mul(normal, (float3x3)world);
+    o.position = Placed(position, world, normal);
+    o.normal = normal;
     o.local = position;
     o.data = data;
     o.more = world[0].w == 0 || data.x + data.y > 0 ? more : float4(1, o.position.y - world[0].w, 0, 0); // stones: near water, height above it
@@ -139,7 +177,7 @@ float4 PersonShadowVertex(float3 position : TEXCOORD0, float3 normal : TEXCOORD1
 
 float4 ShadowVertex(float3 position : TEXCOORD0, float3 normal : TEXCOORD1, uint instance : SV_InstanceID) : SV_Position
 {
-    return mul(float4(mul(float4(position, 1), Placements[FirstInstance + instance].world).xyz, 1), ViewProjection);
+    return mul(float4(Placed(position, Placements[FirstInstance + instance].world, normal), 1), ViewProjection);
 }
 
 float4 PlantShadowVertex(float3 position : TEXCOORD0, float3 normal : TEXCOORD1, float4 data : TEXCOORD2, float4 more : TEXCOORD3, uint instance : SV_InstanceID) : SV_Position

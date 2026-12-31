@@ -1,0 +1,5 @@
+model log
+# Firewood, sawn from a trunk. Upright.
+material wood kind=log color=#c0945f rough=0.8 density=620
+part log wood cell=0.010
+  log 0.082 0.34 3

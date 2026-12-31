@@ -14,8 +14,10 @@ public sealed class Village(GameWorld world, IReadOnlyDictionary<string, PersonC
     private readonly List<Villager> people = [];
     private readonly List<SoundEvent> sounds = [];
     private Task<Paths>? paths;
+    private List<Woodcutter> woodcutters = [];
 
     public IReadOnlyList<Villager> People => people;
+    public IReadOnlyList<Woodcutter> Woodcutters => woodcutters;
     /// <summary>Whom "use" would talk to now.</summary>
     public Villager? Near { get; private set; }
     public Conversation? Talk { get; private set; }
@@ -31,6 +33,7 @@ public sealed class Village(GameWorld world, IReadOnlyDictionary<string, PersonC
         var map = world.Map;
         foreach (string key in map.People)
             if (cards.TryGetValue(key, out var card)) people.Add(new(key, card, world.Physics.AddPerson(new(map.Start.X, -50, map.Start.Y)), map, world.Hour));
+        woodcutters = Woodcutter.Of(map, people, models, world.Hour);
         if (people.Count > 0) paths = PreparePaths(map, models);
     }
 
@@ -67,9 +70,12 @@ public sealed class Village(GameWorld world, IReadOnlyDictionary<string, PersonC
             person.Advance(world.Map, ways, world.Hour, world.Player, people, world.Physics.System.BodyInterface);
             Listen(person, before);
         }
+        foreach (var cutter in woodcutters) cutter.Advance(world, ways);
         Near = world.Carrying is null && Talk is null ? FindNear(wishes.Aim) : null;
         Speak(wishes);
     }
+
+    internal void Tell(SoundEvent sound) => sounds.Add(sound);
 
     private void Speak(Wishes wishes)
     {
@@ -108,7 +114,7 @@ public sealed class Village(GameWorld world, IReadOnlyDictionary<string, PersonC
         if (person.Footfall) sounds.Add(new(SoundKind.Step, person.Position, 0.22f));
         if (person.Walking || person.Listening) return;
         bool Hits(float every, float moment) => MathF.Floor(person.ActTime / every - moment) > MathF.Floor(before / every - moment);
-        if (person.Act == Act.Chop && Hits(3.2f, 0.67f)) sounds.Add(new(SoundKind.Knock, person.Position, 0.8f, 7));
+        if (person.Act == Act.Chop && Hits(Chopping.Round, Chopping.Hit / Chopping.Round)) sounds.Add(new(SoundKind.Knock, person.Position, 0.8f, 7));
         if (person.Act == Act.Hoe && Hits(2.1f, 0.58f)) sounds.Add(new(SoundKind.Step, person.Position, 0.6f));
     }
 }

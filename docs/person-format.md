@@ -32,6 +32,10 @@ To put somebody in a world, write `person NAME` in the `.world` file, and a `pla
 - A word in `[brackets]` becomes something the player can ask about. It must have an answer in the same file.
 - `hello` is said first, `asleep` when woken, `goodbye` at the end. `name` and `work` can always be asked.
 
+Whoever has `chop` in the plan needs a chopping block (`chopblock`) in front of that place. The halves are gathered and
+carried in turn to every place whose name starts with `wood-`: each stands in front of a `wood/rack` and faces it. New
+logs come from the place `woodpile`. `knead` needs a `table`, whose trough holds the dough when nobody works.
+
 The tests check that every place exists, and that everybody gets through a whole day.
 
 ## .look

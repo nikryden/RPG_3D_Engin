@@ -1,0 +1,7 @@
+model dough
+# Soft wheat dough on a table. It stands on Y = 0. The vertex shader folds and presses it, see Kneading.cs.
+material dough kind=plain color=#d9c6a0 rough=0.62
+part dough dough cell=0.0075
+  smooth 0.03
+    pebble 0.27 0.115 0.25 at 0 0.052 0
+    pebble 0.15 0.09 0.14 at 0.03 0.070 0.01

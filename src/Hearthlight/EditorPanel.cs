@@ -135,6 +135,9 @@ internal static class EditorPanel
         string[] kinds = Enum.GetNames<WeatherKind>();
         if (ImGui.Combo("Weather", ref weather, kinds, kinds.Length)) (map.Weather, editor.StartChanged) = ((WeatherKind)weather, true);
 
+        float mud = map.Mud;
+        if (ImGui.SliderFloat("Mud in water", ref mud, 0, 1, "%.2f")) (map.Mud, editor.StartChanged) = (MathF.Round(mud, 2), true);
+
         void Button(string name, bool enabled, Action action)
         {
             ImGui.BeginDisabled(!enabled);

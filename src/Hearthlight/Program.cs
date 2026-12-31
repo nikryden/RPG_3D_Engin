@@ -21,8 +21,10 @@ using Axiom.Sim;
 //   --play <what>       with --shot: first "walk", "run", "prints" (over sand, mud and a field; --run 1 runs),
 //                       "carry", "throw", "edit", "ground", "water", "swim", "talk", "jump" (--run 1 at a run) or
 //                       "climb-" and a model, such as climb-fence, or climb-rock for a steep slope at --at, for --seconds,
+//                       or "lantern": takes the one closest to --at and walks on (--run 1 runs)
 //                       or "chest": opens the one closest to --at
 //                       or "upstairs" and "downstairs": on the stairs or the ladder closest to --at
+//   --watch <name>      with --shot: looks at this villager instead of the player
 //   --frames <n>        with --shot and --play: n pictures side by side, from --from until --seconds
 //   --mood <kind>       calm, glad, proud, sad, tired, angry, afraid
 //   --bench <seconds>   run without a frame limit while walking, print the speed after the first second, and exit
@@ -38,7 +40,7 @@ map.Start = new(Value("--at", map.Start.X), Value("--z", map.Start.Y));
 
 using var device = new GpuDevice();
 using var renderer = new Renderer(device);
-using var game = new Game(device, map);
+using var game = new Game(device, map) { Watched = Text("--watch") };
 var (world, camera) = (game.World, game.Camera);
 camera.Yaw = Value("--yaw", camera.Yaw * 180 / MathF.PI) * MathF.PI / 180;
 camera.Pitch = Value("--pitch", camera.Pitch * 180 / MathF.PI) * MathF.PI / 180;

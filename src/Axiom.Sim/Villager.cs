@@ -5,6 +5,9 @@ using JoltPhysicsSharp;
 
 namespace Axiom.Sim;
 
+/// <summary>Something to do outside the daily plan: go there, turn that way and do this.</summary>
+internal sealed record Errand(Vector3 At, float Turn, Act Act);
+
 /// <summary>Somebody who lives in the world and follows a daily plan. Position is between the feet.</summary>
 public sealed class Villager
 {
@@ -31,6 +34,9 @@ public sealed class Villager
     /// <summary>Seconds of talking that are left.</summary>
     public float Speaking { get; private set; }
     public bool Listening { get; internal set; }
+    /// <summary>Until it is done the daily plan waits.</summary>
+    internal Errand? Errand { get; private set; }
+    public bool OnErrand => Errand is not null;
     /// <summary>The mood of the hour, as it shows in the body.</summary>
     public Manner Manner { get; private set; }
     /// <summary>On a ladder, how it is climbed.</summary>
@@ -63,13 +69,17 @@ public sealed class Villager
     internal void Advance(WorldMap map, Paths paths, float hour, Walker player, IReadOnlyList<Villager> others, BodyInterface bodies)
     {
         (before, facingBefore, strideBefore, Footfall) = (Position, Facing, Stride, false);
-        ActTime += Physics.Step;
+        // Whoever is spoken to rests the axe.
+        if (!Listening || Act != Act.Chop) ActTime += Physics.Step;
         var mood = Manner.Of(Card.MoodAt(hour));
         if (Manner != mood) Manner = Manner.Mix(Manner, mood, 0.02f);
         Speaking = MathF.Max(Speaking - Physics.Step, 0);
         // Nobody turns back in the middle of the stairs.
-        if (Card.DutyAt(hour) is { } now && now != duty && !Listening && !(Walking && way[next].Going != Going.Walk))
+        if (Card.DutyAt(hour) is { } now && now != duty && Errand is null && !Listening && !(Walking && way[next].Going != Going.Walk))
         {
+            // Dough goes back into the trough first.
+            if (Act == Act.Knead && ActTime > Kneading.Fetch) Begin(Act.Cover);
+            if (Act == Act.Cover && ActTime < Kneading.Fetch) return;
             duty = now;
             if (Goal(map) is { } to) (way, next, waited) = (paths.Find(Position, map.PositionOf(to)), 0, 0);
             Begin(Act.Stand);
@@ -101,10 +111,11 @@ public sealed class Villager
             if ((way[next].Flat - Flat(Position)).Length() < (last ? 0.02f : exact ? 0.06f : 0.18f)) next++;
             Tread(step.Length());
         }
-        else if (place is not null)
+        else if (Errand is not null || place is not null)
         {
-            float turn = FaceTo(new(MathF.Sin(place.Turn * MathF.PI / 180), MathF.Cos(place.Turn * MathF.PI / 180)), 4);
-            if (MathF.Abs(turn) < 0.15f && Act != duty!.Act) Begin(duty.Act);
+            var (to, act) = Errand is { } errand ? (errand.Turn, errand.Act) : (place!.Turn * MathF.PI / 180, duty!.Act);
+            float turn = FaceTo(new(MathF.Sin(to), MathF.Cos(to)), 4);
+            if (MathF.Abs(turn) < 0.15f && Act != act) Begin(act);
         }
         if (!Walking || Listening) Speed = MathF.Max(Speed - 5 * Physics.Step, 0);
         float land = map.Terrain.Height(Position.X, Position.Z);
@@ -184,6 +195,23 @@ public sealed class Villager
     {
         if (Act == act) return;
         (Act, ActTime) = (act, 0);
+    }
+
+    /// <summary>Starts an act in the middle.</summary>
+    internal void Begin(Act act, float time) => (Act, ActTime) = (act, time);
+
+    internal void Send(Errand errand, Paths paths)
+    {
+        Errand = errand;
+        (way, next, waited) = (paths.Find(Position, errand.At), 0, 0);
+        Begin(Act.Stand);
+    }
+
+    /// <summary>Back to the daily plan, whatever that is by now.</summary>
+    internal void Release()
+    {
+        (Errand, duty) = (null, null);
+        Begin(Act.Stand);
     }
 
     /// <summary>Turns towards a direction and returns what is left to turn.</summary>

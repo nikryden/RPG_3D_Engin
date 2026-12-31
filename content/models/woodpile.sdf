@@ -1,25 +1,44 @@
 model woodpile
-material wood kind=wood color=#9a7648 rough=0.85 scale=9
-part wood wood cell=0.022
+# Sawn logs and a few halves, stacked.
+material wood kind=log color=#c0945f rough=0.8 density=620
+part wood wood cell=0.014
   union
-    cylinder 0.085 0.45 at -0.70 0.08 0 rot 90 0 0
-    cylinder 0.080 0.45 at -0.53 0.08 0.02 rot 90 0 0
-    cylinder 0.090 0.45 at -0.35 0.09 0 rot 90 0 0
-    cylinder 0.080 0.45 at -0.17 0.08 0.01 rot 90 0 0
-    cylinder 0.085 0.45 at 0.00 0.08 -0.02 rot 90 0 0
-    cylinder 0.090 0.45 at 0.18 0.09 0 rot 90 0 0
-    cylinder 0.080 0.45 at 0.35 0.08 0.03 rot 90 0 0
-    cylinder 0.085 0.45 at 0.52 0.08 0 rot 90 0 0
-    cylinder 0.085 0.45 at 0.70 0.08 0.01 rot 90 0 0
-    cylinder 0.085 0.45 at -0.61 0.23 0.02 rot 90 0 0
-    cylinder 0.085 0.45 at -0.44 0.23 0 rot 90 0 0
-    cylinder 0.080 0.45 at -0.26 0.23 -0.02 rot 90 0 0
-    cylinder 0.085 0.45 at -0.08 0.23 0.01 rot 90 0 0
-    cylinder 0.085 0.45 at 0.09 0.23 0 rot 90 0 0
-    cylinder 0.080 0.45 at 0.26 0.23 0.02 rot 90 0 0
-    cylinder 0.085 0.45 at 0.44 0.23 -0.01 rot 90 0 0
-    cylinder 0.085 0.45 at 0.61 0.23 0 rot 90 0 0
-    cylinder 0.085 0.45 at -0.35 0.38 0 rot 90 0 0
-    cylinder 0.080 0.45 at -0.17 0.38 0.02 rot 90 0 0
-    cylinder 0.085 0.45 at 0.01 0.38 0 rot 90 0 0
-    cylinder 0.085 0.45 at 0.18 0.38 -0.02 rot 90 0 0
+    log 0.086 0.406 51 at -0.640 0.088 -0.024 rot 90 180 0
+    intersect at -0.451 0.078 0.016 rot 90 0 0
+      log 0.097 0.425 29
+      box 0.4 1 0.4 at 0 0 0.170
+    intersect at -0.269 0.078 -0.014 rot 90 0 0
+      log 0.101 0.456 4
+      box 0.4 1 0.4 at 0 0 0.170
+    intersect at -0.095 0.078 -0.011 rot 90 0 0
+      log 0.101 0.467 81
+      box 0.4 1 0.4 at 0 0 0.170
+    log 0.088 0.435 44 at 0.089 0.088 0.021 rot 90 180 0
+    log 0.090 0.401 71 at 0.270 0.088 0.027 rot 90 180 0
+    log 0.085 0.420 53 at 0.459 0.088 0.001 rot 90 0 0
+    intersect at 0.635 0.078 0.019 rot 90 0 0
+      log 0.091 0.432 6
+      box 0.4 1 0.4 at 0 0 0.170
+    log 0.084 0.470 90 at -0.546 0.244 0.009 rot 90 180 0
+    log 0.083 0.425 57 at -0.359 0.244 0.008 rot 90 180 0
+    log 0.081 0.404 42 at -0.180 0.244 -0.018 rot 90 0 0
+    log 0.086 0.403 38 at -0.005 0.244 0.026 rot 90 180 0
+    log 0.084 0.423 3 at 0.185 0.244 0.028 rot 90 180 0
+    log 0.090 0.421 88 at 0.368 0.244 0.022 rot 90 180 0
+    log 0.092 0.423 77 at 0.544 0.244 -0.015 rot 90 0 0
+    log 0.092 0.440 47 at -0.456 0.400 -0.008 rot 90 0 0
+    log 0.081 0.452 8 at -0.274 0.400 -0.018 rot 90 0 0
+    log 0.083 0.470 75 at -0.090 0.400 0.003 rot 90 180 0
+    log 0.086 0.417 26 at 0.094 0.400 -0.005 rot 90 0 0
+    log 0.091 0.458 83 at 0.270 0.400 -0.003 rot 90 0 0
+    intersect at 0.449 0.390 -0.015 rot 90 0 0
+      log 0.092 0.416 68
+      box 0.4 1 0.4 at 0 0 0.170
+    log 0.087 0.469 41 at -0.277 0.556 -0.027 rot 90 0 0
+    intersect at -0.091 0.546 -0.024 rot 90 0 0
+      log 0.102 0.440 27
+      box 0.4 1 0.4 at 0 0 0.170
+    intersect at 0.087 0.546 -0.012 rot 90 0 0
+      log 0.100 0.445 61
+      box 0.4 1 0.4 at 0 0 0.170
+    log 0.090 0.424 88 at 0.273 0.556 0.009 rot 90 180 0

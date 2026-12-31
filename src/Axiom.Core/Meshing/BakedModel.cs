@@ -33,6 +33,8 @@ public sealed partial class BakedModel
     public Vector4? Room { get; }
     public IReadOnlyList<Rise> Rises { get; } = [];
     public Lid? Lid { get; }
+    /// <summary>See <see cref="Model.Grip"/>.</summary>
+    public Vector3? Grip { get; }
     public PointLight? Light { get; }
     public IReadOnlyList<Vector3> Smokes { get; } = [];
     public IReadOnlyList<Vector4> Fires { get; } = [];
@@ -44,7 +46,7 @@ public sealed partial class BakedModel
     public BakedModel(Model model, bool levels = true)
     {
         Name = model.Name;
-        (Light, Smokes, Fires, Room, Rises, Lid) = (model.Light, model.Smokes, model.Fires, model.Room, model.Rises, model.Lid);
+        (Light, Smokes, Fires, Room, Rises, Lid, Grip) = (model.Light, model.Smokes, model.Fires, model.Room, model.Rises, model.Lid, model.Grip);
         if (model.Plant is { } plant)
         {
             // A plant is only a plant: its leaves are not solid and its weight is the wood.
@@ -119,7 +121,7 @@ public sealed partial class BakedModel
     /// <summary>Tells the shader for every point of wood and stone which beam, board or stone it is on.</summary>
     private static Mesh Grained(ModelPart part, Mesh mesh)
     {
-        if (part.Material.Kind is not (MaterialKind.Wood or MaterialKind.Stone)) return mesh;
+        if (part.Material.Kind is not (MaterialKind.Wood or MaterialKind.Stone or MaterialKind.Log)) return mesh;
         // A triangle lies on one piece only. Where two meet, both get their own points.
         var pieces = new ulong[mesh.TriangleCount];
         var gaps = new float[mesh.Vertices.Length];
@@ -131,6 +133,15 @@ public sealed partial class BakedModel
             var inward = Vector3.Cross(b.Position - a.Position, c.Position - a.Position);
             pieces[t] = (part.Shape.GrainAt((a.Position + b.Position + c.Position) / 3 - inward * (0.002f / MathF.Max(inward.Length(), 1e-12f))) with { Gap = 0 }).Pack();
         });
+        // Around the heart of a log the shader draws rings, and bark at the rim.
+        ulong Heart(int t, uint vertex)
+        {
+            if (part.Material.Kind != MaterialKind.Log) return 0;
+            Vector3 a = mesh.Vertices[mesh.Indices[t * 3]].Position, b = mesh.Vertices[mesh.Indices[t * 3 + 1]].Position, c = mesh.Vertices[mesh.Indices[t * 3 + 2]].Position, p = mesh.Vertices[vertex].Position;
+            var heart = part.Shape.GrainAt(Vector3.Lerp(p, (a + b + c) / 3, 0.04f)).Heart;
+            static ulong Byte(float v) => (ulong)(Math.Clamp(v * 0.4f + 0.5f, 0, 1) * 255 + 0.5f);
+            return Byte(heart.X) << 40 | Byte(heart.Y) << 48;
+        }
         var known = new Dictionary<(uint, ulong), uint>();
         var vertices = new List<Vertex>(mesh.Vertices.Length * 5 / 4);
         var indices = new uint[mesh.Indices.Length];
@@ -140,7 +151,7 @@ public sealed partial class BakedModel
             if (!known.TryGetValue((old, pieces[i / 3]), out uint at))
             {
                 known[(old, pieces[i / 3])] = at = (uint)vertices.Count;
-                vertices.Add(mesh.Vertices[old] with { Data = pieces[i / 3] | (ulong)(Math.Clamp(gaps[old], 0, 1) * 255 + 0.5f) << 32 });
+                vertices.Add(mesh.Vertices[old] with { Data = pieces[i / 3] | Heart(i / 3, old) | (ulong)(Math.Clamp(gaps[old], 0, 1) * 255 + 0.5f) << 32 });
             }
             indices[i] = at;
         }

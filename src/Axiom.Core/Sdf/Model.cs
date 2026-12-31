@@ -2,7 +2,7 @@ using System.Numerics;
 
 namespace Axiom.Core.Sdf;
 
-public enum MaterialKind { Plain, Metal, Wood, Stone, Glass, Ground, Leaf, Cloth, Bark, Foliage, Rock, Grass, Skin, Hair, Eye, Leather, Straw, Petal, Plaster, Ember, Pane, Planks, Brick }
+public enum MaterialKind { Plain, Metal, Wood, Stone, Glass, Ground, Leaf, Cloth, Bark, Foliage, Rock, Grass, Skin, Hair, Eye, Leather, Straw, Petal, Plaster, Ember, Pane, Planks, Brick, Log }
 
 /// <summary>Beech: oval with small teeth. Oak: round lobes. Lance: long and narrow. Ivy: three points. Needle: not cut out. Straw: a few stalks that lie down a roof. The numbers are used in leaf.hlsl.</summary>
 public enum LeafShape { Beech, Oak, Lance, Ivy, Needle, Straw }
@@ -36,6 +36,8 @@ public sealed record Model(string Name, IReadOnlyList<ModelPart> Parts, PointLig
     public IReadOnlyList<Rise> Rises { get; init; } = [];
     /// <summary>For chests.</summary>
     public Lid? Lid { get; init; }
+    /// <summary>The middle of a handle along X, for things that are carried in one hand.</summary>
+    public Vector3? Grip { get; init; }
     /// <summary>Where smoke rises.</summary>
     public IReadOnlyList<Vector3> Smokes { get; init; } = [];
     /// <summary>Where flames burn, and how wide the fire is there.</summary>

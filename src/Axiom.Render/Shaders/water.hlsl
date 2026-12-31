@@ -5,7 +5,7 @@ struct WaterVaryings
     float3 position : TEXCOORD0;
     float3 normal : TEXCOORD1;
     float4 data : TEXCOORD2; // flow x and z, depth, how wild it is below a fall
-    float3 fall : TEXCOORD3; // meters below the ledge, layer of the fall or 0, and how rough rapids are
+    float3 fall : TEXCOORD3; // meters below the ledge, layer of the fall or 0, and how rough rapids are. Without a layer the first is the distance to the shore
 };
 
 #ifdef VERTEX
@@ -14,6 +14,7 @@ WaterVaryings WaterVertex(float3 position : TEXCOORD0, float3 normal : TEXCOORD1
     WaterVaryings o;
     o.position = position;
     o.fall = float3((more.x + more.y * 256) * 255 / 2048, round(more.z * 255), more.w);
+    if (o.fall.y == 0) o.fall.x = o.fall.x > 0 ? o.fall.x - 4 : 4;
     o.position.y += Swell(position.xz, data.z * 5.1).x + (more.w > 0 ? Chop(position.xz, (data.xy * 255 - 128) / 32, more.w).x : 0);
     if (more.z > 0) o.position.xz += normalize(normal.xz + 1e-5) * Swelling(position, normal, o.fall.x, o.fall.y);
     o.normal = normal;
@@ -94,10 +95,34 @@ float4 WaterFragment(WaterVaryings input) : SV_Target0
     float2 flow = (input.data.xy * 255 - 128) / 32, uv = input.clip.xy * Screen.xy;
     float speed = length(flow), current = smoothstep(0.08, 0.35, speed), hidden = 0;
 
-    // The shape of the surface.
+    // The edge of the water. Waves run up the beach on lakes, rivers only lap a little.
+    float layer = round(input.fall.y), shore = layer < 0.5 ? input.fall.x : 4, edge = 4;
+    Surf surf = (Surf)0;
+    [branch] if (shore < 3.9)
+    {
+        surf = Breakers(p.xz, shore, lerp(0.55 + 0.65 * min(wind, 1.1), 0.10, current));
+        edge = shore + surf.reach;
+        float damp = smoothstep(0, 0.22, shore + surf.wet);
+        if (edge <= 0)
+        {
+            // The water has left, but the sand is still dark.
+            clip(damp - 0.01);
+            float3 dry = Behind.SampleLevel(BehindSampler, uv, 0).rgb;
+            return float4(Finish(Unfinish(dry) * lerp(1, 0.62, damp * (1 - current))).rgb, 0);
+        }
+    }
+
+    // The shape of the surface. Close to the shore only small waves are left.
     float2 slope = -input.normal.xz / input.normal.y + Swell(p.xz, input.data.z * 5.1).yz;
     float ruffled = lerp(0.35, 1.1, smoothstep(0.30, 0.65, Fbm2(p.xz * 0.035 - Breeze.xy * Breeze.w * 0.05))); // calm patches and gusts
-    slope += WindRipples(p.xz, (0.05 + 0.62 * min(wind, 1.2)) * ruffled * lerp(1, 0.35, current), hidden);
+    slope += WindRipples(p.xz, (0.05 + 0.62 * min(wind, 1.2)) * ruffled * lerp(1, 0.35, current) * lerp(0.22, 1, smoothstep(0, 2.5, shore)), hidden);
+    [branch] if (abs(surf.crest) > 0.001)
+    {
+        // Which way the shore lies, from how the distance changes on the screen.
+        float2 a = ddx(p.xz), b = ddy(p.xz), d = float2(ddx(shore), ddy(shore));
+        float2 way = float2(d.x * b.y - d.y * a.y, d.y * a.x - d.x * b.x) / (a.x * b.y - a.y * b.x + 1e-12);
+        slope += normalize(way + 1e-5) * -surf.crest;
+    }
     float foam = 0;
     [branch] if (current > 0)
     {
@@ -105,7 +130,7 @@ float4 WaterFragment(WaterVaryings input) : SV_Target0
         foam *= smoothstep(0.7, 1.4, speed) * 0.6;
     }
     float upright = input.normal.y / length(input.normal), fall = 1 - smoothstep(0.62, 0.90, upright), wild = input.data.w * (1 - fall), threads = 0;
-    float layer = round(input.fall.y), fallen = input.fall.x, rapid = input.fall.z, relief = 1, clump = 1;
+    float fallen = layer > 0.5 ? input.fall.x : 0, rapid = input.fall.z, relief = 1, clump = 1;
     if (layer > 1.5) fall = 1;
     [branch] if (fall > 0)
     {
@@ -166,18 +191,27 @@ float4 WaterFragment(WaterVaryings input) : SV_Target0
     float3 bed = CameraPosition.xyz - v * far;
     float here = input.data.z * 5.1, depth = DepthBehind(p, input.normal, bed, here), path = clamp(far - distance, 0, depth * 1.9 + 0.02) * (1 - 0.9 * fall); // leaves in front of the water give a negative distance
     float shallow = DepthBehind(p, input.normal, p - v * through, here);
+    // Water that has run up on the sand is a thin sheet.
+    float sheet = smoothstep(0.7, 0.1, shore);
+    shallow = max(shallow, 0.05 * sheet);
+    path = max(path, min(edge * 0.05, 0.05) * sheet);
     float3 below = LightAt(uvBent);
 
     float sun = SunLight(p + float3(0, 0.03, 0), float3(0, 1, 0));
     float3 sunlight = LightColor.rgb * sun, skylight = Ambient(float3(0, 1, 0));
     float bright = dot(sunlight, 1) * saturate(LightDirection.y) / (dot(sunlight, 1) * saturate(LightDirection.y) + dot(skylight, 1) * PI + 1e-4);
     [branch] if (depth < 4 && bright > 0.02)
-        below *= 1 + (Caustics(bed.xz + LightDirection.xz * depth * 0.6) - 0.28) * 1.5 * bright * smoothstep(0.03, 0.45, depth) * exp(-depth * 0.55) * exp(-distance / 30);
+        below *= 1 + (Caustics(bed.xz + LightDirection.xz * depth * 0.6) - 0.28) * 1.5 * bright * smoothstep(0.03, 0.45, depth) * exp(-depth * (0.55 + 3 * Screen.z)) * exp(-distance / 30);
 
-    // Red light goes first. What floats in the water sends some light back.
-    float3 color = below * exp(-path * float3(0.60, 0.14, 0.19));
+    // Red light goes first in clear water. In muddy water blue does, and nothing is left after a few hands. What floats
+    // in the water sends some light back, and there is more of it where feet stirred up the bed.
+    float stirred = Stirred(p) * (1 - fall), mud = Screen.z * (1 - 0.3 * fall) * lerp(1, 0.6, wild);
+    float3 color = below * exp(-path * (lerp(float3(0.60, 0.14, 0.19), float3(3.0, 3.7, 6.2), mud) + stirred * float3(9, 11, 15)));
     float3 murk = lerp(float3(0.011, 0.042, 0.036), float3(0.030, 0.040, 0.038), fall) * (skylight * 1.1 + sunlight * (0.10 + 0.22 * saturate(LightDirection.y)));
-    color += murk * (1 - exp(-path * 0.55));
+    float3 earth = lerp(lerp(float3(0.235, 0.180, 0.105), float3(0.135, 0.118, 0.068), smoothstep(0.4, 2.2, depth)), float3(0.098, 0.056, 0.024), stirred);
+    earth *= 0.88 + 0.24 * Fbm2(p.xz * 0.35 - flow * 0.2); // never the same everywhere
+    earth *= skylight * 0.9 + sunlight * saturate(LightDirection.y) / PI;
+    color += lerp(murk * (1 - exp(-path * 0.55)), earth * (1 - exp(-path * (4.2 + 10 * stirred))), max(mud, stirred));
     color += struck * skylight * 0.45;
 
     // The mirror. Seen from above water is clear, seen flat it reflects everything.
@@ -210,18 +244,26 @@ float4 WaterFragment(WaterVaryings input) : SV_Target0
 
     // Foam: in rapids, along the shore and around things, and on the crests of a storm.
     float froth = Froth(p.xz, flow), lap = 0.05 + 0.035 * sin(Breeze.w * 1.3 + Noise2(p.xz * 0.6) * 9);
-    foam = max(foam, smoothstep(lap * (1 + 2 * wind + 4 * speed), 0, shallow) * smoothstep(0.42, 0.62, froth) * (0.35 + 0.4 * min(wind + speed, 1)));
+    lap *= smoothstep(0.2, 2.5, shore);
+    foam = max(foam, smoothstep(lap * (1 + 2 * wind + 4 * speed) + 1e-4, 0, shallow) * smoothstep(0.42, 0.62, froth) * (0.35 + 0.4 * min(wind + speed, 1)));
     foam = max(foam, fall * lerp(0.12, 1, smoothstep(0.36, 0.58, threads)) * smoothstep(0.0, 0.12, here * upright) * smoothstep(0, 0.35, fallen + 0.1));
     if (layer > 1.5) foam = 1;
     float churned = max(saturate(rapid * 0.95 + chop.x * 1.6) * smoothstep(0, 0.15, rapid), max(wild, wash * 0.75));
     [branch] if (churned > 0.01) foam = max(foam, Web(p.xz, flow, saturate(churned)) * smoothstep(0, 0.2, churned));
+    // Foam on the beach: a web with holes, and a white line in front.
+    [branch] if (surf.foam > 0.01)
+    {
+        float lace = Lace(p.xz, saturate(surf.foam * 1.1));
+        foam = max(foam, lace * smoothstep(0.02, 0.35, surf.foam) * 0.95);
+        foam = max(foam, surf.rim * (0.45 + 0.55 * froth));
+    }
     float crest = Swell(p.xz, input.data.z * 5.1).x / max(0.012 + 0.10 * wind * wind, 0.001);
     foam = max(foam, smoothstep(0.9, 1.4, wind) * smoothstep(0.35, 0.75, crest + (froth - 0.5) * 1.6) * smoothstep(0.45, 0.65, Fbm2(p.xz * 1.7 - Breeze.xy * Breeze.w * 0.9)) * 0.8);
     color = lerp(color, float3(0.72, 0.76, 0.77) * (lerp(skylight, dot(skylight, 1.0 / 3), 0.6 * fall) + (sunlight * lerp(saturate(dot(n, LightDirection.xyz) * 0.8 + 0.2), saturate(LightDirection.y + 0.15), max(fall, 0.35)) + lamplight) / PI) * lerp(1, (0.30 + 1.15 * threads) * relief * lerp(0.74, 1.10, clump * (layer > 1.5 ? 1 : 0.35)), fall), saturate(foam) * lerp(0.85, 0.93, fall));
 
     // A thin film at the very edge, so the shore has no hard line. Fast water has a frayed edge.
     float fray = max(saturate(speed * 0.8), wild) * (1 - fall);
-    color = lerp(LightAt(uv), color, smoothstep(0, 0.035 + 0.12 * fall + 0.05 * fray, shallow * upright - fray * 0.16 * Noise2(p.xz * 5.3 - flow * 0.1)));
+    color = lerp(LightAt(uv), color, smoothstep(0, 0.035 + 0.12 * fall + 0.05 * fray, shallow * upright - fray * 0.16 * Noise2(p.xz * 5.3 - flow * 0.1)) * smoothstep(0, 0.05, edge));
     if (Air.x > 0) color = lerp(color, SkyColor(float3(-v.x, max(-v.y, 0), -v.z)), 1 - exp(-pow(distance / Air.x, 1.6)));
     return float4(Finish(color).rgb, 0); // 0: the distance stored here is that of the bed
 }

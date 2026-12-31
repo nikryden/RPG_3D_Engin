@@ -14,7 +14,7 @@ Text, in meters, Y is up. `#` starts a comment. Children are indented with space
 | Line | Meaning |
 |---|---|
 | `model NAME` | Name of the model |
-| `material NAME kind= color= rough= scale= glow= density=` | Surface. Kinds: plain, metal, wood, stone, glass, leaf, cloth, rock (natural, with cracks, lichen and moss), straw (thatch), plaster (worn off here and there), pane (leaded window: dirty glass that one can see through, lit after dark; `scale` panes per meter), planks (a floor: planks along X with nails, knots and wear; use it on a flat box of at least the size of a cell), brick, ember (charred wood and coals, cracks glow with `glow`), and bark, foliage and petal for plants. Foliage has `leaf=` beech (oval with teeth), oak (lobes), lance (narrow) or ivy. `scale` is pattern detail per meter. `density` is kg per cubic meter; each kind has a sensible default |
+| `material NAME kind= color= rough= scale= glow= density=` | Surface. Kinds: plain, metal, wood, stone, glass, leaf, cloth, rock (natural, with cracks, lichen and moss), straw (thatch), plaster (worn off here and there), pane (leaded window: dirty glass that one can see through, lit after dark; `scale` panes per meter), planks (a floor: planks along X with nails, knots and wear; use it on a flat box of at least the size of a cell), brick, log (bark outside, rings and cracks on the ends; only for the shape `log`), ember (charred wood and coals, cracks glow with `glow`), and bark, foliage and petal for plants. Foliage has `leaf=` beech (oval with teeth), oak (lobes), lance (narrow) or ivy. `scale` is pattern detail per meter. `density` is kg per cubic meter; each kind has a sensible default |
 | `light X Y Z color= power=` | One lamp in the model |
 | `fire X Y Z SIZE` | Flames and sparks of a fire about SIZE meters wide. The `light` of the model then flickers |
 | `smoke X Y Z` | Smoke rises here, as from a chimney. There can be several |
@@ -23,6 +23,7 @@ Text, in meters, Y is up. `#` starts a comment. Children are indented with space
 | `room X Z EAVES RIDGE` | For models named `*-roof`: length and width of the house below, and how high the inside is at its long walls and at the ridge. In there it does not rain, daylight is dim, and lamps light only that house |
 | `stairs X Y Z X Y Z WIDTH` | A slope to walk on, from the middle of the foot to the middle of the top. At most 45 degrees. Draw the steps with `solid=no`. Whoever climbs needs 2 m above them, so the hole in the floor must be long enough |
 | `ladder X Y Z X Y Z` | The middle of the foot and of the place where it leans on the floor above. Draw it with `solid=no`. Villagers find their way over stairs and ladders by themselves |
+| `grip X Y Z` | The middle of a handle that runs along X. Whoever carries the thing holds it there with a closed hand, and it hangs from it. See lantern.sdf |
 | `lid MODEL X Y Z` | Makes a chest: another model is its lid, and X Y Z is the hinge. Make the lid in the place where it lies when shut. Its front is at +Z. See home/chest.sdf |
 | `part NAME MATERIAL cell= solid=yes/no` | A shape with one material. `cell` is mesh detail in meters. Things pass through parts that are not solid |
 
@@ -31,7 +32,8 @@ Text, in meters, Y is up. `#` starts a comment. Children are indented with space
 `sphere R` · `box W H D` · `cylinder R H` · `capsule R H` (full length) · `torus RING TUBE` ·
 `cone BOTTOM_R TOP_R H` · `prism SIDES R H` (R to the flat side, first side faces +X) ·
 `pebble W H D` (a stretched ball) · `rubble W H D SEED` (a broken block; another seed from 1 to 256 gives another block) ·
-`thatch LENGTH HEIGHT WIDTH THICKNESS FLARE` (a thick roof along X with its ridge at HEIGHT; the lower edge curves outward when FLARE is more than 1) � `boards LENGTH HEIGHT THICKNESS WIDE` (boards along X, side by side in Y, each a little different) � `cask RADIUS HEIGHT BULGE STAVES` (barrel; 0 staves is smooth, for hoops)
+`log RADIUS LENGTH SEED` (a piece of a trunk along Y, never quite round; with `kind=log` it has bark, and where it is cut one sees its grain) ·
+`thatch LENGTH HEIGHT WIDTH THICKNESS FLARE` (a thick roof along X with its ridge at HEIGHT; the lower edge curves outward when FLARE is more than 1) · `boards LENGTH HEIGHT THICKNESS WIDE` (boards along X, side by side in Y, each a little different) · `cask RADIUS HEIGHT BULGE STAVES` (barrel; 0 staves is smooth, for hoops)
 
 **Operators** (work on the shapes indented below)
 
@@ -39,7 +41,7 @@ Text, in meters, Y is up. `#` starts a comment. Children are indented with space
 `ring COUNT` (copies around Y) · `shell THICKNESS` · `rough AMOUNT FREQUENCY` (noise) ·
 `chips AMOUNT SIZE` (flat broken faces) · `layers AMOUNT THICKNESS` (layers as in slate, across Y). The last two cut into the shape.
 `sag AMOUNT LENGTH` (hangs down in the middle, for something LENGTH long along X) · `crooked AMOUNT SIZE` (bends everything a little, as if built by hand).
-`swoop AMOUNT LENGTH LOW HIGH` (lifts both ends of a roof, nothing at height LOW and fully at HIGH) � `row N STEP` (N copies along X) � `fieldstone SIZE DEPTH` (builds the shape from round stones with lime between them).
+`swoop AMOUNT LENGTH LOW HIGH` (lifts both ends of a roof, nothing at height LOW and fully at HIGH) · `row N STEP` (N copies along X) · `fieldstone SIZE DEPTH` (builds the shape from round stones with lime between them).
 Wood knows which way each box, board or stave grew: along its longest side. So make every beam a shape of its own.
 For natural rock: `layers`, in it `chips`, in it a few `rubble`. See rock.sdf and cliff.sdf
 

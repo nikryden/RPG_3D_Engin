@@ -89,6 +89,17 @@ public sealed class Pose(Skeleton skeleton)
         this[First(0) + 1] = Quaternion.CreateFromAxisAngle(close, amount * 0.5f);
     }
 
+    /// <summary>The middle of what a closed hand holds, and the way a handle runs through it, from the little finger to the first one. Call <see cref="Place"/> first.</summary>
+    public (Vector3 At, Vector3 Along) Palm(int side)
+    {
+        Joint J(Joint left) => Skeleton.Side(left, side);
+        var hand = J(Joint.LeftHand);
+        var across = Vector3.Normalize(skeleton[J(Joint.LeftIndex1)] - skeleton[J(Joint.LeftLittle1)]);
+        var palm = Vector3.Normalize(Vector3.Cross(across, skeleton.Way(hand, J(Joint.LeftMiddle1)))) * -side;
+        var at = At(hand);
+        return (At(J(Joint.LeftMiddle1)).Translation + Vector3.TransformNormal(palm, at) * 0.024f, Vector3.TransformNormal(across, at));
+    }
+
     /// <summary>Standing still with hanging arms.</summary>
     public static Pose Standing(Skeleton skeleton)
     {

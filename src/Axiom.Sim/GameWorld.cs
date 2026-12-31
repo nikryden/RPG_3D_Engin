@@ -69,6 +69,7 @@ public sealed class GameWorld : IDisposable
         Physics.Clear();
         sounds.Clear();
         Wake.Clear();
+        Silt.Clear();
         Traces.Clear();
         Trail.Clear();
         Carrying = InReach = thrown = null;
@@ -102,6 +103,7 @@ public sealed class GameWorld : IDisposable
     }
 
     /// <summary>The waves that things leave behind in water.</summary>
+    public Silt Silt { get; } = new();
     public Wake Wake { get; } = new();
     /// <summary>Footprints in soft ground.</summary>
     public Traces Traces { get; } = new();
@@ -155,22 +157,35 @@ public sealed class GameWorld : IDisposable
             if (Player.Landing > 1.5f)
                 foreach (float stride in (ReadOnlySpan<float>)[0, 0.5f]) Print(Player.Position, Player.Facing, stride, 0.3f, Player.Manner);
         }
+        else if (!Player.Swimming && Player.Climbing is null)
+        {
+            if (Player.Footfall) Silt.Puff(FootAt(Player.Position, Player.Facing, Player.Stride, (Player.Velocity with { Y = 0 }).Length(), Player.Manner).At, Terrain, 0.55f + 0.1f * Player.Velocity.Length());
+            if (Player.Landing > 1.5f) Silt.Puff(new(Player.Position.X, Player.Position.Z), Terrain, 1);
+        }
         Trail.Follow(Player, Player.Position, 0.27f, Player.Velocity.Length(), Time);
         foreach (var person in Village.People)
         {
             if (Vector3.DistanceSquared(person.Position, Player.Position) > 24 * 24) continue;
-            if (person.Footfall) Print(person.Position, person.Facing, person.Stride, person.Speed, person.Manner);
+            if (person.Footfall && Terrain.WaterAt(person.Position.X, person.Position.Z) is { } water && water.Level > person.Position.Y + 0.1f)
+                Silt.Puff(new(person.Position.X, person.Position.Z), Terrain, 0.6f);
+            else if (person.Footfall) Print(person.Position, person.Facing, person.Stride, person.Speed, person.Manner);
             Trail.Follow(person, person.Position, 0.27f, person.Speed, Time);
         }
     }
 
-    private void Print(Vector3 body, float facing, float stride, float speed, Manner manner)
+    /// <summary>Where a foot lands, and which one it is.</summary>
+    private static (Vector2 At, int Side) FootAt(Vector3 body, float facing, float stride, float speed, Manner manner)
     {
         // The left foot lands at whole strides, the right one halfway.
         int side = (int)MathF.Floor(stride * 2) % 2 == 0 ? 1 : -1;
         var (across, ahead) = Gait.Landing(speed, manner);
         float sin = MathF.Sin(facing), cos = MathF.Cos(facing);
-        var at = new Vector2(body.X + across * side * cos + ahead * sin, body.Z - across * side * sin + ahead * cos);
+        return (new(body.X + across * side * cos + ahead * sin, body.Z - across * side * sin + ahead * cos), side);
+    }
+
+    private void Print(Vector3 body, float facing, float stride, float speed, Manner manner)
+    {
+        var (at, side) = FootAt(body, facing, stride, speed, manner);
         // Not on a floor or a rock above the ground.
         if (body.Y - Terrain.Height(body.X, body.Z) > 0.07f) return;
         Traces.Step(at, facing, side, Soil.At(Terrain, at.X, at.Y, Weather), Gait.Running(speed));
@@ -206,6 +221,7 @@ public sealed class GameWorld : IDisposable
     private void StirWater()
     {
         Wake.Advance(Terrain);
+        Silt.Advance(Terrain);
         void Stir(object who, Vector3 at, Vector3 velocity, float size, float level)
         {
             var flow = Terrain.WaterAt(at.X, at.Z)?.Flow ?? default;
@@ -276,13 +292,15 @@ public sealed class GameWorld : IDisposable
 
         // Pull the thing towards the hands with real velocities, so walls and other things can stop it.
         float size = body.Model.Bounds.Size.Z / 2 * body.Scale;
-        var hands = Player.Position + new Vector3(0, 0.98f, 0) + Player.Forward * (0.40f + size);
-        var gap = hands - body.Center;
+        var ahead = Quaternion.CreateFromAxisAngle(Vector3.UnitY, Player.Facing);
+        // What has a handle hangs from one hand. The handle runs along with the way one walks.
+        var wanted = body.Model.Grip is null ? ahead : Quaternion.CreateFromAxisAngle(Vector3.UnitY, Player.Facing - MathF.PI / 2);
+        var gap = body.Model.Grip is { } grip ? Player.Position + Vector3.Transform(Acts.Handle, ahead) - Vector3.Transform(grip * body.Scale, wanted) - body.Position
+            : Player.Position + new Vector3(0, 0.98f, 0) + Player.Forward * (0.40f + size) - body.Center;
         if (gap.Length() > Reach * 1.2f) { Release(); return; }
         var pull = gap * 14;
         if (pull.Length() > 9) pull *= 9 / pull.Length();
         body.Velocity = Player.Velocity + pull;
-        var wanted = Quaternion.CreateFromAxisAngle(Vector3.UnitY, Player.Facing);
         var turn = wanted * Quaternion.Conjugate(body.Rotation);
         if (turn.W < 0) turn = -turn;
         body.Spin = new Vector3(turn.X, turn.Y, turn.Z) * 2 * 12;

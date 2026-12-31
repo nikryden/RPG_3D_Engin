@@ -19,6 +19,7 @@ The editor (F1 in the game) writes it. You can also edit it by hand or let an AI
 | `weather KIND` | sunny, cloudy, rain, storm or snow. Sunny when left out |
 | `start X Z` | Where the player starts, in meters |
 | `thing MODEL at X ABOVE Z turn DEGREES scale S loose/fixed` | A model from `content/models`. `ABOVE` is the height of its origin over the ground, so it follows the ground. Loose things can be pushed and carried |
+| `mud NUMBER` | How muddy lakes and rivers are, from 0 (a clear mountain lake) to 1. 0.85 when left out |
 | `place NAME at X ABOVE Z turn DEGREES` | A spot where people do something, and which way they face there |
 | `person NAME` | Somebody from `content/people` lives here. See [person-format.md](person-format.md) |
 | `cleared X Z` | The tree or rock that grows by itself in this 8 m cell is removed. Stones along water and on cliffs have 2 m cells, with 16777216 added to X |

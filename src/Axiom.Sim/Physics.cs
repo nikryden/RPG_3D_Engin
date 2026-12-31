@@ -107,6 +107,11 @@ public sealed class Physics : IDisposable
         return body;
     }
 
+    internal void Remove(LooseBody body)
+    {
+        if (loose.Remove(body)) System.BodyInterface.RemoveAndDestroyBody(body.Id);
+    }
+
     /// <summary>Adds somebody who goes where they want to, and pushes loose things aside.</summary>
     internal BodyID AddPerson(Vector3 position)
     {

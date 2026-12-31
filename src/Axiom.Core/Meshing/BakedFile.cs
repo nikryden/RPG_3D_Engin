@@ -34,7 +34,7 @@ public sealed partial class BakedModel
         return model;
     }
 
-    private const int Mark = 0x4d584135;
+    private const int Mark = 0x4d584136;
 
     private void Write(BinaryWriter w)
     {
@@ -42,6 +42,7 @@ public sealed partial class BakedModel
         Put(w, (Bounds[])[Bounds]); Put(w, Reach ?? []); w.Write(Reach is null);
         w.Write(Room is null); Put(w, (Vector4[])[Room ?? default]); Put(w, Rises.ToArray());
         w.Write(Lid?.Model ?? ""); Put(w, (Vector3[])[Lid?.Hinge ?? default]);
+        w.Write(Grip is null); Put(w, (Vector3[])[Grip ?? default]);
         w.Write(Light is null); Put(w, Light is { } l ? (Vector3[])[l.Position, l.Color, new(l.Power)] : [Vector3.Zero]);
         Put(w, Smokes.ToArray()); Put(w, Fires.ToArray());
         var meshes = new List<Mesh> { Solid };
@@ -76,6 +77,8 @@ public sealed partial class BakedModel
         Room = Take<Vector4>(r)[0] is var room && none ? null : room;
         Rises = Take<Rise>(r);
         Lid = (r.ReadString(), Take<Vector3>(r)[0]) is ({ Length: > 0 } lid, var hinge) ? new(lid, hinge) : null;
+        none = r.ReadBoolean();
+        Grip = Take<Vector3>(r)[0] is var grip && none ? null : grip;
         none = r.ReadBoolean();
         Light = Take<Vector3>(r) is var l && none ? null : new(l[0], l[1], l[2].X);
         (Smokes, Fires) = (Take<Vector3>(r), Take<Vector4>(r));

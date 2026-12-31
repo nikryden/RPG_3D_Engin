@@ -1,0 +1,7 @@
+model half
+# One half of a split log. The split side is at X = 0, and not quite flat.
+material wood kind=log color=#c0945f rough=0.8 density=620
+part half wood cell=0.010
+  intersect
+    log 0.082 0.34 3
+    pebble 0.60 1.6 1.2 at 0.302 0 0

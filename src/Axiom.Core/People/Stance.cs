@@ -20,12 +20,14 @@ public struct SideStance
     public Vector2 Shoulder;
     /// <summary>The hand bends towards the palm.</summary>
     public float Wrist;
+    /// <summary>1: the palm looks down and the fingers forward, whatever the arm does. They point up by Raised, in radians.</summary>
+    public float Flat, Raised;
 
     public static SideStance Mix(in SideStance a, in SideStance b, float t) => new()
     {
         Foot = Vector3.Lerp(a.Foot, b.Foot, t), FootPitch = float.Lerp(a.FootPitch, b.FootPitch, t), Toes = float.Lerp(a.Toes, b.Toes, t),
         Knee = Vector3.Lerp(a.Knee, b.Knee, t), Hand = Vector3.Lerp(a.Hand, b.Hand, t), Elbow = Vector3.Lerp(a.Elbow, b.Elbow, t), Curl = float.Lerp(a.Curl, b.Curl, t),
-        Shoulder = Vector2.Lerp(a.Shoulder, b.Shoulder, t), Wrist = float.Lerp(a.Wrist, b.Wrist, t),
+        Shoulder = Vector2.Lerp(a.Shoulder, b.Shoulder, t), Wrist = float.Lerp(a.Wrist, b.Wrist, t), Flat = float.Lerp(a.Flat, b.Flat, t), Raised = float.Lerp(a.Raised, b.Raised, t),
     };
 }
 
@@ -119,6 +121,12 @@ public struct Stance
         pose.Reach(J(Joint.LeftArm), J(Joint.LeftElbow), J(Joint.LeftHand), pose.Into(collar, hand), pose.TurnInto(collar, elbow));
         // The palm looks to the body, so the hand bends around the way the arm goes to the front.
         pose[J(Joint.LeftHand)] = Quaternion.CreateFromAxisAngle(s.Way(J(Joint.LeftLittle1), J(Joint.LeftIndex1)), -side * plan.Wrist);
+        if (plan.Flat > 0)
+        {
+            var fingers = Vector3.Normalize(new(-0.22f * side, MathF.Sin(plan.Raised), MathF.Cos(plan.Raised)));
+            var turn = Quaternion.Conjugate(pose.Total(J(Joint.LeftElbow))) * s.HandTowards(side, fingers, -Vector3.UnitY);
+            pose[J(Joint.LeftHand)] = Quaternion.Slerp(pose[J(Joint.LeftHand)], turn, plan.Flat);
+        }
         pose.Curl(side, plan.Curl);
     }
 }

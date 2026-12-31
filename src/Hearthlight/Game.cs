@@ -16,6 +16,8 @@ internal sealed class Game : IDisposable
     public Landscape Landscape { get; }
     /// <summary>The weather now. It moves gradually towards the weather of the map.</summary>
     public Weather Weather { get; set; }
+    /// <summary>For pictures: the name of a villager to look at instead of the player.</summary>
+    public string? Watched { get; init; }
     public Scene Scene { get; } = new() { Sky = true, Fog = Landscape.Fog };
     public OrbitCamera Camera { get; } = new() { MinimumRange = 1100, FieldOfView = 52 * MathF.PI / 180, Yaw = -0.98f, Pitch = 0.16f, Distance = 4.6f };
     /// <summary>The distance the player chose. The camera comes closer when a hill is in the way.</summary>
@@ -48,6 +50,7 @@ internal sealed class Game : IDisposable
     {
         var player = World.Player.PositionAt(between);
         Camera.Target = player + new Vector3(0, 1.45f, 0);
+        if (World.Village.People.FirstOrDefault(p => p.Key == Watched) is { } watched) Camera.Target = watched.PositionAt(between) + new Vector3(0, 0.8f, 0);
         Camera.Distance += (Zoom - Camera.Distance) * (1 - MathF.Exp(-seconds * 6));
         Scene.Rooms.Clear();
         Scene.Rooms.AddRange(Room.In(Map, RoomIn));
@@ -58,9 +61,13 @@ internal sealed class Game : IDisposable
         Begin(player, World.Hour, seconds, wait);
         foreach (var (id, thing) in Map.Things)
             if (!thing.Loose && !IsHidden(thing)) Draw(thing, Doors.IsDoor(thing.Model) ? World.Doors.Angle(id) : 0, World.Chests.Angle(id));
-        foreach (var body in World.Physics.Loose) Scene.Add(Models[body.Name], body.Pose(between));
+        foreach (var body in World.Physics.Loose)
+            if (body != World.Carrying || body.Model.Grip is null) Scene.Add(Models[body.Name], body.Pose(between));
+        foreach (var (model, place) in World.Village.Woodcutters.SelectMany(w => w.Wood()))
+            if (Models.Has(model)) Scene.Add(Models[model], place);
         PressGrass(playing: true);
         foreach (var r in World.Wake.Ripples) Scene.Ripples.Add((new(r.Position, r.Strength), r.Age + between * Physics.Step));
+        foreach (var c in World.Silt.Clouds) Scene.Silt.Add((new(c.Position, c.Strength), c.Age + between * Physics.Step));
         var bodies = World.Village.People.Select(p => ((object)p, p.PositionAt(between))).Prepend((World.Player, player));
         Scene.Pushes.AddRange(World.Trail.Pushes(bodies, World.Time + between * Physics.Step));
         folk.AddTo(Scene, World, between, seconds);
@@ -135,6 +142,7 @@ internal sealed class Game : IDisposable
         Scene.Rooms.AddRange(Room.In(Map, RoomIn));
         Weather = Weather.Towards(Weather.Of(Map.Weather), seconds);
         Scene.Weather = Weather;
+        Scene.Mud = Map.Mud;
         (World.Wind, World.Weather) = (Weather.Wind, Weather);
         Scene.Traces = World.Traces;
         Scene.Light = Weather.Dim(Daylight.At(hour));

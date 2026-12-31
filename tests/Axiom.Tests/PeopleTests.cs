@@ -10,7 +10,7 @@ public class PeopleTests
     private static readonly Image Dot = new(1, 1, [255, 255, 255, 255]);
     private static string File(string name) => Path.Combine(Repo.Root, "content", "people", name);
     private static readonly Lazy<Body> Traveller = new(() => Body.Load(File("traveller.body"), _ => Dot));
-    private static Skeleton Bones => Traveller.Value.Skeleton;
+    internal static Skeleton Bones => Traveller.Value.Skeleton;
 
     public static TheoryData<string> Everybody => [.. Directory.GetFiles(Path.Combine(Repo.Root, "content", "people"), "*.body").Select(f => Path.GetFileNameWithoutExtension(f)!)];
 
@@ -77,7 +77,7 @@ public class PeopleTests
         }
     }
 
-    [Theory, InlineData(Act.Stand), InlineData(Act.Sit), InlineData(Act.Knead), InlineData(Act.Hoe), InlineData(Act.Chop), InlineData(Act.Warm), InlineData(Act.Talk), InlineData(Act.Mend), InlineData(Act.Sleep)]
+    [Theory, InlineData(Act.Stand), InlineData(Act.Sit), InlineData(Act.Knead), InlineData(Act.Hoe), InlineData(Act.Chop), InlineData(Act.Warm), InlineData(Act.Talk), InlineData(Act.Mend), InlineData(Act.Sleep), InlineData(Act.Pick), InlineData(Act.Put), InlineData(Act.Cover)]
     public void WorkIsWithinReach(Act act)
     {
         var pose = new Pose(Bones);
@@ -90,7 +90,9 @@ public class PeopleTests
             {
                 var half = side > 0 ? stance.Left : stance.Right;
                 Assert.InRange(Vector3.Distance(pose.At(Skeleton.Side(Joint.LeftFoot, side)).Translation, half.Foot), 0, 0.03f);
-                if (stance.HandsFixed == 1) Assert.InRange(Vector3.Distance(pose.At(Skeleton.Side(Joint.LeftHand, side)).Translation, half.Hand), 0, 0.06f);
+                if (stance.HandsFixed < 1) continue;
+                float off = Vector3.Distance(pose.At(Skeleton.Side(Joint.LeftHand, side)).Translation, half.Hand);
+                Assert.True(off < 0.06f, $"hand {side} is {off:0.000} m away at {time:0.00} s");
             }
         }
     }

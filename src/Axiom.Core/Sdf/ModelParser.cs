@@ -35,6 +35,7 @@ public static partial class ModelParser
         Vector4? room = null;
         var rises = new List<Rise>();
         Lid? lid = null;
+        Vector3? grip = null;
         var used = new Dictionary<string, Model>();
 
         for (int i = 0; i < lines.Count;)
@@ -59,13 +60,14 @@ public static partial class ModelParser
                 case "room": room = new(At(1), At(2), At(3), At(4)); break;
                 case "stairs" or "ladder": rises.Add(new(new(At(1), At(2), At(3)), new(At(4), At(5), At(6)), line.Words[0] == "ladder" ? 0.5f : Positive(line, Word(line, 7, "a width")), line.Words[0] == "ladder")); break;
                 case "lid": lid = new(Word(line, 1, "the name of a model"), new(At(2), At(3), At(4))); break;
+                case "grip": grip = new(At(1), At(2), At(3)); break;
                 case "plant": plant = ReadPlant(lines, ref i, line, materials); break;
                 default: throw new ModelException(line.Number,
-                    $"unknown '{line.Words[0]}', expected model, material, light, smoke, fire, room, stairs, ladder, lid, form, use, part, grow, bloom or plant");
+                    $"unknown '{line.Words[0]}', expected model, material, light, smoke, fire, room, stairs, ladder, lid, grip, form, use, part, grow, bloom or plant");
             }
         }
         if (parts.Count + growths.Count == 0 == plant is null) throw new ModelException(1, "a model needs either parts or a plant");
-        return new(name, parts, light, plant) { Growths = growths, Smokes = smokes, Fires = fires, Room = room, Rises = rises, Lid = lid };
+        return new(name, parts, light, plant) { Growths = growths, Smokes = smokes, Fires = fires, Room = room, Rises = rises, Lid = lid, Grip = grip };
     }
 
     private static Source Split(string text)
@@ -147,6 +149,7 @@ public static partial class ModelParser
             "sphere" => new Sphere(Size()),
             "box" => new Box(new(Size(), Size(), Size())),
             "cylinder" => new Cylinder(Size(), Size()),
+            "log" => new Log(Size(), Size(), Count(0)),
             "capsule" => new Capsule(Size(), Size()),
             "torus" => new Torus(Size(), Size()),
             "cone" => new Cone(Size(), MathF.Max(Take(1)[0], 0), Size()),

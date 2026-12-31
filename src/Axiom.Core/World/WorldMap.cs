@@ -18,6 +18,9 @@ public sealed class WorldMap
     /// <summary>Hour of the day at the start.</summary>
     public float Hour { get; set; } = 17.2f;
     public WeatherKind Weather { get; set; }
+    /// <summary>How muddy lakes and rivers are, from 0 for a mountain lake to 1 for a pond.</summary>
+    public float Mud { get; set; } = UsualMud;
+    public const float UsualMud = 0.85f;
     public Vector2 Start { get; set; }
     public Terrain Terrain { get; } = new();
     public SortedDictionary<int, Thing> Things { get; } = [];
