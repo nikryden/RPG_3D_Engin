@@ -169,36 +169,43 @@ float Web(float2 xz, float2 flow, float amount)
     return smoothstep(edge, edge + 0.20, sum);
 }
 
-/// Foam on a beach: bubbles of all sizes with thin white walls. With less foam the holes get bigger. Amount is 0 to 1.
-float Lace(float2 xz, float amount)
+/// Foam seen close by: a heap of bubbles of a few sizes. Amount is how much lies here, 0 to 1. Slopes of its surface in xy,
+/// how much of the light gets there in z, and how much it covers in w.
+float4 Suds(float2 xz, float amount, float pixel)
 {
-    xz += (float2(Noise2(xz * 1.3), Noise2(xz * 1.3 + 17)) - 0.5) * 0.5;
-    amount *= 0.55 + 0.85 * Fbm2(xz * 1.4 + 3); // thick here, almost gone there
-    float white = 0, size = 3.7;
-    for (int k = 0; k < 3; k++)
+    float3 lumps = NoiseSlope(xz * 11);
+    float4 o = float4(-lumps.yz * 0.5, 0.45 + 0.75 * lumps.x, 0);
+    float full = amount * 1.5 + (lumps.x - 0.5) * 0.9, size = 30, cover = smoothstep(0.55, 0.85, full);
+    for (int k = 0; k < 2; k++)
     {
-        float2 p = xz * size + k * 11.3, cell = floor(p);
-        float first = 9, second = 9;
+        float show = 1 - smoothstep(0.15, 0.45, pixel * size);
+        if (show <= 0) break;
+        float2 p = xz * size + k * 11.3, cell = floor(p), to = 0;
+        float best = 9, own = 0;
         for (int j = -1; j <= 1; j++)
             for (int i = -1; i <= 1; i++)
             {
-                float2 c = cell + float2(i, j);
-                float d = length(c + float2(Hash2(c), Hash2(c + 57.3)) - p);
-                if (d < first) { second = first; first = d; } else second = min(second, d);
+                float2 c = cell + float2(i, j), away = p - c - float2(Hash2(c), Hash2(c + 57.3));
+                float d = dot(away, away) / (0.45 + 0.75 * Hash2(c + 91.7));
+                if (d < best) { best = d; to = away; own = Hash2(c + 23.1); }
             }
-        float wall = lerp(-0.10, 0.80, amount) * lerp(0.35, 1.65, Noise2(p * 0.9 + 5));
-        white = max(white, smoothstep(wall + 0.10, wall - 0.12, second - first) * (0.75 + 0.25 * amount));
-        size *= 1.9;
+        // Each bubble is a dome, dark where it meets the next. At the rim of the heap only single ones are left.
+        float dome = saturate(1 - best * 1.7);
+        o.xy += to * show * (k == 0 ? 1.7 : 1.1);
+        o.z *= lerp(1, 0.45 + 0.65 * sqrt(dome), show);
+        cover = max(cover, show * smoothstep(0, 0.12, dome) * step(own, saturate(full * 1.5 - 0.25)));
+        size *= 2.3;
     }
-    return white;
+    o.w = cover;
+    return o;
 }
 
 struct Surf
 {
     float reach; // how far the water has run up on land, in meters
     float wet;   // how far up the sand is still wet
-    float foam;  // how much foam lies here, 0 to 1
-    float rim;   // the white edge in front
+    float foam;  // how much foam lies here, 0 to 1: a thin roll along the edge
+    float roll;  // how it is rounded: slope towards the shore, above 0 at the front
     float crest; // slope of the wave that comes in, towards the shore
 };
 
@@ -216,14 +223,14 @@ Surf Breakers(float2 xz, float shore, float strength)
         float behind = shore + up * size, old = saturate((phase - 0.15) / 0.6);
         o.reach = max(o.reach, up * size);
         o.wet = max(o.wet, size * (phase < 0.2 ? up : 1 - 0.45 * (phase - 0.2) / 0.8));
-        // Thick just behind the edge. What the water leaves on its way back gets thinner and full of holes.
-        float full = smoothstep(0, 0.08, phase) * (1 - old) * min(strength * 0.98, 1);
-        o.foam = max(o.foam, step(0, behind) * exp(-max(behind - 0.06, 0) / (0.22 + 0.95 * up)) * full * (0.55 + 0.45 * lobes));
-        o.rim = max(o.rim, smoothstep(0, 0.012, behind) * smoothstep(0.10, 0.015, behind) * full);
+        // The water pushes a thin roll of foam in front of it, thicker here, broken there, that slowly falls together.
+        float full = smoothstep(0, 0.08, phase) * (1 - old) * min(strength * 1.3, 1);
+        float breadth = (0.07 + 0.42 * lobes * lobes) * (0.75 + 0.5 * min(strength, 1.4)), into = behind / breadth;
+        float heap = smoothstep(0, 0.10, into) * (0.25 + 0.75 * smoothstep(0.75, 0.12, into)) * smoothstep(1, 0.6, into) * full * smoothstep(0.30, 0.62, Noise2(xz * 1.9 + own * 5.3 + k * 9) + 0.25 * strength);
+        if (heap > o.foam) { o.foam = heap; o.roll = lerp(1.5, -0.35, smoothstep(0, 0.35, into)); }
         // The same wave before it arrives.
         float off = shore - (1 - phase) * 4.2, near = smoothstep(3.4, 0.4, shore) * smoothstep(0, 0.35, shore), wide = 0.20 + 0.10 * shore;
         o.crest += off / wide * exp(-off * off / (2 * wide * wide)) * near * 0.30 * strength * (0.4 + lobes);
-        o.foam = max(o.foam, exp(-off * off / (off < 0 ? 0.02 : 0.10)) * smoothstep(1.2, 0.3, shore) * smoothstep(0, 0.2, shore) * lobes * min(strength * 0.9, 1));
     }
     return o;
 }
