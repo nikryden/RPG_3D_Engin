@@ -24,7 +24,7 @@ The editor (F1 in the game) writes it. You can also edit it by hand or let an AI
 | `cleared X Z` | The tree or rock that grows by itself in this 8 m cell is removed. Stones along water and on cliffs have 2 m cells, with 16777216 added to X |
 | `ground X Z` | Starts the changes to one 64 m chunk |
 | `h ROW COLUMN values...` | Millimeters added to the height formula, one value per meter |
-| `p ROW COLUMN values...` | Paint in hex, two digits each for cobble, mud, meadow, sand, rock, earth: `ff` is earth, `ff0000` is sand, `ff00000000` is mud, `ff0000000000` is cobble |
+| `p ROW COLUMN values...` | Paint in hex, two digits each for field, cobble, mud, meadow, sand, rock, earth: `ff` is earth, `ff0000` is sand, `ff00000000` is mud, `ff0000000000` is cobble, and with two more zeros it is ploughed field, whose ridges run along X with a crest on every 0.75 m of Z |
 | `w ROW COLUMN values...` | Height of a water surface in the world in millimeters. 0 is dry. It continues a few meters into the banks, below the ground |
 | `f ROW COLUMN values...` | Flow of that water in hex, two digits for Z, then two for X, each a signed byte with 32 per m/s |
 

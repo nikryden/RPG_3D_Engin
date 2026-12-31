@@ -31,13 +31,69 @@ thing woodpile at 13 0 -9.4 turn 90 scale 1 fixed
 thing bench at 11.45 0 -4.6 turn -90 scale 1 fixed
 thing netrack at -9.6 0 -8.4 turn 80 scale 1 fixed
 thing bench at -7.9 0 -9.2 turn -75 scale 1 fixed
-thing garden/wattle at 3.6 0 8.9 turn 0 scale 1 fixed
-thing garden/wattle at 5.62 0 8.9 turn 0 scale 1 fixed
-thing garden/wattle at 7.64 0 8.9 turn 0 scale 1 fixed
-thing garden/wattle at 9.66 0 8.9 turn 0 scale 1 fixed
-thing garden/wattle at 12.6 0 10.4 turn 90 scale 1 fixed
-thing garden/wattle at 12.6 0 12.42 turn 90 scale 1 fixed
-thing garden/wattle at 12.6 0 14.44 turn 90 scale 1 fixed
+thing field/cabbage at 4.994 0 10.5 turn 180 scale 1.001 fixed
+thing field/cabbage at 7.034 0 10.5 turn 180 scale 0.97 fixed
+thing field/cabbage at 9.05 0 10.5 turn 180 scale 0.944 fixed
+thing field/cabbage at 11.032 0 10.5 turn 180 scale 0.977 fixed
+thing field/cabbage at 5.033 0 11.25 turn 0 scale 0.997 fixed
+thing field/cabbage at 6.993 0 11.25 turn 0 scale 1.024 fixed
+thing field/cabbage at 8.958 0 11.25 turn 0 scale 1.045 fixed
+thing field/cabbage at 10.952 0 11.25 turn 0 scale 1.057 fixed
+thing field/turnip at 4.951 0 12 turn 180 scale 1.06 fixed
+thing field/turnip at 6.977 0 12 turn 180 scale 1.056 fixed
+thing field/turnip at 9.018 0 12 turn 180 scale 1.044 fixed
+thing field/turnip at 11.047 0 12 turn 180 scale 1.023 fixed
+thing field/turnip at 5.047 0 12.75 turn 0 scale 1.006 fixed
+thing field/turnip at 7.044 0 12.75 turn 0 scale 0.975 fixed
+thing field/turnip at 9.012 0 12.75 turn 0 scale 0.941 fixed
+thing field/turnip at 10.971 0 12.75 turn 0 scale 0.972 fixed
+thing field/pumpkin at 5.1 0 13.6 turn 4 scale 1 fixed
+thing field/pumpkin at 7.2 0 13.55 turn 176 scale 0.9 fixed
+thing field/beans at 9 0 13.5 turn 0 scale 1 fixed
+thing field/beans at 10.25 0 13.5 turn 35 scale 1 fixed
+thing field/beans at 11.5 0 13.5 turn 70 scale 1 fixed
+thing field/seedling at 4.999 0 14.25 turn 0 scale 1.06 fixed
+thing field/seedling at 7.037 0 14.25 turn 0 scale 1.058 fixed
+thing field/seedling at 9.05 0 14.25 turn 0 scale 1.046 fixed
+thing field/seedling at 11.028 0 14.25 turn 0 scale 1.026 fixed
+thing field/seedling at 9.023 0 15.75 turn 0 scale 1.04 fixed
+thing field/seedling at 11.048 0 15.75 turn 0 scale 1.054 fixed
+thing field/barley at 5.048 0 16.5 turn 180 scale 1.059 fixed
+thing field/barley at 7.042 0 16.5 turn 180 scale 1.058 fixed
+thing field/barley at 9.007 0 16.5 turn 180 scale 1.048 fixed
+thing field/barley at 10.967 0 16.5 turn 180 scale 1.03 fixed
+thing field/barley at 4.968 0 17.25 turn 0 scale 1.014 fixed
+thing field/barley at 6.95 0 17.25 turn 0 scale 0.984 fixed
+thing field/barley at 8.966 0 17.25 turn 0 scale 0.951 fixed
+thing field/barley at 11.005 0 17.25 turn 0 scale 0.962 fixed
+thing field/barley at 5.004 0 18 turn 180 scale 0.984 fixed
+thing field/barley at 7.04 0 18 turn 180 scale 1.013 fixed
+thing field/barley at 9.049 0 18 turn 180 scale 1.037 fixed
+thing field/barley at 11.024 0 18 turn 180 scale 1.053 fixed
+thing field/barley at 5.025 0 18.75 turn 0 scale 1.058 fixed
+thing field/barley at 6.984 0 18.75 turn 0 scale 1.059 fixed
+thing field/barley at 8.954 0 18.75 turn 0 scale 1.051 fixed
+thing field/barley at 10.955 0 18.75 turn 0 scale 1.033 fixed
+thing field/barley at 4.955 0 19.5 turn 180 scale 1.018 fixed
+thing field/barley at 6.986 0 19.5 turn 180 scale 0.989 fixed
+thing field/barley at 9.027 0 19.5 turn 180 scale 0.956 fixed
+thing field/barley at 11.049 0 19.5 turn 180 scale 0.957 fixed
+thing field/scarecrow at 7.9 0 16.15 turn 160 scale 1 fixed
+thing field/basket at 3.3 0 12.3 turn 30 scale 1 fixed
+thing field/basket at 3.45 0 11.6 turn 100 scale 0.9 fixed
+thing garden/wattle at 5 0 9.4 turn 0 scale 1 fixed
+thing garden/wattle at 7.02 0 9.4 turn 0 scale 1 fixed
+thing garden/wattle at 9.04 0 9.4 turn 0 scale 1 fixed
+thing garden/wattle at 11.06 0 9.4 turn 0 scale 1 fixed
+thing garden/wattle at 12.9 0 10.5 turn 90 scale 1 fixed
+thing garden/wattle at 12.9 0 12.52 turn 90 scale 1 fixed
+thing garden/wattle at 12.9 0 14.54 turn 90 scale 1 fixed
+thing garden/wattle at 12.9 0 16.56 turn 90 scale 1 fixed
+thing garden/wattle at 12.9 0 18.58 turn 90 scale 1 fixed
+thing garden/wattle at 5 0 20.6 turn 0 scale 1 fixed
+thing garden/wattle at 7.02 0 20.6 turn 0 scale 1 fixed
+thing garden/wattle at 9.04 0 20.6 turn 0 scale 1 fixed
+thing garden/wattle at 11.06 0 20.6 turn 0 scale 1 fixed
 thing garden/rosebush at -3.457 0 5.041 turn 244.5 scale 1.143 fixed
 thing garden/foxglove at -4.013 0 5.554 turn 124.7 scale 0.983 fixed
 thing garden/foxglove at -4.544 0 5.92 turn 93.4 scale 0.983 fixed
@@ -174,8 +230,8 @@ place bed-torvin at 15.45 0.52 -3.95 turn -90
 place block at 11.4 0 5.42 turn 180
 place edda-bench-north at 11.45 0 -5 turn -90
 place edda-bench-south at 11.45 0 -4.2 turn -90
-place field-east at 8.4 0 14.2 turn -90
-place field-west at 5.2 0 11.5 turn 90
+place field-east at 9.6 0 15.35 turn -90
+place field-west at 4.7 0 14.65 turn 90
 place fire-east at 6.2 0 -3 turn -90
 place fire-south at 3.62 0 -0.8 turn 180
 place fire-south-east at 4.42 0 -0.8 turn 180
@@ -1259,23 +1315,40 @@ ground 0 0
   h 0 11 48 57 33 5 -27 -63 -102 -93
   h 1 12 35 23 -4 -35 -71 -86
   h 2 13 3 -10 -30 -25
-  p 0 0 ff0000000000 ff0000000000 ff0000000000 ff0000000000 ff0000000000 ff0000000000 780000000000 280000000000 0 7 ff dc 32 f0 ff ff f0 28
-  p 1 0 ff0000000000 ff0000000000 ff0000000000 280000000000 280000000000 2800000000d7 0 0 0 0 ff ff a 0 28 28
-  p 2 1 ff0000000000 ff0000000000 0 0 54 3f 0 0 0 5b ff
-  p 3 1 380000000000 150000000000 0 0 0 ff 0 32000000 64000000 32000000 ff
-  p 4 6 ff 32000000 ff000000 ff000000 ff000000 320000cd ff
-  p 5 6 b6 64000000 ff000000 ff000000 ff000000 6400009b ff 3c
-  p 6 6 7e 32000007 ff000000 ff000000 ff000000 320000cd ff
-  p 7 1 64000000 e1000000 64000000 0 0 4d 1c 32000000 64000000 32000000
-  p 8 0 19000000 ff000000 ff000000 ff000000 19000000 0 2a 31
-  p 9 0 19000000 ff000000 ff000000 ff000000 19000000 0 15 5b
-  p 10 1 64000000 e1000000 64000038 77 77 7e 7e 77 77 77 77 7
-  p 11 3 3f 85 7e 85 85 85 85 85 85 7
-  p 12 3 70 ee f5 ee ee e7 e7 e0 e0 15
-  p 13 3 70 e7 e7 e0 e0 e0 d9 d9 d2 15
-  p 14 3 38 77 77 77 70 7e 77 77 85 7
-  p 15 3 3f 8c 93 93 93 93 8c 8c 93 7
-  p 16 3 77 fc f5 f5 f5 f5 ee e7 e7 1c
+  h 9 3 30 26 20 14 9 4 -4 -17 -36 -64 -92
+  h 10 3 22 18 13 8 3 -2 -12 -26 -47 -77 -115
+  h 11 3 15 12 8 3 -2 -9 -19 -34 -57 -87 -128
+  h 12 3 8 6 1 -3 -9 -16 -27 -43 -66 -98 -142
+  h 13 3 1 -1 -5 -10 -16 -24 -35 -52 -77 -110 -154
+  h 14 3 -4 -5 -10 -15 -22 -30 -42 -60 -85 -120 -167
+  h 15 3 -16 -16 -20 -26 -33 -42 -55 -74 -101 -136 -187
+  h 16 3 -27 -28 -32 -38 -45 -55 -69 -89 -118 -155 -206
+  h 17 3 -34 -34 -38 -44 -52 -62 -78 -100 -130 -169 -223
+  h 18 3 -55 -52 -57 -63 -71 -82 -99 -122 -154 -195 -251
+  h 19 3 -81 -81 -85 -91 -99 -112 -129 -154 -188 -229 -282
+  h 20 3 -121 -124 -127 -132 -141 -153 -172 -198 -232 -275 -320
+  h 21 3 -3 -19 -17 -17 -22 -20 -22 -30 -30 -35
+  p 0 0 ff0000000000 ff0000000000 ff0000000000 ff0000000000 ff0000000000 ff0000000000 7f0000000000 280000000000 0 7 ff dc 32 f0 ff ff f0 28
+  p 1 0 ff0000000000 ff0000000000 ff0000000000 280000000000 360000000000 ff0000000000 0 0 0 0 ff ff a 0 28 28
+  p 2 1 ff0000000000 ff0000000000 0 e0000000000 ff0000000000 0 0 0 0 5b ff
+  p 3 1 380000000000 150000000000 0 e0000000000 ff0000000000 0 0 32000000 64000000 32000000 ff
+  p 4 4 3f0000000000 ff0000000000 0 32000000 ff000000 ff000000 ff000000 320000cd ff
+  p 5 4 cb0000000000 ff0000000000 0 64000000 ff000000 ff000000 ff000000 6400009b ff 3c
+  p 6 4 ff0000000000 ff0000000000 0 32000000 ff000000 ff000000 ff000000 320000cd ff
+  p 7 1 64000000 e1000000 64000000 ff0000000000 af0000000000 0 0 32000000 64000000 32000000
+  p 8 0 19000000 ff000000 ff000000 ff000000 e60019000000 0 0 0 0 0 0 0 0 19000000 96000000
+  p 9 0 19000000 ff000000 ff000000 ff000000 e00019000000 0 0 0 0 0 0 0 0 ff000000 ff000000 e1000000
+  p 10 1 64000000 1500e1000000 9b0064000000 e31c0000000000 ff000000000000 ff000000000000 ff000000000000 ff000000000000 ff000000000000 ff000000000000 ff000000000000 ff000000000000 96000000 ff000000 ff000000 c8000000
+  p 11 2 150000000000 ff0000000000 ea150000000000 ff000000000000 ff000000000000 ff000000000000 ff000000000000 ff000000000000 ff000000000000 ff000000000000 ff000000000000 19000000 ff000000 ff000000 ff000000 19000000
+  p 12 3 700000000000 ff000000000000 ff000000000000 ff000000000000 ff000000000000 ff000000000000 ff000000000000 ff000000000000 ff000000000000 ff000000000000 19000000 ff000000 ff000000 ff000000 19000000
+  p 13 4 ff000000000000 ff000000000000 ff000000000000 ff000000000000 ff000000000000 ff000000000000 ff000000000000 ff000000000000 ff000000000000 0 19000000 64000000 19000000
+  p 14 4 ff000000000000 ff000000000000 ff000000000000 ff000000000000 ff000000000000 ff000000000000 ff000000000000 ff000000000000 ff000000000000
+  p 15 4 ff000000000000 ff000000000000 ff000000000000 ff000000000000 ff000000000000 ff000000000000 ff000000000000 ff000000000000 ff000000000000
+  p 16 4 ff000000000000 ff000000000000 ff000000000000 ff000000000000 ff000000000000 ff000000000000 ff000000000000 ff000000000000 ff000000000000
+  p 17 4 ff000000000000 ff000000000000 ff000000000000 ff000000000000 ff000000000000 ff000000000000 ff000000000000 ff000000000000 ff000000000000
+  p 18 4 ff000000000000 ff000000000000 ff000000000000 ff000000000000 ff000000000000 ff000000000000 ff000000000000 ff000000000000 ff000000000000
+  p 19 4 ff000000000000 ff000000000000 ff000000000000 ff000000000000 ff000000000000 ff000000000000 ff000000000000 ff000000000000 ff000000000000
+  p 20 4 9c000000000000 a8000000000000 a8000000000000 a8000000000000 a8000000000000 a8000000000000 a8000000000000 a8000000000000 78000000000000
 ground 1 -1
   h 1 0 -146
   h 2 0 -120

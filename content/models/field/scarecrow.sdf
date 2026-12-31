@@ -1,0 +1,43 @@
+model scarecrow
+material pole kind=wood color=#7d6245 rough=0.9 scale=9
+material coat kind=cloth color=#6d4a3c rough=0.95 scale=30
+material patch kind=cloth color=#a08b52 rough=0.95 scale=34
+material sack kind=cloth color=#c0a878 rough=0.95 scale=46
+material straw kind=straw color=#b8985c rough=0.9
+material dark kind=plain color=#1d1712 rough=0.9
+part poles pole cell=0.014
+  union
+    capsule 0.032 2.1 at 0 0.85 0
+    capsule 0.024 1.62 at 0 1.32 0 rot 0 0 87
+part coat coat cell=0.016
+  crooked 0.05 0.25
+    subtract
+      smooth 0.05
+        cone 0.27 0.15 0.72 at 0 1.06 0
+        cone 0.13 0.085 0.60 at 0.42 1.31 0 rot 0 0 -96
+        cone 0.13 0.085 0.60 at -0.42 1.29 0 rot 0 0 90
+      cone 0.24 0.10 0.30 at 0 0.78 0
+part patches patch cell=0.012
+  crooked 0.05 0.25
+    union
+      box 0.13 0.14 0.05 at 0.09 0.98 0.205 rot -9 0 8
+      torus 0.215 0.018 at 0 0.92 0
+part head sack cell=0.012
+  smooth 0.03
+    pebble 0.25 0.30 0.25 at 0.01 1.60 0
+    cone 0.10 0.05 0.12 at 0 1.44 0
+part face dark cell=0.006
+  union
+    pebble 0.035 0.04 0.02 at 0.055 1.63 0.115
+    pebble 0.035 0.04 0.02 at -0.040 1.635 0.118
+    capsule 0.006 0.10 at 0.01 1.545 0.112 rot 0 0 86
+part hat straw cell=0.013
+  crooked 0.03 0.2
+    smooth 0.03
+      cylinder 0.27 0.022 at 0.01 1.70 0 rot 6 0 5
+      cone 0.14 0.05 0.24 at 0.02 1.81 -0.01 rot -6 0 -8
+part hands straw cell=0.010 solid=no
+  union
+    cone 0.02 0.075 0.24 at 0.80 1.35 0 rot 0 0 -92
+    cone 0.02 0.075 0.24 at -0.80 1.29 0 rot 0 0 92
+    cone 0.13 0.06 0.12 at 0 1.44 0

@@ -29,7 +29,8 @@ The game is original: no names, characters, maps, text, art or music from other 
 - `MaterialKind` numbers are used in surface.hlsl. `Vertex.Data` means paint and nearby water on ground, flow, depth, wildness, fall and rapids on water (see `Waters.Build`), and shade and sway on plants.
 - Shaders return light through `Finish`, which squeezes it below 1. `Lens` turns it into the picture: dark corners, sunbeams, glow, colors.
 - Leaves and blossoms that cover a shape are a `Growth` (`grow` and `bloom` in .sdf files), those on a plant are `Blossoms`.
-- Paint has six kinds, one byte each. Cobble is the sixth, and moves to byte 6 in ground vertices because byte 5 is water nearby.
+- Paint has seven kinds, one byte each. Cobble and field, the last two, move to bytes 6 and 7 in ground vertices because byte 5 is water nearby. That is full.
+- Ridges of a field run along X with a crest on every 0.75 m of Z (`Ploughed` in ground.hlsl). Crops in `content/models/field` are 2 m of one row.
 - Every change to a `WorldMap` goes through `WorldEditor`, or undo breaks. A `GroundTile` in use is never modified.
 - The simulation runs in fixed 1/60 s steps and must stay repeatable. Game rules go in Axiom.Sim, with a test.
 - Create nothing from Jolt before `Foundation.Init` (see `Physics`).

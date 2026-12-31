@@ -19,7 +19,7 @@ struct Varyings
     float3 normal : TEXCOORD1;
     float3 local : TEXCOORD2;    // in the model, so patterns move along with it
     float4 data : TEXCOORD3;     // ground: earth, rock, sand, meadow. Plants: shade, sway, phase, tint. Grass: color, height
-    float4 more : TEXCOORD4;     // ground: mud, water nearby, cobble. Plants and grass: along, across, swing, flutter
+    float4 more : TEXCOORD4;     // ground: mud, water nearby, cobble, field. Plants and grass: along, across, swing, flutter
 };
 
 /// How hard the wind blows at a place right now: gusts travel over the land.

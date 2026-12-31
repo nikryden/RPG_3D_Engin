@@ -55,5 +55,5 @@ public static partial class ModelParser
     }
 
     private static BlossomShape ReadBlossomShape(Line line, string text) =>
-        Enum.TryParse<BlossomShape>(text, true, out var shape) && !char.IsDigit(text[0]) ? shape : throw new ModelException(line.Number, "shape must be star, rose, bell or ball");
+        Enum.TryParse<BlossomShape>(text, true, out var shape) && !char.IsDigit(text[0]) ? shape : throw new ModelException(line.Number, "shape must be star, rose, bell, ball or ear");
 }

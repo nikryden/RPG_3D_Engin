@@ -33,6 +33,8 @@ public sealed record Plant(Material Bark, Material Leaf, int Seed)
     /// <summary>How far apart several trunks stand, in meters, and how much they lean outward.</summary>
     public float Spread { get; init; }
     public float Lean { get; init; } = 1;
+    /// <summary>When more than 0, the trunks stand in a row of this length along X, as crops do, and Spread is half its width.</summary>
+    public float Row { get; init; }
     public IReadOnlyList<Blossoms> Blossoms { get; init; } = [];
     public IReadOnlyList<Branching> Branchings { get; init; } = [];
     public Leaves Leaves { get; init; } = new(20, 0.06f, 0.04f, false);

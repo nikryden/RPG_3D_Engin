@@ -9,11 +9,13 @@ at 16:30 stand shore-south
 at 18 sit fire-west
 at 22:30 sleep bed-joss
 
-say hello 5-12: Morning! Careful, the rows are hard to see.
+say hello 5-12: Morning! Walk between the rows, please. The young ones break if you look at them.
 say hello 12-18: Oh, hello. A good moment to lean on something.
 say hello: Evening. My back says it was a long day.
 say name: Joss. You have met my mother, or at least smelled her bread.
-say work: Turnips and barley. The [soil] here is good, once you have taken all the stones out. There are always more stones.
+say work: Turnips, cabbage, beans, and [barley] for the bread. The [soil] here is good, once you have taken all the stones out. There are always more stones.
+say barley: Dry and yellow, so it is nearly time. We cut it, my mother grinds it, and then nobody in the valley talks about anything but bread. The [scarecrow] keeps the birds off. Mostly.
+say scarecrow: He wears my old coat. Edda says good morning to him. I have not told her.
 say soil: Black as night down by the river. [Torvin] says a flood left it here before anybody lived in the valley.
 say torvin: He has cut wood here for fifty years. He counts the rings, and tells you what the weather was like that year.
 say boats: Who told you? Well. I have drawn one. Flat, with a mast that folds down for the [falls]. Maren laughed, but then she asked to keep the drawing.

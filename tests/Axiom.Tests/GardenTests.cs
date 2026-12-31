@@ -94,6 +94,29 @@ public class GardenTests
     public void SmokeKeepsItsPlace() => Assert.Equal([new Vector3(1, 7, -2)], Bake("smoke 1 7 -2\npart r s\n  sphere 0.5").Smokes);
 
     [Fact]
+    public void CropsStandInARow()
+    {
+        var crop = Bake("plant b l seed=3\n  trunk count=40 row=2 height=1 radius=0.003 spread=0.1 lean=0\n  leaves count=2 length=0.02 width=0.01\n  blossoms p tips shape=ear count=1 size=0.1", levels: true);
+        var size = crop.Bounds.Size;
+        Assert.InRange(size.X, 1.8f, 2.3f);
+        Assert.InRange(size.Z, 0.12f, 0.5f);
+        Assert.False(crop.Blocks);
+        // Nowhere a gap: every fifth of the row has its share of the ears.
+        var ears = crop.Levels[0].Single(p => p.Material.Kind == MaterialKind.Petal).Mesh.Vertices;
+        for (int i = 0; i < 5; i++) Assert.InRange(ears.Count(v => (int)Math.Clamp((v.Position.X + 1) / 0.4f, 0, 4) == i) / (float)ears.Length, 0.1f, 0.3f);
+        Assert.All(ears, v => Assert.InRange(v.Position.Y, 0.4f, 1.2f));
+    }
+
+    [Fact]
+    public void AFewBigBlossomsStayFarAway()
+    {
+        var cabbages = Bake("plant b l\n  trunk count=5 row=2 height=0.2 radius=0.02\n  leaves count=9 length=0.2 width=0.2\n  blossoms p tips shape=rose count=1 size=0.36", levels: true);
+        Mesh Heads(int level) => cabbages.Levels[level].Single(p => p.Material.Kind == MaterialKind.Petal).Mesh;
+        Assert.Equal(Heads(0).TriangleCount, Heads(1).TriangleCount);
+        Assert.InRange(Heads(3).Vertices.Max(v => v.Position.X) - Heads(3).Vertices.Min(v => v.Position.X), 1.5f, 2.5f);
+    }
+
+    [Fact]
     public void CobblesAreSavedAndReachTheGround()
     {
         var map = new WorldMap();
@@ -105,5 +128,19 @@ public class GardenTests
         // Byte 5 of a vertex is for the water nearby, so cobble comes after it.
         var corner = map.Terrain.BuildChunk(0, 0, 1, skirt: false).Vertices.MinBy(v => Vector2.Distance(new(v.Position.X, v.Position.Z), new(5, 5)));
         Assert.Equal(before >> 40 & 255, corner.Data >> 48 & 255);
+    }
+
+    [Fact]
+    public void APloughedFieldIsSavedAndNoGrassGrowsOnIt()
+    {
+        var map = new WorldMap();
+        var editor = new WorldEditor(map);
+        for (int i = 0; i < 40; i++) editor.Stroke(Brush.Paint, new(5, 5), 3, 2, 1 / 60f, paint: Paint.Field);
+        ulong paint = WorldFile.Read(WorldFile.Write(map)).Terrain.Edits.PaintAt(5, 5);
+        Assert.True((paint >> 48 & 255) > 200, $"{paint:x}");
+        var corner = map.Terrain.BuildChunk(0, 0, 1, skirt: false).Vertices.MinBy(v => Vector2.Distance(new(v.Position.X, v.Position.Z), new(5, 5)));
+        Assert.Equal(paint >> 48 & 255, corner.Data >> 56);
+        var grid = GroundGrid.Around(map.Terrain, 5, 5);
+        Assert.True((grid.Data[((5 - grid.Z) * GroundGrid.Side + 5 - grid.X) * 2 + 1] & 255) > 200);
     }
 }

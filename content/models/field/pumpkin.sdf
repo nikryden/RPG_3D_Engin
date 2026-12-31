@@ -1,0 +1,26 @@
+model pumpkin
+# Three pumpkins between their own big leaves.
+material skin kind=plain color=#d9771f rough=0.5
+material stalk kind=wood color=#7c8748 rough=0.8 scale=20
+material leaf kind=foliage color=#527f33 rough=0.6
+material flower kind=petal color=#f0a81e rough=0.5
+part fruit skin cell=0.014
+  union
+    smooth 0.035
+      ring 9
+        pebble 0.20 0.29 0.17 at 0.095 0.12 0
+    smooth 0.03
+      ring 8 at 0.62 0 0.16 rot 12 30 0
+        pebble 0.16 0.21 0.14 at 0.075 0.09 0
+    smooth 0.03
+      ring 8 at -0.60 0 -0.10 rot 0 50 14
+        pebble 0.14 0.18 0.12 at 0.062 0.07 0
+part stalks stalk cell=0.008
+  union
+    capsule 0.016 0.13 at 0.01 0.28 0 rot 0 0 -22
+    capsule 0.013 0.10 at 0.63 0.21 0.17 rot 20 0 10
+    capsule 0.012 0.09 at -0.61 0.17 -0.10 rot 0 0 25
+grow leaves leaf density=130 length=0.20 width=0.19 depth=0.16 cover=0.62 patch=0.4 seed=12
+  pebble 2.0 0.16 0.85 at 0 0.03 0
+bloom flowers flower density=7 size=0.11 shape=star depth=0.17 cover=0.6 patch=0.4 seed=3
+  pebble 1.8 0.16 0.8 at 0 0.03 0

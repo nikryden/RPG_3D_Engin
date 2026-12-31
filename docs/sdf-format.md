@@ -52,10 +52,10 @@ branches, and leaves. It sways in the wind, and only its trunk is solid.
 | Line | Settings |
 |---|---|
 | `plant BARK LEAF` | Two materials, `kind=bark` and `kind=foliage`. Another `seed` grows another tree of the same sort |
-| `trunk` | `height` `radius` `wander` (how crooked, in degrees) `count` (several trunks make a shrub, and up to 60 a tuft of flowers) `spread` (meters between them) `lean` (how far the outer ones lean out) |
+| `trunk` | `height` `radius` `wander` (how crooked, in degrees) `count` (several trunks make a shrub, and up to 300 a tuft of flowers) `spread` (meters between them) `lean` (how far the outer ones lean out), `row` (they stand in a row this long along X, as crops do, and `spread` is half its width) |
 | `branches` | One line for each generation. `count` on each parent, `length`, `from`/`to` (place along the parent, 0 to 1), `angle` from the parent, `bend` towards the sky (negative hangs), `wander`, `thick` (radius per meter of length), `shape` even/cone/dome, `flat=yes` (left and right only) |
 | `leaves` or `needles` | `count` on each last branch, `length`, `width` |
-| `blossoms PETAL along/tips/twigs` | Flowers or fruit, `kind=petal`: up each stem, as a globe on top of it, or on the last branches. `shape` star/rose/bell/ball, `count` for each stem or twig, `size` from side to side, `spread` (meters from the stem), `from`, `petals`, `share` (how many stems carry any, 0 to 1) |
+| `blossoms PETAL along/tips/twigs` | Flowers or fruit, `kind=petal`: up each stem, as a globe on top of it, or on the last branches. `shape` star/rose/bell/ball/ear (grain), `count` for each stem or twig, `size` from side to side, `spread` (meters from the stem), `from`, `petals`, `share` (how many stems carry any, 0 to 1) |
 
 **Overgrown things**
 
@@ -70,7 +70,7 @@ what they grow on. It is not drawn, so repeat the shape of the part they should 
       pebble 1.8 5.0 1.2 at 2.75 1.3 2.4
 
 `density` is per square meter, `depth` how thick the layer is, `cover` the share that is covered, and `patch` the size
-of its lumps and holes. Such leaves are never solid. See cottage.sdf and the models in garden/
+of its lumps and holes. Such leaves are never solid. See cottage.sdf and the models in garden/ and field/
 
 **Tips**
 

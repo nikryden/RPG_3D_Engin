@@ -55,7 +55,8 @@ internal sealed class PlantGrower
             var up = new Vector3(MathF.Cos(turn) * tilt, 1, MathF.Sin(turn) * tilt);
             float height = plant.Height * (plant.Trunks > 1 ? 0.7f + 0.3f * dice.Next() : 1);
             var foot = new Vector3(0, -0.15f, 0);
-            if (plant.Spread > 0) foot += new Vector3(MathF.Cos(turn), 0, MathF.Sin(turn)) * (plant.Spread * MathF.Sqrt(dice.Next()));
+            if (plant.Row > 0) foot += new Vector3(((i + 0.5f + 0.3f * dice.Around()) / plant.Trunks - 0.5f) * plant.Row, 0, plant.Spread * dice.Around());
+            else if (plant.Spread > 0) foot += new Vector3(MathF.Cos(turn), 0, MathF.Sin(turn)) * (plant.Spread * MathF.Sqrt(dice.Next()));
             if (plant.Lean != 1) up = new(up.X * plant.Lean, 1, up.Z * plant.Lean);
             Stems.Add(Grow(foot, up, height, plant.Radius, 0.12f, 14, 6, plant.Wander, 0, 0, 0));
         }

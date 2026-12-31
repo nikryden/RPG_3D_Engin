@@ -8,7 +8,7 @@ namespace Axiom.Core.World;
 public sealed record GroundGrid(int X, int Z, uint[] Data)
 {
     public const int Side = 160;
-    private const ulong BareLow = 0x0000_FFFF_00FF_FFFF; // earth, rock, sand, mud and cobble
+    private const ulong BareLow = 0x00FF_FFFF_00FF_FFFF; // everything but meadow
 
     /// <summary>How far a place is from the middle, in meters.</summary>
     public float Away(float x, float z) => MathF.Max(MathF.Abs(x - X - Side / 2), MathF.Abs(z - Z - Side / 2));

@@ -1,0 +1,18 @@
+model beans
+# Beans that climb four poles, tied together at the top.
+material pole kind=wood color=#8a6b48 rough=0.85 scale=9
+material cord kind=cloth color=#b59a68 rough=0.9 scale=40
+material leaf kind=foliage color=#4f8432 rough=0.5
+material flower kind=petal color=#d8412f rough=0.5
+material pod kind=petal color=#8db84c rough=0.5
+part poles pole cell=0.012
+  ring 4
+    capsule 0.016 2.45 at 0.20 1.08 0.20 rot -11 0 11
+part knot cord cell=0.01
+  torus 0.05 0.018 at 0 1.98 0
+grow vines leaf density=520 length=0.105 width=0.09 depth=0.10 cover=0.86 patch=0.35 seed=3
+  cone 0.40 0.05 1.95 at 0 1.00 0
+bloom flowers flower density=60 size=0.035 shape=star depth=0.15 cover=0.7 patch=0.3 seed=6
+  cone 0.40 0.05 1.75 at 0 1.00 0
+bloom pods pod density=34 size=0.055 shape=bell depth=0.13 cover=0.8 patch=0.3 seed=9
+  cone 0.40 0.08 1.4 at 0 0.85 0

@@ -25,8 +25,9 @@ public static partial class ModelParser
                             "height" => plant with { Height = Positive(line, value) },
                             "radius" => plant with { Radius = Positive(line, value) },
                             "wander" => plant with { Wander = Number(line, value) },
-                            "count" => plant with { Trunks = Whole(line, value, 1, 60) },
+                            "count" => plant with { Trunks = Whole(line, value, 1, 300) },
                             "spread" => plant with { Spread = Positive(line, value) },
+                            "row" => plant with { Row = Positive(line, value) },
                             "lean" => plant with { Lean = Number(line, value) },
                             _ => throw Unknown(line, key),
                         };

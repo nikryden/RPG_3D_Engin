@@ -20,6 +20,11 @@ internal sealed class BlossomMesh
         var side = Vector3.Normalize(Vector3.Cross(outward, MathF.Abs(outward.Y) > 0.9f ? Vector3.UnitX : Vector3.UnitY));
         var over = Vector3.Cross(outward, side);
         float r = size / 2;
+        if (shape == BlossomShape.Ear)
+        {
+            Ear(at, outward, side, over, size, look, turn, simple);
+            return;
+        }
         if (simple)
         {
             Petals(at, outward, side, over, 4, 0, r * 0.95f, 0.9f, 0.25f, look, turn);
@@ -86,6 +91,37 @@ internal sealed class BlossomMesh
                 uint a = first + i * sides + s, b = first + i * sides + (s + 1) % sides;
                 indices.AddRange([a, b, a + sides, b, b + sides, a + sides]);
             }
+    }
+
+    /// <summary>An ear of barley: a slim body with long hairs that point up and out. A simple one is two crossed leaves.</summary>
+    private void Ear(Vector3 at, Vector3 outward, Vector3 side, Vector3 over, float size, in Look look, float turn, bool simple)
+    {
+        int hairs = simple ? 0 : 9, sides = simple ? 2 : 4;
+        for (int i = 0; i < sides; i++)
+        {
+            // Four long blades that meet in an edge look round enough for something as thick as a finger.
+            float a = turn + MathF.PI * i / sides;
+            var way = side * MathF.Cos(a) + over * MathF.Sin(a);
+            Blade(at, outward, way, size * (simple ? 1.5f : 1), size * (simple ? 0.20f : 0.17f), look);
+        }
+        for (int i = 0; i < hairs; i++)
+        {
+            float a = turn + i * 2.39996f, t = 0.1f + 0.75f * i / hairs;
+            var way = side * MathF.Cos(a) + over * MathF.Sin(a);
+            var up = Vector3.Normalize(outward + way * 0.24f);
+            Blade(at + outward * (t * size), up, Vector3.Cross(up, way), size * 1.15f, size * 0.022f, look with { Tint = look.Tint * 0.6f });
+        }
+    }
+
+    private void Blade(Vector3 at, Vector3 along, Vector3 way, float length, float wide, in Look look)
+    {
+        var normal = Vector3.Normalize(Vector3.Cross(along, way) + new Vector3(0, 0.6f, 0));
+        uint first = (uint)vertices.Count;
+        Point(at, normal, look, 0.5f, 0.5f);
+        Point(at + along * (length * 0.35f) - way * (wide / 2), normal, look, 0.8f, 0);
+        Point(at + along * (length * 0.35f) + way * (wide / 2), normal, look, 0.8f, 1);
+        Point(at + along * length, normal, look, 1, 0.5f);
+        indices.AddRange([first, first + 1, first + 2, first + 2, first + 1, first + 3]);
     }
 
     private void Ball(Vector3 at, float r, in Look look)

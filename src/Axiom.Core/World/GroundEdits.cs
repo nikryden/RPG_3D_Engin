@@ -3,7 +3,7 @@ using System.Collections.Concurrent;
 namespace Axiom.Core.World;
 
 /// <summary>Surfaces that can be painted on the ground.</summary>
-public enum Paint { Earth, Rock, Sand, Meadow, Mud, Cobble }
+public enum Paint { Earth, Rock, Sand, Meadow, Mud, Cobble, Field }
 
 /// <summary>Hand-made changes to one chunk of ground, one value per meter. Never changed once it is in use.</summary>
 public sealed class GroundTile

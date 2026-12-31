@@ -1,0 +1,12 @@
+model cabbage
+# Five heads of cabbage in two meters of a row.
+material stem kind=bark    color=#8fa06a rough=0.8 scale=5
+material leaf kind=foliage color=#6f9a72 rough=0.5
+material head kind=petal   color=#a9c878 rough=0.5
+material heart kind=petal  color=#bcd890 rough=0.5
+plant stem leaf seed=5
+  trunk count=5 row=2.0 height=0.20 radius=0.022 wander=2 spread=0.03 lean=0.1
+  branches count=9 from=0.60 to=0.80 length=0.10 angle=70 bend=25 thick=0.05
+  leaves count=2 length=0.21 width=0.19
+  blossoms head tips shape=rose count=1 size=0.36
+  blossoms heart tips shape=ball count=1 size=0.17

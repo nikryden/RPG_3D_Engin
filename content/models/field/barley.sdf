@@ -1,0 +1,9 @@
+model barley
+# Two meters of ripe barley. Rows that lie 0.75 m apart grow together to one field.
+material stem kind=bark    color=#b8954f rough=0.8 scale=5
+material leaf kind=foliage color=#b2924c rough=0.6
+material ear  kind=petal   color=#d9a653 rough=0.6
+plant stem leaf seed=21
+  trunk count=260 row=2.0 height=1.12 radius=0.003 wander=4 spread=0.38 lean=0.30
+  leaves count=2 length=0.24 width=0.013
+  blossoms ear tips shape=ear count=1 size=0.115

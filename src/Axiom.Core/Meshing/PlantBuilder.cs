@@ -44,7 +44,7 @@ public static class PlantBuilder
         {
             if (stem.Generation > 0 && stem.Radii[0] < level switch { 0 => 0, 1 => 0.006f, 2 => 0.02f, _ => 0.05f }) continue;
             if (level == 3 && stem.Radii[^1] < 0.004f) continue; // the stems of a shrub, too thin to see
-            int sides = Math.Max((stem.Generation, stem.Radii[0]) switch { (0, _) => 12, (_, > 0.02f) => 6, _ => 3 } >> level, 3);
+            int sides = Math.Max((stem.Generation, stem.Radii[^1]) switch { (0, < 0.0016f) => 4, (0, _) => 12, (_, > 0.02f) => 6, _ => 3 } >> level, 3);
             tubes.Add(stem, sides, 1 << level, i => Pack(shade.At(stem.Points[i]), Sway(plant, stem.Points[i].Y), stem.Phase, 0, 0, 0, stem.Swing[i], 0));
         }
         return tubes.ToMesh();
@@ -52,7 +52,8 @@ public static class PlantBuilder
 
     private static Mesh LeafMesh(GrownLeaf[] leaves, Plant plant, CrownShade shade, int level)
     {
-        int thin = Thinning[level], count = Math.Max(leaves.Length / thin, Math.Min(leaves.Length, 40));
+        int count = Math.Max(leaves.Length / Thinning[level], Math.Min(leaves.Length, 40));
+        float thin = leaves.Length / (float)count;
         bool needles = plant.Leaves.Needles, fine = level == 0 && !needles;
         // Fewer leaves have to cover the same area. Needles become tufts, so they grow wider more than longer.
         float length = plant.Leaves.Length * MathF.Pow(thin, needles ? 0.38f : 0.47f);
@@ -64,7 +65,7 @@ public static class PlantBuilder
             var face = Vector3.Cross(leaf.Side, leaf.Along);
             if (face.Y < 0) face = -face;
             // Leaves are lit partly as one round crown, which looks softer than thousands of separate mirrors.
-            var outward = Vector3.Normalize(new Vector3(leaf.Foot.X, 0, leaf.Foot.Z) + new Vector3(0, 0.25f * plant.Height * 0.4f, 0));
+            var outward = Vector3.Normalize(new Vector3(plant.Row > 0 ? 0 : leaf.Foot.X, 0, leaf.Foot.Z) + new Vector3(0, 0.25f * plant.Height * 0.4f, 0));
             var normal = Vector3.Normalize(face * (needles ? 0.35f : 0.6f) + outward * 0.8f);
             float dark = shade.At(leaf.Foot), sway = Sway(plant, leaf.Foot.Y), l = length * leaf.Size, w = width * leaf.Size / 2;
             uint first = (uint)vertices.Count;
@@ -91,13 +92,16 @@ public static class PlantBuilder
     }
 
     /// <summary>One in this many blossoms is left at each level.</summary>
-    private static readonly int[] FewerBlooms = [1, 3, 9, 40];
+    private static readonly int[] FewerBlooms = [1, 3, 9, 40], FewerEars = [1, 1, 3, 9];
 
     private static Mesh Blooms(PlantGrower grown, Plant plant, Blossoms rule, int number, int level)
     {
         var dice = new Dice(plant.Seed * 31 + number);
         var mesh = new BlossomMesh();
-        int thin = FewerBlooms[level], index = 0;
+        // A few big blossoms, such as heads of cabbage, all stay, and keep their shape longer. Ears are light and stay longer too.
+        int total = rule.Count * (rule.Place == BlossomPlace.Twigs ? grown.Twigs.Count : plant.Trunks), index = 0;
+        int thin = rule.Shape == BlossomShape.Ear ? FewerEars[level] : Math.Clamp(total / 30, 1, FewerBlooms[level]);
+        bool simple = level > (total <= 30 ? 2 : 0);
         foreach (var stem in rule.Place == BlossomPlace.Twigs ? grown.Twigs : grown.Stems.Where(s => s.Generation == 0))
         {
             float tint = dice.Next();
@@ -124,7 +128,7 @@ public static class PlantBuilder
                 float spread = rule.Place == BlossomPlace.Tips && rule.Count == 1 ? 0 : rule.Spread;
                 if (index++ % thin != 0) continue;
                 mesh.Add(point + outward * (radius + spread), outward, size * MathF.Pow(thin, 0.45f), rule.Shape, rule.Petals,
-                    new(0.1f, Sway(plant, point.Y), stem.Phase, 0.5f * tint + 0.5f * own, swing), turn, simple: level > 0);
+                    new(0.1f, Sway(plant, point.Y), stem.Phase, 0.5f * tint + 0.5f * own, swing), turn, simple);
             }
         }
         return mesh.ToMesh();

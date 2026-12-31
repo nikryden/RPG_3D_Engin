@@ -98,8 +98,8 @@ public sealed class Terrain(int seed = 1)
         return null;
     }
 
-    /// <summary>Makes room for how near the water is: cobble moves up by one byte.</summary>
-    private static ulong Painted(ulong paint) => paint & 0xFF_FFFF_FFFF | (paint >> 40 & 255) << 48;
+    /// <summary>Makes room for how near the water is: cobble and field move up by one byte.</summary>
+    private static ulong Painted(ulong paint) => paint & 0xFF_FFFF_FFFF | (paint >> 40 & 0xFFFF) << 48;
 
     /// <summary>
     /// Builds one chunk in world coordinates. Step is the triangle size in meters. The skirt hangs

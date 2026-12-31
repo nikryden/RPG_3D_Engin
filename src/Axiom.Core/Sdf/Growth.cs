@@ -1,7 +1,7 @@
 namespace Axiom.Core.Sdf;
 
-/// <summary>Star: flat petals around a heart. Rose: rings of petals. Bell: hangs open. Ball: a round fruit or bud.</summary>
-public enum BlossomShape { Star, Rose, Bell, Ball }
+/// <summary>Star: flat petals around a heart. Rose: rings of petals. Bell: hangs open. Ball: a round fruit or bud. Ear: grain with long hairs.</summary>
+public enum BlossomShape { Star, Rose, Bell, Ball, Ear }
 
 /// <summary>Along: up the upper part of each stem. Tips: a globe on top of each stem. Twigs: spread over the last branches.</summary>
 public enum BlossomPlace { Twigs, Along, Tips }

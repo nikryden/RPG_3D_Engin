@@ -1,4 +1,4 @@
-// The ground: grass floor, earth, rock, sand, mud and cobble. Each layer has a color and a height in meters.
+// The ground: grass floor, earth, rock, sand, mud, cobble and ploughed field. Each layer has a color and a height in meters.
 // Where layers meet, the higher one shows, so sand fills the gaps between stones.
 struct Layer { float3 color; float height; float roughness; float3 tilt; }; // tilt: a slope that is known exactly
 
@@ -132,6 +132,36 @@ Layer Cobbled(float2 xz, float detail, float pixel)
     float2 lean = away * steep * float2(2.7, 3.3) / 3 + (float2(own, other) - 0.5) * 0.34 * stone;
     lean += (float2(Noise2(xz * 24 + own * 9), Noise2(xz * 24 + 40)) - 0.5) * 0.55 * stone * detail;
     l.tilt = float3(-lean.x, 0, -lean.y) * show;
+    return l;
+}
+
+/// A ploughed field: dark soil thrown up in ridges, with clods, drier on top. The ridges run along X, and a crest lies on
+/// every 0.75 m of Z, where crops stand. High is 1 on a crest and 0 in a furrow.
+Layer Ploughed(float2 xz, float3 v, float detail, float pixel, out float high)
+{
+    // The crests are level with the ground and the furrows lie below. Looked at from the side, the near ridge hides part of them.
+    const float deep = 0.13, turns = 6.2832 / 0.75;
+    float bend = ((Noise2(xz * 0.7) - 0.5) * 0.16 + (Noise2(xz * 3.7) - 0.5) * 0.10) * 6.2832, show = 1 - smoothstep(0.10, 0.30, pixel);
+    float2 aside = v.xz / max(v.y, 0.30) * deep * show;
+    high = 1;
+    for (int i = 0; i < 4; i++) high = lerp(high, 0.5 + 0.5 * cos((xz.y - aside.y * (1 - high)) * turns + bend), 0.75);
+    xz -= aside * (1 - high);
+    float sine, cosine;
+    sincos(xz.y * turns + bend, sine, cosine);
+    high = 0.5 + 0.5 * cosine;
+
+    float2 bent = xz + (float2(Noise2(xz * 5), Noise2(xz * 5 + 20)) - 0.5) * 0.14;
+    float lumps = 1 - abs(Noise2(bent * 7) * 2 - 1), small = 1 - abs(Noise2(bent * 19 + 7) * 2 - 1);
+    float fine = lerp(0.5, Fbm2(xz * 31), detail), broad = Fbm2(xz * 0.8);
+    float clods = lumps * 0.60 + small * 0.40 * detail;
+    Layer l;
+    float dry = saturate(high * 0.55 + clods * 0.45 + (broad - 0.5) * 0.7);
+    l.color = lerp(float3(0.046, 0.029, 0.017), float3(0.150, 0.099, 0.060), dry) * (0.55 + 0.80 * fine);
+    l.color *= lerp(1, lerp(0.42, 1.05, smoothstep(0, 0.75, high)), show) * lerp(0.62, 1.1, smoothstep(0.15, 0.6, clods));
+    l.height = 0.030 * clods + 0.008 * fine;
+    l.roughness = 0.94;
+    l.tilt = float3(0, 0, -0.5 * sine * turns * deep * 0.8) * show;
+    Pebbles(l, xz, 0.075, 0.025, pixel);
     return l;
 }
 
