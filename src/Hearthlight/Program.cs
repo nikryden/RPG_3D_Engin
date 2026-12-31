@@ -9,9 +9,9 @@ using Axiom.Sim;
 
 // Hearthlight: walk around in a world made of math, and shape it yourself.
 // Controls: click to look around, WASD to walk, Shift to run, Space to jump or climb, E to pick up or put down,
-// left click to throw, wheel to zoom, M to change the mood, P or F12 to save a picture, hold T to pass time (with Shift the days fly by), Esc to let go of the mouse and then to quit.
+// left click to throw, wheel to zoom, M for the map, N to change the mood, P or F12 to save a picture, hold T to pass time (with Shift the days fly by), Esc to let go of the mouse and then to quit.
 // Close to somebody, E starts a talk and the number keys ask about something.
-// F1 opens the world editor, and F1 again plays from there.
+// F1 opens the world editor, and F1 again plays from there. M shows a map there too, with heights and names.
 //
 //   --world <name>      a file in content/worlds, without .world. Without this: valley. A new name starts an empty world
 //   --weather <kind>    sunny, cloudy, rain, storm, snow, changing
@@ -25,6 +25,7 @@ using Axiom.Sim;
 //                       "climb-" and a model, such as climb-fence, or climb-rock for a steep slope at --at, for --seconds,
 //                       or "lantern": takes the one closest to --at and walks on (--run 1 runs)
 //                       or "chest": opens the one closest to --at
+//                       or "map", and "survey" for the one of the editor
 //                       or "upstairs" and "downstairs": on the stairs or the ladder closest to --at
 //   --watch <name>      with --shot: looks at this villager or animal (bramble, dog, cat, fish, pike, frog, butterfly, lily) instead of the player
 //   --frames <n>        with --shot and --play: n pictures side by side, from --from until --seconds
@@ -62,6 +63,7 @@ void Play(float bench)
     renderer.Gui = gui;
     var editor = new Editor(game, worldFile);
     if (File.Exists(editor.Backup)) editor.Message = $"Unsaved work from last time is in {Path.GetFileName(editor.Backup)}";
+    var view = new MapView(game, gui);
     var board = new SoundBoard();
     using var speaker = bench == 0 ? Speaker.TryOpen(board.Mixer) : null;
 
@@ -83,6 +85,13 @@ void Play(float bench)
         gui.Begin(width, height, seconds, window);
 
         if (window.WasPressed(Key.Edit)) Switch();
+        if (window.WasPressed(Key.Map))
+        {
+            if (window.Editing) editor.Finish();
+            view.Toggle(!view.Open, window.Editing);
+        }
+        else if (view.Open && window.WasPressed(Key.Escape)) view.Toggle(false, window.Editing);
+        window.KeepsEscape = view.Open;
         if (window.Editing) Edit();
         else Walk();
         if (news.Until > now) EditorPanel.Hint(news.Text, gui.Scale, line: 1);
@@ -112,20 +121,21 @@ void Play(float bench)
         void Edit()
         {
             float aspect = width / (float)Math.Max(height, 1);
-            editor.Update(window, gui, aspect, seconds);
+            if (!view.Open) editor.Update(window, gui, aspect, seconds); else editor.Shortcuts(window, true);
             game.ComposeEdit(seconds);
-            EditorPanel.Show(editor, aspect, gui.Scale);
+            EditorPanel.Show(editor, view, aspect, gui.Scale);
+            if (view.Open) view.ShowSurvey(editor, seconds);
         }
 
         void Walk()
         {
             camera.Yaw -= window.Look.X * 0.0028f;
             camera.Pitch = Math.Clamp(camera.Pitch + window.Look.Y * 0.0028f, -0.5f, 1.35f);
-            game.Zoom *= MathF.Pow(0.88f, window.Wheel);
+            if (!view.Open) game.Zoom *= MathF.Pow(0.88f, window.Wheel);
             // Remember presses until a step uses them, also when a frame has no step.
             jump |= window.WasPressed(Key.Jump);
             use |= window.WasPressed(Key.Use);
-            toss |= window.Clicked;
+            toss |= window.Clicked && !view.Open;
             if (window.WasPressed(Key.Mood))
             {
                 world.Player.Mood = (Mood)(((int)world.Player.Mood + 1) % Enum.GetValues<Mood>().Length);
@@ -149,7 +159,8 @@ void Play(float bench)
                 ask = null;
             }
             game.ComposePlay(pending / Physics.Step, seconds);
-            if (world.Village.Talk is { } current) TalkPanel.Show(current, gui.Scale);
+            if (view.Open) { view.ShowParchment(window.Wheel, seconds); EditorPanel.Hint("M: put the map away    Wheel: look closer", gui.Scale); }
+            else if (world.Village.Talk is { } current) TalkPanel.Show(current, gui.Scale);
             else if (Hints.For(world, window.Captured) is { } hint) EditorPanel.Hint(hint, gui.Scale);
         }
     }
@@ -159,6 +170,7 @@ void Play(float bench)
 
     void Switch()
     {
+        view.Toggle(false, false);
         window.Editing = !window.Editing;
         if (window.Editing)
         {

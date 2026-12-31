@@ -23,23 +23,24 @@ internal static class EditorPanel
         (Tool.Mud, "Mud", "Click on a lake or a stream, then choose how muddy it is.\nA stream reaches from one lake to the next."),
     ];
 
-    public static void Show(Editor editor, float aspect, float scale)
+    public static void Show(Editor editor, MapView view, float aspect, float scale)
     {
-        DrawInWorld(editor, aspect, scale);
+        if (!view.Open) DrawInWorld(editor, aspect, scale);
 
         ImGui.SetNextWindowPos(new(12 * scale, 12 * scale));
         ImGui.SetNextWindowSize(new(290 * scale, 0));
         ImGui.Begin("World editor", ImGuiWindowFlags.NoMove | ImGuiWindowFlags.NoResize | ImGuiWindowFlags.NoCollapse);
-        ToolButtons(editor);
+        ToolButtons(editor, view);
         ImGui.Separator();
-        if (editor.IsBrush) BrushOptions(editor);
+        if (view.Open) MapPanel.Show(editor, view, scale);
+        else if (editor.IsBrush) BrushOptions(editor);
         else if (editor.Tool == Tool.Place) ModelList(editor, scale);
         else SelectedThing(editor);
         ImGui.Separator();
         WorldOptions(editor);
         ImGui.End();
 
-        Hint("Right button: look    WASD: move    Wheel: zoom    F1: play from here", scale);
+        if (!view.Open) Hint("Right button: look    WASD: move    Wheel: zoom    M: map    F1: play from here", scale);
     }
 
     /// <summary>One line of text at the bottom of the screen. Line 1 is above line 0.</summary>
@@ -53,16 +54,20 @@ internal static class EditorPanel
         ImGui.End();
     }
 
-    private static void ToolButtons(Editor editor)
+    private static void ToolButtons(Editor editor, MapView view)
     {
         float width = (ImGui.GetContentRegionAvail().X - 3 * ImGui.GetStyle().ItemSpacing.X) / 4;
         for (int i = 0; i < Tools.Length; i++)
         {
             var (tool, name, help) = Tools[i];
             if (i % 4 != 0) ImGui.SameLine();
-            bool active = editor.Tool == tool;
+            bool active = editor.Tool == tool && !view.Open;
             if (active) ImGui.PushStyleColor(ImGuiCol.Button, ImGui.GetStyle().Colors[(int)ImGuiCol.ButtonActive]);
-            if (ImGui.Button(name, new(width, 0))) editor.Tool = tool;
+            if (ImGui.Button(name, new(width, 0)))
+            {
+                editor.Tool = tool;
+                view.Toggle(false, true);
+            }
             if (active) ImGui.PopStyleColor();
             if (ImGui.IsItemHovered()) ImGui.SetTooltip(help);
         }

@@ -15,7 +15,8 @@ public sealed class WorldEditor(WorldMap map)
         public readonly Dictionary<(int, int), (GroundTile? Before, GroundTile? After)> Tiles = [];
         public readonly Dictionary<int, (Thing? Before, Thing? After)> Things = [];
         public readonly Dictionary<(int, int), (bool Before, bool After)> Cleared = [];
-        public bool IsEmpty => Tiles.Count + Things.Count + Cleared.Count == 0;
+        public readonly Dictionary<int, (PlaceName? Before, PlaceName? After)> Names = [];
+        public bool IsEmpty => Tiles.Count + Things.Count + Cleared.Count + Names.Count == 0;
     }
 
     private readonly List<Step> done = [], undone = [];
@@ -56,8 +57,28 @@ public sealed class WorldEditor(WorldMap map)
         to.Add(step);
         foreach (var (key, change) in step.Tiles) PutTile(key, before ? change.Before : change.After);
         foreach (var (id, change) in step.Things) PutThing(id, before ? change.Before : change.After);
+        foreach (var (id, change) in step.Names) PutName(id, before ? change.Before : change.After);
         foreach (var (cell, change) in step.Cleared) PutCleared(cell, before ? change.Before : change.After);
     }
+
+    public int AddName(PlaceName name)
+    {
+        int id = map.Names.Keys.LastOrDefault() + 1;
+        SetName(id, name);
+        return id;
+    }
+
+    /// <summary>Replaces a name on the map, or removes it with null.</summary>
+    public void SetName(int id, PlaceName? name) => Record(() =>
+    {
+        var now = map.Names.GetValueOrDefault(id);
+        if (now == name) return;
+        open!.Names[id] = (open.Names.TryGetValue(id, out var first) ? first.Before : now, name);
+        PutName(id, name);
+    });
+
+    /// <summary>Goes up with every change, for whoever keeps a picture of the world.</summary>
+    public int Version { get; private set; }
 
     public int Add(Thing thing)
     {
@@ -213,13 +234,21 @@ public sealed class WorldEditor(WorldMap map)
         if (single) End();
     }
 
+    private void PutName(int id, PlaceName? name)
+    {
+        Version++;
+        if (name is null) map.Names.Remove(id); else map.Names[id] = name;
+    }
+
     private void PutThing(int id, Thing? thing)
     {
+        Version++;
         if (thing is null) map.Things.Remove(id); else map.Things[id] = thing;
     }
 
     private void PutCleared((int X, int Z) cell, bool cleared)
     {
+        Version++;
         if (cleared) map.Cleared.Add(cell); else map.Cleared.Remove(cell);
         Changed.Add(Scenery.ChunkOf(cell));
     }
@@ -232,6 +261,7 @@ public sealed class WorldEditor(WorldMap map)
 
     private void Touch((int X, int Z) key)
     {
+        Version++;
         // Borders are shared: the neighbors use this tile's first row and column too.
         for (int z = -1; z <= 1; z++)
             for (int x = -1; x <= 1; x++) Changed.Add((key.X + x, key.Z + z));

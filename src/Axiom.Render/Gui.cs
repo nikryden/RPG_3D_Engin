@@ -1,4 +1,5 @@
 using System.Numerics;
+using Axiom.Core.Imaging;
 using ImGuiNET;
 using SDL;
 using Vortice.Dxc;
@@ -78,9 +79,30 @@ public sealed unsafe class Gui : IDisposable
             io.AddMousePosEvent(mouse.X, mouse.Y);
             io.AddMouseButtonEvent(0, window.LeftDown && !window.Captured);
             io.AddMouseWheelEvent(0, window.Wheel);
+            Type(io, window);
         }
         ImGui.NewFrame();
     }
+
+    /// <summary>Gives text fields what is typed.</summary>
+    private static void Type(ImGuiIOPtr io, GameWindow window)
+    {
+        window.Typing = io.WantTextInput;
+        foreach (char c in window.Typed) io.AddInputCharacterUTF16(c);
+        foreach (var (code, down) in window.Typeset)
+            if (code switch
+            {
+                SDL_Scancode.SDL_SCANCODE_BACKSPACE => ImGuiKey.Backspace, SDL_Scancode.SDL_SCANCODE_DELETE => ImGuiKey.Delete,
+                SDL_Scancode.SDL_SCANCODE_LEFT => ImGuiKey.LeftArrow, SDL_Scancode.SDL_SCANCODE_RIGHT => ImGuiKey.RightArrow,
+                SDL_Scancode.SDL_SCANCODE_HOME => ImGuiKey.Home, SDL_Scancode.SDL_SCANCODE_END => ImGuiKey.End,
+                SDL_Scancode.SDL_SCANCODE_RETURN => ImGuiKey.Enter, SDL_Scancode.SDL_SCANCODE_ESCAPE => ImGuiKey.Escape,
+                _ => ImGuiKey.None,
+            } is not ImGuiKey.None and var key) io.AddKeyEvent(key, down);
+    }
+
+    /// <summary>Makes a picture that can be shown with ImGui, until it is removed.</summary>
+    public nint Add(Image image) => (nint)device.CreatePicture(image.Rgba, image.Width, image.Height);
+    public void Remove(nint picture) => SDL_ReleaseGPUTexture(device.Handle, (SDL_GPUTexture*)picture);
 
     public void End()
     {

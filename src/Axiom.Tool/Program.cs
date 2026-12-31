@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Numerics;
 using Axiom.Core;
 using Axiom.Core.Beasts;
+using Axiom.Core.Charts;
 using Axiom.Core.Imaging;
 using Axiom.Core.Meshing;
 using Axiom.Core.People;
@@ -16,6 +17,7 @@ const string usage = """
                  animals also: [--coat name] [--act walk|trot|gallop|prowl|sit|lie|curl|sniff|groom|leap|...] [--frames n]: one round of it, side by side
                  people also: [--part body|face|hands|legs] [--move stand|walk|run|jump|leap|up|over|wall|swim|...] [--time stride or seconds]
                  [--mood calm|glad|proud|sad|tired|angry|afraid] [--height m]
+    axiom map <name.world> [--out file.png] [--size 1600] [--style parchment|survey] [--x m --z m --meters n]: a map of the world
     """;
 
 try
@@ -26,6 +28,7 @@ try
     {
         case "check": return Check(path, rest is ["--parts"]);
         case "render": Render(path, ReadOptions(rest)); return 0;
+        case "map": DrawMap(path, ReadOptions(rest)); return 0;
         default: Console.WriteLine(usage); return 2;
     }
 }
@@ -53,6 +56,32 @@ static int Check(string path, bool each)
     Console.WriteLine(FormattableString.Invariant(
         $"ok {model.Name}: {model.Parts.Count} parts, {total} triangles, {size.X:0.##} x {size.Y:0.##} x {size.Z:0.##} m, {new BakedModel(model, levels: false).Mass:0.#} kg"));
     return 0;
+}
+
+static void DrawMap(string path, Dictionary<string, string> options)
+{
+    var map = WorldFile.Load(path);
+    var clock = Stopwatch.StartNew();
+    string output = options.GetValueOrDefault("out", Path.ChangeExtension(Path.GetFileName(path), ".png"));
+    var style = Enum.TryParse<ChartStyle>(options.GetValueOrDefault("style", "parchment"), true, out var s) ? s : throw new ArgumentException("--style must be parchment or survey");
+    var area = ChartArea.Of(map);
+    if (Meters("meters") is { } high) area = area with { Wide = high * area.Wide / area.High, High = Math.Clamp(high, 40, 8000) };
+    area = area with { Middle = new(Meters("x") ?? area.Middle.X, Meters("z") ?? area.Middle.Y) };
+    var picture = Chart.Prepare(map, area, Number(options, "size", 1600, 200, 6000), style, RoomOf)();
+    picture.SavePng(output);
+    Console.WriteLine(FormattableString.Invariant($"ok {output}: {picture.Width} x {picture.Height}, {area.Wide:0} x {area.High:0} m around {area.Middle.X:0} {area.Middle.Y:0}, {clock.ElapsedMilliseconds} ms"));
+
+    // Only the line that says how large the room is. Building the whole model would take long.
+    Vector4? RoomOf(string model)
+    {
+        string file = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(path))!, "..", "models", model + ".sdf");
+        return model.EndsWith("-roof") && File.Exists(file) && File.ReadLines(file).FirstOrDefault(l => l.StartsWith("room ")) is { } line
+            && line.Split(' ', StringSplitOptions.RemoveEmptyEntries) is { Length: >= 5 } w ? new(F(w[1]), F(w[2]), F(w[3]), F(w[4])) : null;
+        static float F(string s) => float.Parse(s, CultureInfo.InvariantCulture);
+    }
+
+    float? Meters(string name) => !options.TryGetValue(name, out string? text) ? null
+        : float.TryParse(text, CultureInfo.InvariantCulture, out float v) && float.IsFinite(v) ? v : throw new ArgumentException($"--{name} must be a number");
 }
 
 static void Render(string path, Dictionary<string, string> options)
@@ -158,7 +187,7 @@ static void Render(string path, Dictionary<string, string> options)
 
 static Dictionary<string, string> ReadOptions(string[] words)
 {
-    string[] known = ["out", "size", "views", "yaw", "pitch", "part", "move", "time", "coat", "act", "frames"];
+    string[] known = ["out", "size", "views", "yaw", "pitch", "part", "move", "time", "coat", "act", "frames", "style", "x", "z", "meters"];
     var options = new Dictionary<string, string>();
     for (int i = 0; i < words.Length; i += 2)
     {

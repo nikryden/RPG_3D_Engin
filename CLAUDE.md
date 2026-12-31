@@ -75,5 +75,6 @@ The game is original: no names, characters, maps, text, art or music from other 
 - Every change to a `WorldMap` goes through `WorldEditor`, or undo breaks. A `GroundTile` in use is never modified.
 - The simulation runs in fixed 1/60 s steps and must stay repeatable. Game rules go in Axiom.Sim, with a test.
 - Create nothing from Jolt before `Foundation.Init` (see `Physics`). Hold on to settings and shapes until Jolt has read them (`using`, `GC.KeepAlive`), or it crashes now and then.
+- Maps are drawn by `Chart` (Core/Charts) from the world itself: `Land` asks for heights, water and paint, `Symbols` draws trees, hills and houses, `Letters` is our own handwriting. `MapView` shows them (key M), `axiom map x.world --style survey --meters 120` saves one: the quickest way to see what a world looks like. Names are `name` lines.
 - Files under about 300 lines. Warnings are errors. Tool output stays short.
 - Look at a render before calling a visual change done. Water too: from below a slope, and after `--seconds 300`. Pictures go in `out/` (ignored by git).

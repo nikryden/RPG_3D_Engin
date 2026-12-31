@@ -5,7 +5,7 @@ using Axiom.Sim;
 internal static class Hints
 {
     public static string? For(GameWorld world, bool playing) =>
-        !playing ? "Click to play    F1: edit the world    Esc: quit"
+        !playing ? "Click to play    M: map    F1: edit the world    Esc: quit"
         : world.Carrying is not null ? "E: put down    Click: throw"
         : world.Village.Near is { } person ? $"E: talk to the {person.Card.Work}"
         : world.Player.Ahead is { } climb ? climb switch { ClimbKind.Over => "Space: jump over", ClimbKind.Up => "Space: climb up", _ => "Space: climb the rock" }

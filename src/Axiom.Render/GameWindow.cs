@@ -5,7 +5,7 @@ using static SDL.SDL3;
 
 namespace Axiom.Render;
 
-public enum Key { Forward, Back, Left, Right, Run, Jump, Use, PassTime, Escape, Edit, TurnLeft, Delete, Control, Undo, Redo, Save, Copy, Snapshot, Mood }
+public enum Key { Forward, Back, Left, Right, Run, Jump, Use, PassTime, Escape, Edit, TurnLeft, Delete, Control, Undo, Redo, Save, Copy, Snapshot, Mood, Map }
 
 /// <summary>
 /// A window with keyboard and mouse. While playing, a click captures the mouse to turn the camera and Esc
@@ -23,7 +23,7 @@ public sealed unsafe class GameWindow : IDisposable
         (SDL_Scancode.SDL_SCANCODE_E, Key.Use), (SDL_Scancode.SDL_SCANCODE_T, Key.PassTime),
         (SDL_Scancode.SDL_SCANCODE_ESCAPE, Key.Escape), (SDL_Scancode.SDL_SCANCODE_F1, Key.Edit),
         (SDL_Scancode.SDL_SCANCODE_Q, Key.TurnLeft), (SDL_Scancode.SDL_SCANCODE_DELETE, Key.Delete),
-        (SDL_Scancode.SDL_SCANCODE_LCTRL, Key.Control), (SDL_Scancode.SDL_SCANCODE_M, Key.Mood),
+        (SDL_Scancode.SDL_SCANCODE_LCTRL, Key.Control), (SDL_Scancode.SDL_SCANCODE_M, Key.Map), (SDL_Scancode.SDL_SCANCODE_N, Key.Mood),
         (SDL_Scancode.SDL_SCANCODE_P, Key.Snapshot), (SDL_Scancode.SDL_SCANCODE_F12, Key.Snapshot),
     ];
 
@@ -62,6 +62,24 @@ public sealed unsafe class GameWindow : IDisposable
     /// <summary>Mouse movement since the last update, while captured.</summary>
     public Vector2 Look { get; private set; }
     public float Wheel { get; private set; }
+    /// <summary>Set while something on the screen is closed by Esc. Then Esc does not let go of the mouse, nor quit.</summary>
+    public bool KeepsEscape { get; set; }
+    /// <summary>Somebody writes in a text field. Letters go there, and are no commands.</summary>
+    public bool Typing
+    {
+        get => field;
+        set
+        {
+            if (field == value) return;
+            field = value;
+            down.Clear();
+            if (value) SDL_StartTextInput(window); else SDL_StopTextInput(window);
+        }
+    }
+    /// <summary>What was typed since the last update.</summary>
+    public string Typed { get; private set; } = "";
+    /// <summary>Keys that move or delete in a text field: which one, and whether it went down.</summary>
+    public List<(SDL_Scancode Code, bool Down)> Typeset { get; } = [];
     /// <summary>The number key pressed now, from 1 to 9, or 0.</summary>
     public int Digit { get; private set; }
     /// <summary>The left button was pressed while captured.</summary>
@@ -97,12 +115,15 @@ public sealed unsafe class GameWindow : IDisposable
     {
         (Look, Wheel, Clicked, LeftPressed, LeftReleased) = (default, 0, false, false, false);
         pressed.Clear();
-        Digit = 0;
+        Typeset.Clear();
+        (Digit, Typed) = (0, "");
         SDL_Event e;
         while (SDL_PollEvent(&e))
             switch (e.Type)
             {
                 case SDL_EventType.SDL_EVENT_QUIT: return false;
+                case SDL_EventType.SDL_EVENT_TEXT_INPUT: Typed += e.text.GetText(); break;
+                case SDL_EventType.SDL_EVENT_KEY_DOWN or SDL_EventType.SDL_EVENT_KEY_UP when Typing: Typeset.Add((e.key.scancode, e.Type == SDL_EventType.SDL_EVENT_KEY_DOWN)); break;
                 case SDL_EventType.SDL_EVENT_KEY_DOWN when !e.key.repeat:
                     down.Add(e.key.scancode);
                     if (e.key.scancode is >= SDL_Scancode.SDL_SCANCODE_1 and <= SDL_Scancode.SDL_SCANCODE_9) Digit = e.key.scancode - SDL_Scancode.SDL_SCANCODE_1 + 1;
@@ -132,7 +153,7 @@ public sealed unsafe class GameWindow : IDisposable
         SDL_GetMouseState(&mouseX, &mouseY);
         SDL_GetWindowSize(window, &width, &height);
         Mouse = new(mouseX / Math.Max(width, 1), mouseY / Math.Max(height, 1));
-        if (!WasPressed(Key.Escape) || Editing) return true;
+        if (!WasPressed(Key.Escape) || Editing || KeepsEscape) return true;
         if (!Captured) return false;
         Capture(false);
         return true;

@@ -32,6 +32,7 @@ public static class WorldFile
         foreach (var t in map.Things.Values)
             Line($"thing {t.Model} at {t.X:0.###} {t.Above:0.###} {t.Z:0.###} turn {t.Turn:0.#} scale {t.Scale:0.###} {(t.Loose ? "loose" : "fixed")}");
         foreach (var (name, p) in map.Places) Line($"place {name} at {p.X:0.###} {p.Above:0.###} {p.Z:0.###} turn {p.Turn:0.#}");
+        foreach (var n in map.Names.Values) Line($"name {n.Kind.ToString().ToLowerInvariant()} at {n.X:0.##} {n.Z:0.##} turn {n.Turn:0.#} {n.Text}");
         foreach (string name in map.People) Line($"person {name}");
         foreach (var (name, a) in map.Animals) Line($"animal {name} {a.Coat.ToString().ToLowerInvariant()} at {a.X:0.###} {a.Z:0.###} turn {a.Turn:0.#}");
         foreach (var (x, z) in map.Cleared.Order()) Line($"cleared {x} {z}");
@@ -90,6 +91,10 @@ public static class WorldFile
                     case "start": map.Start = new(Number(w[1]), Number(w[2])); break;
                     case "thing": map.Things[map.NextId] = ReadThing(w); break;
                     case "place" when w[2] == "at": map.Places[w[1]] = new(Number(w[3]), Number(w[5]), w.Length > 6 ? Number(w[7]) : 0, Number(w[4])); break;
+                    case "name" when w[2] == "at" && w[5] == "turn":
+                        map.Names[map.Names.Count + 1] = Enum.TryParse<NameKind>(w[1], true, out var sort) && !char.IsDigit(w[1][0])
+                            ? new(w.Length > 7 ? string.Join(' ', w[7..]) : throw new FormatException("the name is missing"), Number(w[3]), Number(w[4]), sort, Number(w[6])) : throw new FormatException($"unknown kind of name '{w[1]}'");
+                        break;
                     case "person": map.People.Add(w[1]); break;
                     case "animal" when w[3] == "at":
                         map.Animals[w[1]] = Enum.TryParse<Beasts.Coat>(w[2], true, out var coat) && coat <= Beasts.Coat.BlackCat && !char.IsDigit(w[2][0])

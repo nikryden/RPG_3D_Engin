@@ -16,6 +16,8 @@ internal static class Scripts
         using var gui = new Gui(device);
         renderer.Gui = gui;
         var editor = new Editor(game, "unused");
+        var view = new MapView(game, gui);
+        if (play is "map" or "survey") view.Toggle(true, play == "survey");
         if (value("--frames", 0) is > 0 and var frames)
             film = new(game, renderer, (int)frames, (int)(value("--from", 0) * 60), (int)(value("--seconds", 1.5f) * 60), width, height, value("--turn", 0) * MathF.PI / 180);
         if (play == "edit") Edit(game, editor);
@@ -42,12 +44,20 @@ internal static class Scripts
             {
                 (camera.Target, camera.Yaw, camera.Pitch, camera.Distance) = (new(-1, game.Map.Terrain.Height(-1, -1) + 1, -1), 0.7f, 0.6f, 24);
                 game.ComposeEdit(1 / 60f, wait: true);
-                EditorPanel.Show(editor, aspect, 1);
+                EditorPanel.Show(editor, view, aspect, 1);
+            }
+            else if (play == "survey")
+            {
+                game.ComposeEdit(1 / 60f, wait: true);
+                view.Name = game.Map.Names.Keys.Cast<int?>().FirstOrDefault();
+                EditorPanel.Show(editor, view, aspect, 1);
+                view.ShowSurvey(editor, 1 / 60f, wait: true);
             }
             else
             {
                 game.ComposePlay(1, 1 / 60f, wait: true);
-                if (world.Village.Talk is { } talk) TalkPanel.Show(talk, 1);
+                if (view.Open) view.ShowParchment(0, 1 / 60f, wait: true);
+                else if (world.Village.Talk is { } talk) TalkPanel.Show(talk, 1);
                 else if (play is not null && Hints.For(world, playing: true) is { } hint) EditorPanel.Hint(hint, 1);
             }
             gui.End();

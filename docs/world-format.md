@@ -23,6 +23,7 @@ The editor (F1 in the game) writes it. You can also edit it by hand or let an AI
 | `thing MODEL at X ABOVE Z turn DEGREES scale S loose/fixed` | A model from `content/models`. `ABOVE` is the height of its origin over the ground, so it follows the ground. Loose things can be pushed and carried |
 | `mud NUMBER` | How muddy lakes and rivers are, from 0 (a clear mountain lake) to 1. 0.85 when left out |
 | `place NAME at X ABOVE Z turn DEGREES` | A spot where people do something, and which way they face there |
+| `name KIND at X Z turn DEGREES TEXT` | A name on the map. The kind is town, water, wood, hill or land, and says how it is written. The text may have spaces |
 | `person NAME` | Somebody from `content/people` lives here. See [person-format.md](person-format.md) |
 | `animal NAME COAT at X Z turn DEGREES` | A dog (browndog, blackdog) or cat (graytabby, redtabby, blackcat) and where it sleeps. In a barn or out of doors, never in the room of a house. Fish, frogs, water lilies and butterflies come by themselves where water and flowers suit them |
 | `cleared X Z` | The tree or rock that grows by itself in this 8 m cell is removed. Stones along water and on cliffs have 2 m cells, with 16777216 added to X |
@@ -38,3 +39,11 @@ Lakes and rivers are easiest to draw in the editor, which also shapes their beds
 Run another world with `Hearthlight.exe --world NAME`. A new name starts an empty one.
 
 If the game closes with unsaved changes, they are kept in `NAME.world.unsaved`. Rename it to `NAME.world` to use it.
+
+## Maps
+
+    axiom map content/worlds/valley.world --out map.png
+    axiom map content/worlds/valley.world --out survey.png --style survey --x 0 --z -10 --meters 120
+
+The first is the parchment of the game, the second the map of the editor: heights in meters, a grid, the way water runs and,
+up close, the walls of houses and every `place`. North (-Z) is up. Everything except the names is drawn from the world itself.

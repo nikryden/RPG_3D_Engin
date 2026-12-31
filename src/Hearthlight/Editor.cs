@@ -38,7 +38,7 @@ internal sealed partial class Editor(Game game, string path)
     public void Update(GameWindow window, Gui gui, float aspect, float seconds)
     {
         MoveCamera(window, gui, seconds);
-        Shortcuts(window, seconds);
+        Shortcuts(window);
         var ray = game.Camera.RayAt(window.Mouse, aspect);
         bool free = !gui.WantsMouse && !window.Captured;
         Point(ray, free || drag != Drag.None, window.LeftPressed && free, window.LeftDown, window.LeftReleased, window.Mouse, aspect, seconds);
@@ -276,11 +276,13 @@ internal sealed partial class Editor(Game game, string path)
         camera.Target = target with { Y = float.Lerp(camera.Target.Y, ground, 1 - MathF.Exp(-seconds * 8)) };
     }
 
-    private void Shortcuts(GameWindow window, float seconds)
+    /// <summary>Keys. While the map is open only those that do not belong to a tool.</summary>
+    public void Shortcuts(GameWindow window, bool map = false)
     {
         if (window.WasPressed(Key.Undo)) Undo();
         if (window.WasPressed(Key.Redo)) Redo();
         if (window.WasPressed(Key.Save)) Save();
+        if (map) { game.Landscape.Refresh(changes.Changed); return; }
         if (window.WasPressed(Key.Copy)) Copy();
         if (window.WasPressed(Key.Delete)) Delete();
         if (window.WasPressed(Key.Escape)) { Release(); Select(null); Tool = Tool.Select; }

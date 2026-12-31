@@ -98,7 +98,7 @@ internal sealed class Game : IDisposable
         folk.AddTo(Scene, World, 1, seconds);
     }
 
-    private Vector4? RoomIn(string model) => model.EndsWith("-roof") && Models.Has(model) ? Models.Baked[model].Room : null;
+    public Vector4? RoomIn(string model) => model.EndsWith("-roof") && Models.Has(model) ? Models.Baked[model].Room : null;
 
     /// <summary>Furniture is not worth drawing when nobody can see it through the windows.</summary>
     private bool IsHidden(Thing thing)
