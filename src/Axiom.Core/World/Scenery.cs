@@ -37,11 +37,22 @@ public static class Scenery
                 if (x * x + z * z < 14 * 14) continue; // keep the starting meadow open
 
                 float forest = Noise.Gradient(new(x / 70, 3.3f, z / 70)) + 0.5f * Noise.Gradient(new(x / 23, 8.1f, z / 23));
+                float pines = 0;
+                if (terrain.Land is { } land)
+                {
+                    var (thick, needles, old) = land.WoodAt(x, z);
+                    if (old < 1 && land.IsKept(x, z)) continue;
+                    // Outside the forests single trees and small groves are left.
+                    float planned = thick > 0.02f ? thick * (0.62f + 0.3f * forest) : forest * 0.45f - 0.10f;
+                    forest = float.Lerp(planned, forest, old);
+                    pines = needles * (1 - old);
+                }
                 // Decided by the natural ground, so sculpting never makes trees come and go.
                 float steep = 1 - terrain.NaturalNormal(x, z).Y;
                 SceneryKind? kind =
                     steep < 0.16f && Roll(2) < 0.05f + forest * 1.5f
-                        ? forest + Roll(3) * 0.3f < 0.17f ? SceneryKind.Oak : forest + Roll(3) * 0.3f < 0.31f ? SceneryKind.Birch : SceneryKind.Pine
+                        ? pines > 0 ? Roll(3) < pines + 0.35f * Noise.Gradient(new(x / 60, 9.1f, z / 60)) ? SceneryKind.Pine : Roll(7) < 0.4f ? SceneryKind.Birch : SceneryKind.Oak
+                        : forest + Roll(3) * 0.3f < 0.17f ? SceneryKind.Oak : forest + Roll(3) * 0.3f < 0.31f ? SceneryKind.Birch : SceneryKind.Pine
                     : Roll(4) < 0.035f + steep * 0.35f ? Roll(7) < 0.14f ? SceneryKind.Boulder : Roll(7) < 0.62f ? SceneryKind.Rock : SceneryKind.Stones
                     : steep < 0.2f && Roll(8) < 0.05f + 0.10f * MathF.Max(1 - MathF.Abs(forest) * 6, 0) ? SceneryKind.Shrub
                     : null;

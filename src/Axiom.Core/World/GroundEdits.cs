@@ -22,6 +22,9 @@ public sealed class GroundTile
     /// <summary>How muddy the water is: 0 like all water in the world, 1 to 255 for clear to muddy.</summary>
     public byte[] Mud { get; } = new byte[Side * Side];
 
+    /// <summary>Open sea, with nothing in it but water and sand.</summary>
+    internal bool IsOpen { get; init; }
+
     public GroundTile() { }
 
     public GroundTile(GroundTile? copy)
@@ -34,6 +37,7 @@ public sealed class GroundTile
     }
 
     public bool HasMud => Mud.AsSpan().ContainsAnyExcept((byte)0);
+    /// <summary>Asked for often, and a tile never changes once it is in use.</summary>
     public bool HasWater => Water.AsSpan().ContainsAnyExcept(0);
     public bool IsEmpty => !HasWater && !Height.AsSpan().ContainsAnyExcept(0) && !Paint.AsSpan().ContainsAnyExcept(0ul);
 }
@@ -45,17 +49,43 @@ public sealed class GroundTile
 public sealed class GroundEdits
 {
     private readonly ConcurrentDictionary<(int X, int Z), GroundTile> tiles = [];
+    private readonly ConcurrentDictionary<(int X, int Z), GroundTile?> planned = [];
     private volatile bool any;
 
+    /// <summary>Makes the tiles of a planned land. Whatever was changed by hand hides them.</summary>
+    internal Func<(int X, int Z), GroundTile?>? Planner
+    {
+        get;
+        set { (field, any) = (value, value is not null || !tiles.IsEmpty); planned.Clear(); }
+    }
+
+    private bool Find((int X, int Z) key, [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out GroundTile? tile)
+    {
+        if (tiles.TryGetValue(key, out tile)) return true;
+        if (Planner is null) return false;
+        if (!planned.TryGetValue(key, out tile)) tile = planned.GetOrAdd(key, Planner);
+        return tile is not null;
+    }
+
+    /// <summary>The ground of this chunk is open sea.</summary>
+    public bool IsOpenSea(int chunkX, int chunkZ)
+    {
+        for (int i = 0; i < 9; i++)
+            if (!Find((chunkX + i % 3 - 1, chunkZ + i / 3 - 1), out var tile) || !tile.IsOpen) return false;
+        return true;
+    }
+
+    /// <summary>What was changed by hand.</summary>
     public IEnumerable<KeyValuePair<(int X, int Z), GroundTile>> Tiles => tiles.OrderBy(t => t.Key);
 
     public GroundTile? this[(int X, int Z) key]
     {
-        get => tiles.GetValueOrDefault(key);
+        get => Find(key, out var tile) ? tile : null;
         set
         {
-            if (value is null) tiles.TryRemove(key, out _); else tiles[key] = value;
-            any = !tiles.IsEmpty;
+            // Undo puts the planned tile back, and that is no change.
+            if (value is null || planned.TryGetValue(key, out var plan) && plan == value) tiles.TryRemove(key, out _); else tiles[key] = value;
+            any = Planner is not null || !tiles.IsEmpty;
         }
     }
 
@@ -68,44 +98,46 @@ public sealed class GroundEdits
 
     public float HeightAt(int x, int z)
     {
+        if (!any) return 0;
         var (key, index) = Locate(x, z);
-        return tiles.TryGetValue(key, out var tile) ? tile.Height[index] : 0;
+        return Find(key, out var tile) ? tile.Height[index] : 0;
     }
 
     public ulong PaintAt(int x, int z)
     {
         if (!any) return 0;
         var (key, index) = Locate(x, z);
-        return tiles.TryGetValue(key, out var tile) ? tile.Paint[index] : 0;
+        return Find(key, out var tile) ? tile.Paint[index] : 0;
     }
 
     public (float Level, ushort Flow) WaterAt(int x, int z)
     {
         if (!any) return default;
         var (key, index) = Locate(x, z);
-        return tiles.TryGetValue(key, out var tile) ? (tile.Water[index], tile.Flow[index]) : default;
+        return Find(key, out var tile) ? (tile.Water[index], tile.Flow[index]) : default;
     }
 
     /// <summary>How muddy the water at a point was made, 0 to 1, or null when it is like all water in the world.</summary>
     public float? MudAt(int x, int z)
     {
         var (key, index) = Locate(x, z);
-        return tiles.TryGetValue(key, out var tile) && tile.Mud[index] is not 0 and var mud ? (mud - 1) / 254f : null;
+        return Find(key, out var tile) && tile.Mud[index] is not 0 and var mud ? (mud - 1) / 254f : null;
     }
 
-    /// <summary>Whether a chunk has any water, its shared border included.</summary>
+    /// <summary>Whether the ground of a chunk or next to it is more than the height formula.</summary>
     public bool HasTile(int chunkX, int chunkZ)
     {
         for (int i = 0; i < 9; i++)
-            if (tiles.ContainsKey((chunkX + i % 3 - 1, chunkZ + i / 3 - 1))) return true;
+            if (Find((chunkX + i % 3 - 1, chunkZ + i / 3 - 1), out _)) return true;
         return false;
     }
 
+    /// <summary>Whether a chunk has any water, its shared border included.</summary>
     public bool HasWater(int chunkX, int chunkZ)
     {
         if (!any) return false;
         for (int i = 0; i < 4; i++)
-            if (tiles.TryGetValue((chunkX + (i & 1), chunkZ + (i >> 1)), out var tile) && tile.HasWater) return true;
+            if (Find((chunkX + (i & 1), chunkZ + (i >> 1)), out var tile) && tile.HasWater) return true;
         return false;
     }
 

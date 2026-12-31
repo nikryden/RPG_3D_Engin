@@ -1,0 +1,44 @@
+model hall
+# The great hall of a castle: 18 x 10 m, with a steep slate roof. The door side looks along +Z.
+material stone  kind=stone color=#958e80 rough=0.92 scale=2.2
+material trim   kind=stone color=#aaa392 rough=0.9 scale=3
+material slate  kind=stone color=#505357 rough=0.75 scale=5
+material timber kind=wood color=#4a3826 rough=0.85 scale=7
+material pane   kind=pane color=#ffcf94 rough=0.1 scale=6 glow=0.7
+smoke 5.6 17.2 -2.0
+part stone stone cell=0.18
+  subtract
+    fieldstone 0.66 0.07
+      union
+        box 18.0 9.4 10.0 at 0 3.7 0
+        intersect
+          box 18.0 14.0 10.0 at 0 9.0 0
+          thatch 18.0 7.6 9.4 14.0 1.0 at 0 8.2 0
+        box 1.6 6.5 1.6 at 5.6 14.0 -2.0
+        row 4 5.6
+          box 1.1 7.2 11.6 at 0 2.6 0
+    box 2.4 3.4 1.4 at 0 1.7 5.0
+    row 2 11.2
+      box 1.5 3.4 1.4 at 0 4.8 5.0
+    box 2.0 2.2 1.4 at 0 6.4 5.0
+    box 1.4 3.4 2.0 at 9.0 6.0 0
+    box 1.4 3.4 2.0 at -9.0 6.0 0
+part roof slate cell=0.17
+  layers 0.06 0.40
+    thatch 18.8 8.0 11.4 0.42 1.0 at 0 8.3 0
+part trim trim cell=0.10
+  union
+    box 2.9 0.4 0.7 at 0 3.55 5.0
+    box 0.4 3.6 0.7 at 1.38 1.7 5.0
+    box 0.4 3.6 0.7 at -1.38 1.7 5.0
+    box 18.4 0.35 10.4 at 0 8.1 0
+part door timber cell=0.06
+  row 9 0.27
+    box 0.26 3.3 0.16 at 0 1.65 4.62
+part panes pane cell=0.06
+  union
+    row 2 11.2
+      box 1.6 3.5 0.06 at 0 4.8 4.6
+    box 2.1 2.3 0.06 at 0 6.4 4.6
+    box 0.06 3.5 2.1 at 8.6 6.0 0
+    box 0.06 3.5 2.1 at -8.6 6.0 0

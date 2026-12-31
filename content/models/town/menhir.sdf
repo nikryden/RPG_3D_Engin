@@ -1,0 +1,13 @@
+model menhir
+# A standing stone, 11 m high.
+material rock kind=rock color=#77746d rough=0.9 scale=0.35
+part stone rock cell=0.13
+  layers 0.09 1.3
+    chips 0.24 1.1
+      smooth 0.5
+        crooked 0.30 5.0
+          intersect
+            cone 2.1 1.05 12.6 at 0 4.7 0
+            box 3.7 12.4 2.2 at 0 4.6 0 rot 0 0 2
+            box 6.0 13.0 4.0 at -1.5 3.4 0 rot 0 0 24
+        rubble 3.6 2.0 2.8 63 at 0.2 0 0.2

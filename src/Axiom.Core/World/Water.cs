@@ -44,6 +44,17 @@ public static class Swell
 /// <summary>What the graphics and the ears need to know about the water in a world.</summary>
 public static class Waters
 {
+    /// <summary>The surface far out at sea, where nothing is in the way. Step is the size of its squares in meters.</summary>
+    public static Mesh? Open(Terrain terrain, int chunkX, int chunkZ, int step)
+    {
+        int n = Terrain.ChunkSize / step, x0 = chunkX * Terrain.ChunkSize, z0 = chunkZ * Terrain.ChunkSize;
+        float level = terrain.Edits.WaterAt(x0, z0).Level;
+        var grid = new Lands.FarLand.Grid(n);
+        for (int j = 0; j <= n; j++)
+            for (int i = 0; i <= n; i++) grid.Put(i, j, new(new(x0 + i * step, level, z0 + j * step), Vector3.UnitY, 128 | 128 << 8 | 255ul << 16));
+        return grid.Close();
+    }
+
     /// <summary>
     /// The surface of the water in one chunk, or null when it is dry. Data holds the flow (offset 128, 32 per m/s)
     /// the depth (0 to 255 is 0 to 5.1 m), how wild the water is below a fall,

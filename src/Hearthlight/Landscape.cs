@@ -2,11 +2,13 @@ using System.Numerics;
 using Axiom.Core.Meshing;
 using Axiom.Core.Sdf;
 using Axiom.Core.World;
+using Axiom.Core.World.Lands;
 using Axiom.Render;
 
 /// <summary>Keeps the ground and scenery around the player ready to draw, with less detail further away.</summary>
 internal sealed class Landscape(GpuDevice device, WorldMap map, ModelLibrary models) : IDisposable
 {
+    private readonly Horizon? horizon = map.Terrain.Land is { } land ? new(device, land) : null;
     private const int Radius = 10, SceneryRadius = 6, UploadsPerFrame = 4;
     private static readonly Material Ground = new("ground", MaterialKind.Ground, Vector3.One), Water = new("water", MaterialKind.Plain, Vector3.One);
 
@@ -16,15 +18,33 @@ internal sealed class Landscape(GpuDevice device, WorldMap map, ModelLibrary mod
         public int Step, LoadingStep;
         public List<Waterfall> Falls = [];
         public List<GpuModel> Stones = [];
-        public Task<(BakedModel Ground, BakedModel? Water, List<Waterfall> Falls, List<BakedModel> Stones)>? Loading;
+        /// <summary>The forest as it looks from far away, for where its trees are not drawn.</summary>
+        public GpuModel? Woods;
+        public Task<(BakedModel Ground, BakedModel? Water, List<Waterfall> Falls, List<BakedModel> Stones, BakedModel? Woods)>? Loading;
         public List<SceneryItem>? Scenery;
         public bool Outdated;
     }
 
     private readonly Dictionary<(int X, int Z), Chunk> chunks = [];
 
-    /// <summary>Fog closes in just before the world ends.</summary>
-    public static float Fog => Radius * Terrain.ChunkSize * 0.62f;
+    /// <summary>Fog closes in just before the world ends. A planned land goes on to the horizon.</summary>
+    public float Fog => horizon is null ? Radius * Terrain.ChunkSize * 0.62f : 1700;
+
+    /// <summary>The first and last chunk in one direction. Detailed ground ends where the blocks of the horizon do.</summary>
+    private (int From, int To) Reach(int middle)
+    {
+        if (horizon is null) return (middle - Radius, middle + Radius);
+        const int most = Radius - 1, n = FarLand.Chunks;
+        return ((middle - most >> 2) * n, ((middle + most >> 2) + 1) * n - 1);
+    }
+
+    private bool Holds((int X, int Z) chunk, Vector3 center)
+    {
+        var (cx, cz) = WorldMap.ChunkOf(center.X, center.Z);
+        var ((x0, x1), (z0, z1)) = (Reach(cx), Reach(cz));
+        return chunk.X >= x0 && chunk.X <= x1 && chunk.Z >= z0 && chunk.Z <= z1;
+    }
+
     /// <summary>Where grass grows. Null until it is first ready.</summary>
     public GroundGrid? Grass { get; private set; }
     private Task<GroundGrid>? grassLoading;
@@ -75,40 +95,47 @@ internal sealed class Landscape(GpuDevice device, WorldMap map, ModelLibrary mod
     public void Update(Vector3 center, bool wait = false)
     {
         int cx = (int)MathF.Floor(center.X / Terrain.ChunkSize), cz = (int)MathF.Floor(center.Z / Terrain.ChunkSize);
-        for (int z = cz - Radius; z <= cz + Radius; z++)
-            for (int x = cx - Radius; x <= cx + Radius; x++)
+        horizon?.Update(center, wait);
+        var ((fromX, toX), (fromZ, toZ)) = (Reach(cx), Reach(cz));
+        for (int z = fromZ; z <= toZ; z++)
+            for (int x = fromX; x <= toX; x++)
             {
                 int away = Math.Max(Math.Abs(x - cx), Math.Abs(z - cz));
                 if (!chunks.TryGetValue((x, z), out var chunk)) chunks[(x, z)] = chunk = new();
                 int step = away <= 1 ? 1 : away <= 3 ? 2 : away <= 6 ? 4 : 8;
                 // Coarse ground would close a river bed and cut the ledges off waterfalls.
-                if (map.Terrain.Edits.HasWater(x, z)) step = 1;
+                bool open = map.Terrain.Edits.IsOpenSea(x, z);
+                if (!open && map.Terrain.Edits.HasWater(x, z)) step = away <= 6 ? 1 : 2;
                 if (away <= SceneryRadius) chunk.Scenery ??= map.SceneryIn(x, z);
                 if (chunk.Step == step && !chunk.Outdated || chunk.Loading is not null) continue;
                 var (chunkX, chunkZ) = (x, z);
                 (chunk.LoadingStep, chunk.Outdated) = (step, false);
                 chunk.Loading = Task.Run(() => (new BakedModel("ground", Ground, map.Terrain.BuildChunk(chunkX, chunkZ, step)),
-                    Waters.Build(map.Terrain, chunkX, chunkZ, map.Mud) is { } water ? new BakedModel("water", Water, water) : null,
-                    map.Terrain.Edits.HasWater(chunkX, chunkZ) ? FallsIn(chunkX, chunkZ) : [], StoneField.Build(map.Terrain, chunkX, chunkZ)));
+                    (open ? Waters.Open(map.Terrain, chunkX, chunkZ, step < 4 ? step : step * 2) : Waters.Build(map.Terrain, chunkX, chunkZ, map.Mud)) is { } water ? new BakedModel("water", Water, water) : null,
+                    map.Terrain.Edits.HasWater(chunkX, chunkZ) ? FallsIn(chunkX, chunkZ) : [], away <= 4 || horizon is null ? StoneField.Build(map.Terrain, chunkX, chunkZ) : [],
+                    map.Terrain.Land is { } plan && FarLand.Woods(plan, chunkX * Terrain.ChunkSize, chunkZ * Terrain.ChunkSize, Terrain.ChunkSize) is { } woods ? new BakedModel("woods", Horizon.Woods, woods) : null));
             }
 
         int uploads = wait ? int.MaxValue : UploadsPerFrame;
         foreach (var (key, chunk) in chunks)
         {
-            if (Math.Max(Math.Abs(key.X - cx), Math.Abs(key.Z - cz)) > Radius + 1 && chunk.Loading is null)
+            if (Math.Max(Math.Abs(key.X - cx), Math.Abs(key.Z - cz)) > Radius + (horizon is null ? 1 : 4) && chunk.Loading is null)
             {
                 chunk.Model?.Dispose();
                 chunk.Water?.Dispose();
+                chunk.Woods?.Dispose();
                 foreach (var old in chunk.Stones) old.Dispose();
                 chunks.Remove(key);
                 continue;
             }
             if (chunk.Loading is null || uploads == 0 || !(wait || chunk.Loading.IsCompleted)) continue;
             // The old version stays visible until the new one is ready.
-            (var ground, var water, chunk.Falls, var stones) = chunk.Loading.GetAwaiter().GetResult();
+            (var ground, var water, chunk.Falls, var stones, var trees) = chunk.Loading.GetAwaiter().GetResult();
             var ready = new GpuModel(device, ground);
             chunk.Model?.Dispose();
             chunk.Water?.Dispose();
+            chunk.Woods?.Dispose();
+            chunk.Woods = trees is null ? null : new(device, trees);
             foreach (var old in chunk.Stones) old.Dispose();
             chunk.Stones = [.. stones.Select(s => new GpuModel(device, s))];
             chunk.Water = water is null ? null : new(device, water);
@@ -138,6 +165,16 @@ internal sealed class Landscape(GpuDevice device, WorldMap map, ModelLibrary mod
                     streams.Add((new(x * Cell, water.Level, z * Cell, Terrain.Smooth(Sight, Sight * 0.55f, Vector2.Distance(new(x * Cell, z * Cell), new(center.X, center.Z)))), water.Flow));
     }
 
+    /// <summary>The ground of a chunk is drawn when its whole block is ready. Until then the horizon is there.</summary>
+    private bool Shown((int X, int Z) key, Vector3 center)
+    {
+        if (!Holds(key, center)) return false;
+        int x = key.X >> 2 << 2, z = key.Z >> 2 << 2;
+        for (int i = 0; i < FarLand.Chunks * FarLand.Chunks; i++)
+            if (!chunks.TryGetValue((x + i % FarLand.Chunks, z + i / FarLand.Chunks), out var c) || c.Model is null) return false;
+        return true;
+    }
+
     public void AddTo(Scene scene, Vector3 center)
     {
         float cold = Terrain.Smooth(2, -5, scene.Nature.Cold.X);
@@ -147,9 +184,12 @@ internal sealed class Landscape(GpuDevice device, WorldMap map, ModelLibrary mod
             foreach (var (place, flow) in streams) if (place.W > 0.01f) scene.Vapors.Add((place with { W = place.W * cold }, flow));
         }
         float reach = SceneryRadius * Terrain.ChunkSize;
-        foreach (var chunk in chunks.Values)
+        // A block of the horizon makes room when all of its detailed ground is there.
+        horizon?.AddTo(scene, b => Shown((b.X * FarLand.Chunks, b.Z * FarLand.Chunks), center));
+        foreach (var (key, chunk) in chunks)
         {
-            if (chunk.Model is null) continue;
+            if (chunk.Model is null || horizon is not null && !Shown(key, center)) continue;
+            if (chunk.Woods is not null && Vector2.Distance(new((key.X + 0.5f) * Terrain.ChunkSize, (key.Z + 0.5f) * Terrain.ChunkSize), new(center.X, center.Z)) > reach - 16) scene.Add(chunk.Woods, Matrix4x4.Identity);
             scene.Add(chunk.Model, Matrix4x4.Identity);
             if (chunk.Water is not null) scene.Water.Add(chunk.Water);
             scene.Falls.AddRange(chunk.Falls);
@@ -163,12 +203,14 @@ internal sealed class Landscape(GpuDevice device, WorldMap map, ModelLibrary mod
 
     public void Dispose()
     {
+        horizon?.Dispose();
         grassLoading?.Wait();
         foreach (var chunk in chunks.Values)
         {
             chunk.Loading?.Wait();
             chunk.Model?.Dispose();
             chunk.Water?.Dispose();
+            chunk.Woods?.Dispose();
             foreach (var old in chunk.Stones) old.Dispose();
         }
     }

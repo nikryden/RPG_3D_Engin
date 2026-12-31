@@ -22,7 +22,10 @@ public readonly record struct Room(Vector3 At, float Turn, Vector4 Size)
     }
 
     /// <summary>All rooms of a world. They belong to the roofs, whose models say how big they are.</summary>
-    public static List<Room> In(WorldMap map, Func<string, Vector4?> sizeOf) =>
-        [.. map.Things.Values.Where(t => !t.Loose).Select(t => (Thing: t, Size: sizeOf(t.Model))).Where(x => x.Size is not null)
+    public static List<Room> In(WorldMap map, Func<string, Vector4?> sizeOf) => In(map, map.Things.Values, sizeOf);
+
+    /// <summary>The rooms of some of the things in a world.</summary>
+    public static List<Room> In(WorldMap map, IEnumerable<Thing> things, Func<string, Vector4?> sizeOf) =>
+        [.. things.Where(t => !t.Loose).Select(t => (Thing: t, Size: sizeOf(t.Model))).Where(x => x.Size is not null)
             .Select(x => new Room(map.PositionOf(x.Thing), x.Thing.Turn * MathF.PI / 180, x.Size!.Value * x.Thing.Scale))];
 }

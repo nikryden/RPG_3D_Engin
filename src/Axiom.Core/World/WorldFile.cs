@@ -35,6 +35,7 @@ public static class WorldFile
         foreach (var n in map.Names.Values) Line($"name {n.Kind.ToString().ToLowerInvariant()} at {n.X:0.##} {n.Z:0.##} turn {n.Turn:0.#} {n.Text}");
         foreach (string name in map.People) Line($"person {name}");
         foreach (var (name, a) in map.Animals) Line($"animal {name} {a.Coat.ToString().ToLowerInvariant()} at {a.X:0.###} {a.Z:0.###} turn {a.Turn:0.#}");
+        foreach (string line in map.Terrain.Land?.Plan.Write() ?? []) text.Append(line).Append('\n');
         foreach (var (x, z) in map.Cleared.Order()) Line($"cleared {x} {z}");
         foreach (var (key, tile) in map.Terrain.Edits.Tiles)
         {
@@ -67,6 +68,7 @@ public static class WorldFile
     {
         var map = new WorldMap();
         GroundTile? tile = null;
+        Lands.LandPlan? plan = null;
         int number = 0;
         foreach (string line in text.Split('\n'))
         {
@@ -100,6 +102,7 @@ public static class WorldFile
                         map.Animals[w[1]] = Enum.TryParse<Beasts.Coat>(w[2], true, out var coat) && coat <= Beasts.Coat.BlackCat && !char.IsDigit(w[2][0])
                             ? new(coat, Number(w[4]), Number(w[5]), w.Length > 6 ? Number(w[7]) : 0) : throw new FormatException($"'{w[2]}' is not a dog or a cat");
                         break;
+                    case "land": (plan ??= new()).Read(w); break;
                     case "cleared": map.Cleared.Add((Whole(w[1]), Whole(w[2]))); break;
                     case "ground": map.Terrain.Edits[(Whole(w[1]), Whole(w[2]))] = tile = new(); break;
                     case "h" or "p" or "w" or "f" or "m" when tile is null: throw new FormatException("it must come after a ground line");
@@ -116,6 +119,7 @@ public static class WorldFile
                 throw new InvalidDataException($"line {number}: {(e is FormatException ? e.Message : "a value is missing or out of range")}");
             }
         }
+        if (plan is not null) map.Terrain.Follow(plan);
         return map;
     }
 

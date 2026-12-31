@@ -1,0 +1,19 @@
+model jetty
+# A piece of a wooden footbridge along X, 8 m long. The deck lies 0.9 m above its origin, on posts that reach 6 m down.
+material timber kind=wood color=#6b5a45 rough=0.9 scale=7
+material plank  kind=wood color=#7d6b54 rough=0.9 scale=6
+part posts timber cell=0.06
+  crooked 0.04 1.2
+    union
+      row 2 4.0
+        cylinder 0.15 7.9 at 0 -2.1 0.95
+        cylinder 0.15 7.9 at 0 -2.1 -0.95
+        box 0.16 0.20 2.3 at 0 0.62 0
+      box 8.0 0.16 0.14 at 0 0.74 0.80
+      box 8.0 0.16 0.14 at 0 0.74 -0.80
+      box 8.0 0.10 0.10 at 0 1.80 0.95
+      box 8.0 0.10 0.10 at 0 1.80 -0.95
+part deck plank cell=0.05
+  crooked 0.02 0.7
+    row 29 0.276
+      box 0.26 0.07 2.05 at 0 0.86 0

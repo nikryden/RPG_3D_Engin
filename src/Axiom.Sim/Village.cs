@@ -50,14 +50,16 @@ public sealed class Village(GameWorld world, IReadOnlyDictionary<string, PersonC
         (min, max) = (min - new Vector2(Margin), Vector2.Min(max + new Vector2(Margin), min + new Vector2(Largest)));
 
         var solids = new List<(Mesh, Matrix4x4)>();
-        foreach (var thing in map.Things.Values)
-            if (!thing.Loose && models.TryGetValue(thing.Model, out var model) && model.Blocks) solids.Add((model.Solid, map.PlaceOf(thing)));
+        // What belongs to other villages is not in the way.
+        var around = map.Things.Values.Where(t => !t.Loose && t.X > min.X - 20 && t.Z > min.Y - 20 && t.X < max.X + 20 && t.Z < max.Y + 20).ToList();
+        foreach (var thing in around)
+            if ( models.TryGetValue(thing.Model, out var model) && model.Blocks) solids.Add((model.Solid, map.PlaceOf(thing)));
         var (from, to) = (WorldMap.ChunkOf(min.X, min.Y), WorldMap.ChunkOf(max.X, max.Y));
         for (int z = from.Z; z <= to.Z; z++)
             for (int x = from.X; x <= to.X; x++)
                 foreach (var item in map.SceneryIn(x, z))
                     if (models.TryGetValue(item.Model, out var model) && model.Blocks) solids.Add((model.Solid, item.Transform));
-        var rises = map.Things.Values.Where(t => !t.Loose && models.ContainsKey(t.Model)).SelectMany(t => models[t.Model].Rises.Select(r => (r, map.PlaceOf(t)))).ToList();
+        var rises = around.Where(t => models.ContainsKey(t.Model)).SelectMany(t => models[t.Model].Rises.Select(r => (r, map.PlaceOf(t)))).ToList();
         return Task.Run(() => new Paths(map.Terrain, min, max, solids, rises, world.Climate));
     }
 

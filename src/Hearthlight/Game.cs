@@ -19,8 +19,8 @@ internal sealed class Game : IDisposable
     public Weather Weather { get; set; }
     /// <summary>For pictures: the name of a villager to look at instead of the player.</summary>
     public string? Watched { get; init; }
-    public Scene Scene { get; } = new() { Sky = true, Fog = Landscape.Fog };
-    public OrbitCamera Camera { get; } = new() { MinimumRange = 1100, FieldOfView = 52 * MathF.PI / 180, Yaw = -0.98f, Pitch = 0.16f, Distance = 4.6f };
+    public Scene Scene { get; } = new() { Sky = true };
+    public OrbitCamera Camera { get; } = new() { MinimumRange = 4500, FieldOfView = 52 * MathF.PI / 180, Yaw = -0.98f, Pitch = 0.16f, Distance = 4.6f };
     /// <summary>The distance the player chose. The camera comes closer when a hill is in the way.</summary>
     public float Zoom { get => zoom; set => zoom = Math.Clamp(value, 1.6f, 14); }
 
@@ -55,14 +55,15 @@ internal sealed class Game : IDisposable
         if (World.Village.People.FirstOrDefault(p => p.Key == Watched) is { } watched) Camera.Target = watched.PositionAt(between) + new Vector3(0, 0.8f, 0);
         if (Watched is not null && Herd.Find(World, Watched) is { } seen) Camera.Target = seen;
         Camera.Distance += (Zoom - Camera.Distance) * (1 - MathF.Exp(-seconds * 6));
+        FindNear();
         Scene.Rooms.Clear();
-        Scene.Rooms.AddRange(Room.In(Map, RoomIn));
+        Scene.Rooms.AddRange(rooms);
         KeepCameraInRoom();
         KeepCameraAboveGround();
         Scene.WaterTime = World.Time + between * Physics.Step;
 
         Begin(player, World.Hour, seconds, wait);
-        foreach (var (id, thing) in Map.Things)
+        foreach (var (id, thing) in near)
             if (!thing.Loose && !IsHidden(thing)) Draw(thing, Doors.IsDoor(thing.Model) ? World.Doors.Angle(id) : 0, World.Chests.Angle(id));
         foreach (var body in World.Physics.Loose)
             if (body != World.Carrying || body.Model.Grip is null) Scene.Add(Models[body.Name], body.Pose(between));
@@ -75,6 +76,24 @@ internal sealed class Game : IDisposable
         Scene.Pushes.AddRange(World.Trail.Pushes(bodies, World.Time + between * Physics.Step));
         folk.AddTo(Scene, World, between, seconds);
         herd.AddTo(Scene, World, Camera.Position, between, seconds);
+    }
+
+    private readonly List<(int Id, Thing Thing)> near = [];
+    private readonly List<Room> rooms = [];
+
+    /// <summary>What is close enough to be seen. A world can have thousands of things, and most are in other villages.</summary>
+    private void FindNear()
+    {
+        near.Clear();
+        var eye = new Vector2(Camera.Target.X, Camera.Target.Z);
+        foreach (var (id, thing) in Map.Things)
+        {
+            float far = Vector2.DistanceSquared(eye, new(thing.X, thing.Z)), reach = 90;
+            if (far > 90 * 90 && Models.Has(thing.Model)) reach = MathF.Max(90, Models.Baked[thing.Model].Bounds.Size.Length() * thing.Scale * 130);
+            if (far < reach * reach) near.Add((id, thing));
+        }
+        rooms.Clear();
+        rooms.AddRange(Room.In(Map, near.Select(n => n.Thing).Where(t => Vector2.DistanceSquared(eye, new(t.X, t.Z)) < 260 * 260), RoomIn));
     }
 
     private (float, int, float, WeatherKind) settled;
@@ -93,7 +112,7 @@ internal sealed class Game : IDisposable
         settled = chosen;
         Scene.WaterTime += seconds;
         Begin(Camera.Target, Map.Hour, seconds, wait);
-        foreach (var thing in Map.Things.Values) Draw(thing);
+        foreach (var (_, thing) in near) Draw(thing);
         PressGrass(playing: false);
         folk.AddTo(Scene, World, 1, seconds);
     }
@@ -158,7 +177,8 @@ internal sealed class Game : IDisposable
         Models.Update();
         Landscape.Update(center, wait);
         Scene.Clear();
-        Scene.Rooms.AddRange(Room.In(Map, RoomIn));
+        FindNear();
+        Scene.Rooms.AddRange(rooms);
         Weather = World.Weather;
         var climate = World.Climate;
         Scene.Weather = Weather;
@@ -187,7 +207,7 @@ internal sealed class Game : IDisposable
             var bounds = Models[model].Bounds;
             Press(place + new Vector3(0, bounds.Min.Y * scale, 0), MathF.Max(bounds.Size.X, bounds.Size.Z) * 0.45f * scale);
         }
-        foreach (var thing in Map.Things.Values)
+        foreach (var (_, thing) in near)
             if (!playing || !thing.Loose) PressModel(thing.Model, Map.PositionOf(thing), thing.Scale);
         if (playing) foreach (var body in World.Physics.Loose) PressModel(body.Name, body.Pose(1).Translation, body.Scale);
         Scene.Pressed.Sort((a, b) => Vector3.DistanceSquared(a.AsVector3(), eye).CompareTo(Vector3.DistanceSquared(b.AsVector3(), eye)));

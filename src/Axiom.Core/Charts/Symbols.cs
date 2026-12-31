@@ -3,7 +3,7 @@ using System.Numerics;
 namespace Axiom.Core.Charts;
 
 /// <summary>Small drawings that stand for things: trees, hills, houses. Unit is a thousandth of the height of the sheet.</summary>
-internal sealed class Symbols(Pen pen, float unit, Vector3 ink)
+internal sealed partial class Symbols(Pen pen, float unit, Vector3 ink)
 {
     private static readonly Vector3 Green = new(0.44f, 0.50f, 0.29f), Dark = new(0.29f, 0.39f, 0.27f), Roof = new(0.66f, 0.36f, 0.24f), Shade = new(0.52f, 0.42f, 0.29f);
 

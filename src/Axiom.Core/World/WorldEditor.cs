@@ -201,7 +201,7 @@ public sealed class WorldEditor(WorldMap map)
     });
 
     /// <summary>Strengthens one paint and weakens the others, keeping the sum at 255 or less.</summary>
-    private static ulong Mix(ulong now, int channel, int amount)
+    internal static ulong Mix(ulong now, int channel, int amount)
     {
         Span<int> parts = stackalloc int[8];
         int sum = 0;

@@ -55,6 +55,7 @@ public sealed partial class Chart
         pen.Keep();
         if (!Old) { Grid(); Heights(); }
         Water();
+        if (Far) Roads();
         Fences();
         Standing();
         if (!Old) Streams();
@@ -177,14 +178,16 @@ public sealed partial class Chart
         float House(Thing t) => MathF.Max((t.Model.Contains("barn") ? 12.5f : 9.5f) * t.Scale / land.Meters / unit, t.Model.Contains("barn") ? 28 : 22);
         // For building it matters where the walls are.
         bool plans = !Old && land.Rooms.Count > 0 && land.Area.High < 420;
-        if (plans) foreach (var room in land.Rooms) symbols.Plan(Corners(room), Corners(room with { Size = room.Size with { Y = 0 } }));
+        var towns = Far ? Towns(all) : [];
+        if (Far) { }
+        else if (plans) foreach (var room in land.Rooms) symbols.Plan(Corners(room), Corners(room with { Size = room.Size with { Y = 0 } }));
         else foreach (var (t, at) in houses)
             all.Add((at + new Vector2(0, 0.4f * House(t) * unit), () => symbols.House(at, House(t), MathF.Abs(MathF.Sin(t.Turn * MathF.PI / 180)) > 0.7f, t.Model.Contains("barn"))));
-        foreach (var t in land.Things.Where(t => t.Model == "well")) all.Add((land.Pixel(new(t.X, t.Z)), () => symbols.Well(land.Pixel(new(t.X, t.Z)))));
+        foreach (var t in land.Things.Where(t => t.Model == "well" && !Far)) all.Add((land.Pixel(new(t.X, t.Z)), () => symbols.Well(land.Pixel(new(t.X, t.Z)))));
 
-        bool Free(Vector2 at, float far) => !Kept(at, far) && houses.All(h => Vector2.Distance(h.At, at) > (far + House(h.Thing) * 0.55f) * unit);
+        bool Free(Vector2 at, float far) => Far ? !Kept(at, far) && towns.All(t => Vector2.Distance(t.At, at) > (far + t.Size * 0.55f) * unit) : !Kept(at, far) && houses.All(h => Vector2.Distance(h.At, at) > (far + House(h.Thing) * 0.55f) * unit);
         if (Old) Hills(all, Free);
-        Trees(all, Free);
+        if (Far) Forests(all, Free); else Trees(all, Free);
         Everywhere(46, 5, (at, dice) =>
         {
             if (Old && dice.NextSingle() < 0.35f && land.At(land.Wet, at) < -0.2f && land.At(land.Path, at) < 0.1f && land.At(land.Field, at) < 0.05f && Free(at, 14)) all.Add((at - new Vector2(0, 9 * unit), () => symbols.Tuft(at, dice)));

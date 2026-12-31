@@ -26,6 +26,7 @@ The editor (F1 in the game) writes it. You can also edit it by hand or let an AI
 | `name KIND at X Z turn DEGREES TEXT` | A name on the map. The kind is town, water, wood, hill or land, and says how it is written. The text may have spaces |
 | `person NAME` | Somebody from `content/people` lives here. See [person-format.md](person-format.md) |
 | `animal NAME COAT at X Z turn DEGREES` | A dog (browndog, blackdog) or cat (graytabby, redtabby, blackcat) and where it sleeps. In a barn or out of doors, never in the room of a house. Fish, frogs, water lilies and butterflies come by themselves where water and flowers suit them |
+| `land ...` | A whole land in a few lines, see below. Without them the land is endless hills |
 | `cleared X Z` | The tree or rock that grows by itself in this 8 m cell is removed. Stones along water and on cliffs have 2 m cells, with 16777216 added to X |
 | `ground X Z` | Starts the changes to one 64 m chunk |
 | `h ROW COLUMN values...` | Millimeters added to the height formula, one value per meter |
@@ -39,6 +40,26 @@ Lakes and rivers are easiest to draw in the editor, which also shapes their beds
 Run another world with `Hearthlight.exe --world NAME`. A new name starts an empty one.
 
 If the game closes with unsaved changes, they are kept in `NAME.world.unsaved`. Rename it to `NAME.world` to use it.
+
+## A planned land
+
+`land` lines say what a land looks like from above, and formulas make the ground out of them: hills that fit to the water,
+ridges, ragged shores, trees and roads. Nothing made from the plan is saved, and whatever is changed by hand lies on top.
+All places are pairs of X and Z in meters. Outlines are rounded off by themselves, and heights are those of the world.
+`hearthland.world` is the example.
+
+| Line | Meaning |
+|---|---|
+| `land sheet X Z X Z` | The corners of the map in the northwest and the southeast |
+| `land old X Z RADIUS` | Here the endless hills stay as they were, for a village that was built on them |
+| `land sea LEVEL DEPTH X Z X Z...` | A sea with its outline. `lake` is the same with narrower banks |
+| `land island X Z RADIUS` | Dry land in a lake |
+| `land river WIDTH DEPTH RISE X Z...` | From the source to the mouth. RISE is how far a source that is not in a lake lies above the mouth. The land gives way, so that it always runs down |
+| `land peak X Z HEIGHT RADIUS` | A mountain. Those that stand close together become a range |
+| `land wood THICK NEEDLES X Z...` | A forest: how thick it is and how many of its trees are pines, both 0 to 1 |
+| `land field X Z...` | Ploughed land |
+| `land road earth WIDTH X Z...` | A road, also `cobble`. Trees keep away. It stops at water, where a bridge must be placed |
+| `land site X Z RADIUS LIFT` | Level ground without trees for a village. LIFT makes a hill for a castle |
 
 ## Maps
 

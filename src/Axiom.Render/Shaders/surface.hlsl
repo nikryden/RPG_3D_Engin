@@ -220,6 +220,18 @@ Material Evaluate(float3 p, float3 local, float3 n, float3 v, float distance, fl
         m.through = m.color * lerp(float3(1.30, 1.15, 0.80), float3(1.75, 1.65, 0.45), saturate((m.color.g - m.color.r) / m.color.g * 5)) * (0.35 + 0.65 * m.open) * (1 - 0.55 * veins);
         thirst = 0.25;
     }
+    else if (kind == 30) // a forest from far away: crowns of many trees, dark in between
+    {
+        float own = Noise2(p.xz * 0.11 + 7), lumps = Noise2(p.xz * 0.45), pine = smoothstep(0.35, 0.65, data.x + (Noise2(p.xz * 0.03) - 0.5) * 0.9);
+        float3 leafy = lerp(float3(0.050, 0.092, 0.018), float3(0.105, 0.130, 0.030), own * 0.7 + data.y * 0.3);
+        [branch] if (Autumn.w > 0) Turn(leafy, own * 0.6 + data.y * 0.4, float4(0.5, 0.5, 0, 0));
+        // In winter only twigs are left of them.
+        leafy = lerp(leafy, float3(0.085, 0.070, 0.055), 1 - saturate(Plants.x));
+        m.color = lerp(leafy, float3(0.022, 0.042, 0.016), pine) * lerp(0.55, 1.25, lumps) * lerp(0.45, 1.1, data.z);
+        m.open = lerp(0.35, 1, data.z);
+        m.soft = 0.5;
+        thirst = 0.2;
+    }
     else if (kind == 18) Plastered(m, height, thirst, local, side, distance, pixel);
     else if (kind == 19) // charred wood and coals: black and gray, with cracks that glow and breathe
     {

@@ -1,0 +1,55 @@
+model tower
+# A round tower for a castle wall, with a pointed roof. 18 m high. The door side looks along +Z.
+material stone  kind=stone color=#8c867a rough=0.92 scale=2.2
+material trim   kind=stone color=#a39c8c rough=0.9 scale=3
+material slate  kind=stone color=#4d5054 rough=0.75 scale=5
+material timber kind=wood color=#4a3826 rough=0.85 scale=7
+material pane   kind=pane color=#ffcf94 rough=0.1 scale=7 glow=0.6
+material iron   kind=metal color=#3a3835 rough=0.6
+form body
+  union
+    cone 3.75 3.30 11.6 at 0 5.0 0
+    cone 3.32 3.95 1.0 at 0 11.0 0
+part stone stone cell=0.13
+  subtract
+    fieldstone 0.62 0.07
+      like body
+    box 1.3 2.3 1.4 at 0 1.15 3.65
+    box 0.5 1.5 1.2 at 0 5.8 3.5
+    box 0.5 1.5 1.2 at 0 9.2 3.4
+    box 1.2 1.5 0.5 at 3.5 7.6 0
+    box 1.2 1.5 0.5 at -3.5 7.6 0
+    box 0.5 1.5 1.2 at 0 7.2 -3.5
+part crown trim cell=0.10
+  union
+    subtract
+      cylinder 3.98 1.6 at 0 12.2 0
+      cylinder 3.45 3.0 at 0 12.9 0
+      ring 9
+        box 1.6 1.2 1.0 at 3.8 12.95 0
+    cylinder 3.6 0.3 at 0 11.6 0
+part top stone cell=0.13
+  cylinder 2.75 2.6 at 0 12.6 0
+part roof slate cell=0.11
+  layers 0.05 0.34
+    union
+      cone 3.35 0.10 5.6 at 0 16.5 0
+      cone 3.62 3.20 0.5 at 0 13.75 0
+part pole iron cell=0.05 solid=no
+  union
+    cylinder 0.05 2.2 at 0 20.0 0
+    sphere 0.17 at 0 19.3 0
+part door timber cell=0.05
+  union
+    row 5 0.25
+      box 0.24 2.2 0.12 at 0 1.1 3.42
+    box 1.6 0.24 0.5 at 0 2.40 3.72
+    box 0.22 2.4 0.4 at 0.74 1.15 3.72
+    box 0.22 2.4 0.4 at -0.74 1.15 3.72
+part panes pane cell=0.05
+  union
+    box 0.55 1.55 0.06 at 0 5.8 3.32
+    box 0.55 1.55 0.06 at 0 9.2 3.20
+    box 0.06 1.55 0.55 at 3.27 7.6 0
+    box 0.06 1.55 0.55 at -3.27 7.6 0
+    box 0.55 1.55 0.06 at 0 7.2 -3.27

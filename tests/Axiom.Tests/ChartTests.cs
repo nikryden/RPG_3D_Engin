@@ -53,6 +53,30 @@ public class ChartTests
     }
 
     [Fact]
+    public void A_whole_land_shows_its_castles_and_forests()
+    {
+        static WorldMap Land(bool castle)
+        {
+            var map = WorldFile.Read("land sheet -1000 -1000 1000 1000\nland wood 1 0.5 200 -800 800 -800 800 -200 200 -200\nland road earth 4 -800 600 800 600");
+            if (castle) (map.Things[1], map.Things[2]) = (new("castle/hall", -500, 0), new("castle/gate", -500, 20));
+            return map;
+        }
+        var area = ChartArea.Of(Land(false));
+        Assert.Equal(2000, area.High);
+        Image with = Draw(Land(true), area, ChartStyle.Parchment, 500), without = Draw(Land(false), area, ChartStyle.Parchment, 500);
+        Assert.True(Vector3.Distance(Around(with, area.On(new(-500, -20))), Around(without, area.On(new(-500, -20)))) > 15);
+        // Ink in the forest and none in the meadow opposite.
+        int Dark(Vector2 low, Vector2 high)
+        {
+            int count = 0;
+            for (float z = low.Y; z < high.Y; z += 8)
+                for (float x = low.X; x < high.X; x += 8) if (Around(without, area.On(new(x, z))).X < 120) count++;
+            return count;
+        }
+        Assert.True(Dark(new(260, -740), new(740, -260)) > 5 * Dark(new(-740, 100), new(-260, 560)) + 40);
+    }
+
+    [Fact]
     public void A_place_is_found_again_on_the_sheet()
     {
         var area = new ChartArea(new(12, -40), 176, 200);

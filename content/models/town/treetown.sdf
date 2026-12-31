@@ -1,0 +1,96 @@
+model treetown
+# A giant tree with round houses among its branches, 27 m high. Stairs lead up at +X to the floor around the trunk, 7 m up.
+material bark   kind=wood color=#5b4a38 rough=0.95 scale=2.2
+material timber kind=wood color=#5a4631 rough=0.88 scale=7
+material plank  kind=planks color=#7a6146 rough=0.8
+material lime   kind=plaster color=#d2c6ab rough=0.95 scale=0.9
+material straw  kind=straw color=#8d8159 rough=0.98
+material pane   kind=pane color=#ffcf94 rough=0.1 scale=8 glow=0.8
+material leaves kind=foliage leaf=oak color=#40602a rough=0.55
+light 5.0 8.6 0 color=#ffb060 power=8
+stairs 16.0 0.05 0 7.6 7.0 0 1.5
+
+form trunk
+  smooth 1.2
+    cone 2.5 1.7 13.0 at 0 6.0 0
+    ring 6
+      limb 2.0 1.4 0.4 0.95 5.6 -0.7 1.6 0.35
+    ring 5
+      limb 0.6 10.5 0 1.15 6.6 15.0 1.5 0.45
+    ring 4
+      limb 0.3 12.0 0 1.0 3.0 19.5 -1.0 0.35
+    ring 5
+      limb 1.6 4.6 0.2 0.55 6.2 6.7 0.3 0.26
+
+part trunk bark cell=0.14
+  rough 0.10 1.6
+    crooked 0.35 4.0
+      like trunk
+part floor plank cell=0.09
+  subtract
+    cylinder 7.7 0.16 at 0 6.92 0
+    cylinder 1.7 1.0 at 0 6.92 0
+part beams timber cell=0.08
+  union
+    ring 16
+      box 6.0 0.22 0.18 at 4.6 6.74 0
+    ring 15
+      cylinder 0.07 1.0 at 7.5 7.5 0
+    subtract
+      torus 7.5 0.06 at 0 8.0 0
+      box 3.0 2.0 1.7 at 7.5 8 0
+    box 11.0 0.09 0.09 at 11.8 4.45 0.78 rot 0 0 -39.6
+    box 11.0 0.09 0.09 at 11.8 4.45 -0.78 rot 0 0 -39.6
+    row 4 2.6 at 11.8 3.85 0.78 rot 0 0 -39.6
+      box 0.09 1.2 0.09 rot 0 0 39.6
+    row 4 2.6 at 11.8 3.85 -0.78 rot 0 0 -39.6
+      box 0.09 1.2 0.09 rot 0 0 39.6
+part steps timber cell=0.08 solid=no
+  union
+    row 32 0.341 at 11.75 3.42 0 rot 0 0 -39.6
+      box 0.34 0.07 1.5 rot 0 0 39.6
+    box 11.0 0.30 0.12 at 11.8 3.25 0.78 rot 0 0 -39.6
+    box 11.0 0.30 0.12 at 11.8 3.25 -0.78 rot 0 0 -39.6
+form huts
+  union
+    cylinder 1.75 2.5 at -4.6 8.2 0.4
+    cylinder 1.65 2.4 at 1.4 8.15 -4.9
+    cylinder 1.65 2.4 at 1.2 8.15 5.0
+part huts lime cell=0.09
+  subtract
+    crooked 0.05 1.0
+      like huts
+    box 1.0 2.0 1.0 at -3.0 8.0 0.4
+    box 0.9 1.9 1.0 at 1.4 7.95 -3.4
+    box 0.9 1.9 1.0 at 1.2 7.95 3.5
+    box 0.8 0.7 0.8 at -4.6 8.5 2.0
+    box 0.8 0.7 0.8 at -4.6 8.5 -1.2
+    box 0.8 0.7 0.8 at 2.9 8.5 -4.9
+    box 0.8 0.7 0.8 at 2.7 8.5 5.0
+part doors timber cell=0.05
+  union
+    box 0.10 1.95 1.0 at -3.18 8.0 0.4
+    box 0.9 1.9 0.10 at 1.4 7.95 -3.55
+    box 0.9 1.9 0.10 at 1.2 7.95 3.65
+part panes pane cell=0.05
+  union
+    box 0.85 0.75 0.05 at -4.6 8.5 1.88
+    box 0.85 0.75 0.05 at -4.6 8.5 -1.08
+    box 0.05 0.75 0.85 at 2.78 8.5 -4.9
+    box 0.05 0.75 0.85 at 2.58 8.5 5.0
+form caps
+  union
+    cone 2.45 0.12 2.3 at -4.6 10.4 0.4
+    cone 2.3 0.12 2.2 at 1.4 10.3 -4.9
+    cone 2.3 0.12 2.2 at 1.2 10.3 5.0
+part caps straw cell=0.10
+  layers 0.05 0.5
+    like caps
+grow crown leaves density=26 length=0.62 width=0.44 depth=1.7 cover=0.82 patch=2.2 seed=7
+  union
+    pebble 14.0 7.5 13.0 at 0.5 21.0 0
+    pebble 8.6 5.0 8.0 at 6.4 17.2 1.6
+    pebble 8.2 4.8 8.2 at -6.2 17.6 -2.0
+    pebble 8.0 4.6 8.0 at 1.0 17.0 -6.8
+    pebble 8.0 4.6 8.0 at -1.6 17.2 6.6
+    pebble 7.0 4.0 7.0 at -2.0 24.0 -1.0

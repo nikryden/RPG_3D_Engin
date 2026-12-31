@@ -15,8 +15,19 @@ public sealed class Terrain(int seed = 1)
 
     public float Height(float x, float z) => NaturalHeight(x, z) + Edits.Height(x, z);
 
-    /// <summary>The height formula alone, without changes made by hand.</summary>
-    public float NaturalHeight(float x, float z)
+    /// <summary>The land that was planned, or null for endless hills.</summary>
+    public Lands.LandShape? Land { get; private set; }
+
+    public void Follow(Lands.LandPlan? plan)
+    {
+        Land = plan is null ? null : new(plan, OldHeight);
+        Edits.Planner = Land is null ? null : new Lands.LandTiles(Land).Make;
+    }
+
+    /// <summary>The height formula alone, without water, roads and changes made by hand.</summary>
+    public float NaturalHeight(float x, float z) => Land is { } land ? land.Height(x, z) : OldHeight(x, z);
+
+    private float OldHeight(float x, float z)
     {
         // A calm meadow around the start, blending into the real hills.
         float away = Smooth(12, 80, MathF.Sqrt(x * x + z * z));

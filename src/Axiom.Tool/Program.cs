@@ -29,6 +29,7 @@ try
         case "check": return Check(path, rest is ["--parts"]);
         case "render": Render(path, ReadOptions(rest)); return 0;
         case "map": DrawMap(path, ReadOptions(rest)); return 0;
+        case "ask": Ask(path); return 0;
         default: Console.WriteLine(usage); return 2;
     }
 }
@@ -56,6 +57,20 @@ static int Check(string path, bool each)
     Console.WriteLine(FormattableString.Invariant(
         $"ok {model.Name}: {model.Parts.Count} parts, {total} triangles, {size.X:0.##} x {size.Y:0.##} x {size.Z:0.##} m, {new BakedModel(model, levels: false).Mass:0.#} kg"));
     return 0;
+}
+
+// Reads places from the input, x and z on each line, and tells the height of the ground and of the water there.
+static void Ask(string path)
+{
+    var terrain = WorldFile.Load(path).Terrain;
+    while (Console.ReadLine() is { } line)
+    {
+        var w = line.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        if (w.Length < 2) continue;
+        float x = float.Parse(w[0], CultureInfo.InvariantCulture), z = float.Parse(w[1], CultureInfo.InvariantCulture), ground = terrain.Height(x, z);
+        string water = terrain.WaterAt(x, z) is { } spot && spot.Level > ground ? spot.Level.ToString("0.###", CultureInfo.InvariantCulture) : "-";
+        Console.WriteLine(FormattableString.Invariant($"{ground:0.###} {water}"));
+    }
 }
 
 static void DrawMap(string path, Dictionary<string, string> options)

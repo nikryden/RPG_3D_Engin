@@ -14,6 +14,8 @@ public readonly record struct ChartArea(Vector2 Middle, float Wide, float High)
     /// <summary>The part of a world that somebody shaped, and some land around it.</summary>
     public static ChartArea Of(WorldMap map, float shape = 0.88f)
     {
+        // Somebody who planned a land also said what belongs on its map.
+        if (map.Terrain.Land?.Plan.Sheet is { } sheet && sheet.High.X > sheet.Low.X) return new((sheet.Low + sheet.High) / 2, sheet.High.X - sheet.Low.X, sheet.High.Y - sheet.Low.Y);
         Vector2 low = map.Start - new Vector2(40), high = map.Start + new Vector2(40);
         void Take(float x, float z) => (low, high) = (Vector2.Min(low, new(x, z)), Vector2.Max(high, new(x, z)));
         foreach (var thing in map.Things.Values) Take(thing.X, thing.Z);

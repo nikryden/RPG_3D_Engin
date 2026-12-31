@@ -13,7 +13,7 @@ using Axiom.Sim;
 // Close to somebody, E starts a talk and the number keys ask about something.
 // F1 opens the world editor, and F1 again plays from there. M shows a map there too, with heights and names.
 //
-//   --world <name>      a file in content/worlds, without .world. Without this: valley. A new name starts an empty world
+//   --world <name>      a file in content/worlds, without .world. Without this: hearthland. A new name starts an empty world
 //   --weather <kind>    sunny, cloudy, rain, storm, snow, changing
 //   --season <name>     spring, summer, autumn, winter, and --part <0 to 1> how far it has come. Without it the middle
 //   --time <hour>       start at this hour, 0 to 24
@@ -35,7 +35,7 @@ string? Text(string name) => Array.IndexOf(args, name) is >= 0 and var i && i + 
 float Value(string name, float fallback) =>
     float.TryParse(Text(name), NumberStyles.Float, CultureInfo.InvariantCulture, out float v) ? v : fallback;
 
-string worldFile = Content.Find($"worlds/{Text("--world") ?? "valley"}.world");
+string worldFile = Content.Find($"worlds/{Text("--world") ?? "hearthland"}.world");
 var map = File.Exists(worldFile) ? WorldFile.Load(worldFile) : new WorldMap { Name = Text("--world")! };
 if (Text("--weather") is { } sky) map.Weather = Enum.Parse<WeatherKind>(sky, ignoreCase: true);
 if (Text("--season") is { } season) map.Year = Year.At(Enum.Parse<Season>(season, ignoreCase: true), Value("--part", 0.5f));
