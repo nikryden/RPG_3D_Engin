@@ -1,0 +1,21 @@
+person Linnea
+work gathers flowers
+mood glad
+
+at 6:00 sit pew-linnea
+at 8:50 shop shop-weapons-1 with market/basket
+at 11:05 talk group-1-2
+at 12:20 shop shop-greens-1 with market/basket
+at 13:35 talk group-4-1
+at 14:50 shop shop-meat-2
+at 16:10 warm hearth-linnea
+at 21:15 sleep bed-linnea
+
+say hello: Wait, hold still. There was a bee in your hair. She is gone now. She liked you.
+say name: Linnea. Like the flower. My sister was named after an aunt, she is still angry.
+say work: I give flowers away. Signe pays me for the ones that heal, and the others pay me with a face like yours now.
+say flowers: Every one has its hour. You could tell the time by them. Lately the night flowers open in the [morning].
+say morning: And they look to the north, all of them. I turned one around. The next day it had turned back, and so had its [pot].
+say pot: It is a heavy pot.
+say asleep: She smiles and holds a flower that is not there.
+say goodbye: Take one with you. Not that one. Yes, that one! Ask me about the [flowers] when you see one that is awake too early.

@@ -161,6 +161,8 @@ void Play(float bench)
             game.ComposePlay(pending / Physics.Step, seconds);
             if (view.Open) { view.ShowParchment(window.Wheel, seconds); EditorPanel.Hint("M: put the map away    Wheel: look closer", gui.Scale); }
             else if (world.Village.Talk is { } current) TalkPanel.Show(current, gui.Scale);
+            else if (world.Village.Services.FirstOrDefault(s => s.Line is not null && Vector3.Distance(s.Priest.Position, world.Player.Position) < 24 && game.Scene.Rooms.Any(r => r.Holds(s.Priest.Position) && r.Holds(world.Player.Position + Vector3.UnitY))) is { } service)
+                TalkPanel.Listen(service.Priest.Card, service.Line!, gui.Scale);
             else if (Hints.For(world, window.Captured) is { } hint) EditorPanel.Hint(hint, gui.Scale);
         }
     }

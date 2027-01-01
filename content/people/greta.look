@@ -1,0 +1,15 @@
+# Washes for half of Aflyn, and knows the other half.
+woman
+age 43
+height 1.66
+muscle 0.62
+weight 0.66
+race 0 0.25 0.75
+bust 0.55
+skin middleage_african_female
+eyes brown
+hair afro01 #2a211c
+brows eyebrow012
+wears shoes #46301f
+wears dress #4f6a6c sleeve=0.50
+wears apron #bdb59f

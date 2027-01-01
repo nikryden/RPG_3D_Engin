@@ -54,6 +54,21 @@ public static class Synth
         }), 0.6f);
     }
 
+    /// <summary>A church bell of a good half ton. Its tones are those of real bells: a hum an octave below, a minor third, a fifth and an octave above.</summary>
+    public static float[] Bell(int seed)
+    {
+        float root = 312 + 7 * (seed % 5);
+        (float Ratio, float Fade, float Level)[] tones = [(0.5f, 0.55f, 0.55f), (1, 0.9f, 0.9f), (1.19f, 1.1f, 0.75f), (1.5f, 1.9f, 0.35f), (2, 1.5f, 0.85f), (2.51f, 3.2f, 0.25f), (3.01f, 3.6f, 0.25f), (4.1f, 6, 0.18f), (5.4f, 10, 0.12f)];
+        return Normalize(Make(5.5f, t =>
+        {
+            float sum = 0.35f * MathF.Exp(-t * 60) * MathF.Sin(MathF.Tau * 1900 * t);
+            // Two tones that are almost the same make it beat slowly.
+            foreach (var (ratio, fade, level) in tones)
+                sum += level * MathF.Exp(-t * fade) * (MathF.Sin(MathF.Tau * root * ratio * t) + 0.45f * MathF.Sin(MathF.Tau * (root * ratio + 0.7f * ratio) * t));
+            return sum * MathF.Min(t / 0.002f, 1) * MathF.Min((5.5f - t) / 0.6f, 1);
+        }), 0.7f);
+    }
+
     /// <summary>A blade that is drawn over a wet stone: bright noise that rises, with a thin ring in it.</summary>
     public static float[] Whet(int seed)
     {

@@ -2,9 +2,10 @@ person Halvard
 work priest
 mood calm
 
-at 6 pray rail-halvard
-at 7:30 stand church-halvard
-at 9 stand pulpit-halvard
+at 5:45 pray rail-halvard
+at 7:10 preach pulpit-halvard
+at 8:50 stand church-halvard
+at 9:45 stand graves-halvard
 at 11 sit seat-halvard
 at 12:30 talk market-milk
 at 13:30 stand graves-halvard
@@ -14,12 +15,32 @@ at 18 pray rail-halvard
 at 19 warm hearth-halvard
 at 21:30 sleep bed-halvard
 
+preach bread: Good morning, Aflyn. Sit close, it is warmer, and I need not shout.
+preach bread: This morning I held a loaf of Ebba's. It was still warm. I asked myself how many hands had held it before me.
+preach bread: One hand sowed. One hand reaped, and one turned the mill. One got up at four, when all of us slept.
+preach bread: And above them was the sun, who asks nobody for thanks, and gets little.
+preach bread: So when you break your bread today, look up for a moment. And then look beside you.
+preach bread: Nobody here eats alone who has a neighbor. That is all. The rest of it is crust.
+
+preach lamps: Good morning to you all. Also to you in the last row, Rolf. I can see you well from up here.
+preach lamps: Sten put out the lamps this morning, as he does every day. Did anybody see it? No. We only saw that it was light.
+preach lamps: Good work is like that. It is done before we look, and we believe that the day came by itself.
+preach lamps: Ask yourselves today who has lit something for you, and was gone before you could say thank you.
+preach lamps: And then go and light something for somebody else. Quietly. It does not have to be a lamp.
+
+preach guests: Peace on this house, and on everybody who came in from the cold.
+preach guests: The people who built this church came over the sea. They had no roof, so they turned their ship around and lived below it.
+preach guests: Somebody gave them fire. We do not know the name. It is written nowhere, and that is a pity.
+preach guests: But every time a stranger comes down our road, we can be that somebody again. It costs a chair and a bowl of soup.
+preach guests: Keep a chair free today. You never know who is on the way. Go with the light.
+
 say hello 5-11: Come in, the door is never locked. It sticks a little, that is all.
 say hello 11-13: The [council] sits now. Speak freely, they only look strict.
 say hello: Peace on your road, traveller. You look as if it was a long one.
 say name: Halvard. My mother wanted a fisherman, but I talk too much for the fish.
 say work: I keep the church of Aflyn, and I listen. We give thanks for [bread] and for light. The rest people work out among themselves.
-say bread: The sun above the altar, and the tree below it. Who eats should know where it comes from. That is the whole teaching. The sermons are only longer.
+say bread: The sun above the altar, and the tree below it. Who eats should know where it comes from. That is the whole teaching. The [sermons] are only longer.
+say sermons: Every morning, when the bells have rung, from my new steps. Most people come. Some of them even stay awake.
 say graves: I read the names aloud when I walk there. Nobody is quite gone while somebody says the name. Lately I found a [stone] without one.
 say stone: Old, and smooth as an egg. It was not there when I was young, yet the moss says that it was. I have told the [council]. They wrote it down and went to lunch.
 say council: Three elders, and four of us who are asked because we have callouses. Astrid leads it. We meet in the hall at eleven, every day.

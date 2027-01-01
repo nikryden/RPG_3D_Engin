@@ -1,0 +1,23 @@
+person Ebba
+work baker
+mood glad
+
+at 6:00 sit pew-ebba
+at 8:50 talk group-1-1
+at 11:05 shop shop-meat-1
+at 12:20 talk group-1-2
+at 13:35 shop shop-weapons-1
+at 14:50 talk group-4-2
+at 16:10 warm hearth-ebba
+at 21:15 sleep bed-ebba
+
+say hello 5-9: Good morning! I smell of bread, I know. It opens every door.
+say hello: Today is rye and honey. Tomorrow is rye and regret, if nobody buys.
+say name: Ebba. Mother of [Nils] and [Tuva], and of a sourdough that is older than both.
+say work: I am up when the stars are. By the time the bell rings, the bread has cooled and I have not.
+say nils: Nine, and a knight. He has saved me from the broom three times this week.
+say tuva: Three. She sings. It is two songs at the same time, and somehow it is better that way.
+say sourdough: My grandmother got it from a woman with a blue door. It [rises] when somebody in the village will have a child. It has never been wrong.
+say rises: Yesterday it climbed out of the bowl. I have not told a soul. Well, now one.
+say asleep: Ebba sleeps quickly. She has only until four.
+say goodbye: Come by when the oven is hot. And do not feed the [sourdough].

@@ -1,0 +1,23 @@
+person Ruben
+work apprentice at the smithy
+mood tired 5-9
+mood calm
+
+at 5:05 sit pew-ruben
+at 8:50 whet wheel-toren
+at 10:50 shop shop-weapons-3
+at 12:00 sit oak-ruben
+at 13:20 whet wheel-toren
+at 15:50 shop shop-meat-3
+at 16:10 warm hearth-ruben
+at 21:15 sleep bed-ruben
+
+say hello 5-9: Mmh. Morning. Is it over soon? I am awake. I am.
+say hello: Careful, hot. No, this one is cold. That one is hot. I think.
+say name: Ruben. Ragna calls me "boy". Toren calls me "the other boy".
+say work: I learn to [forge]. Now I sharpen, fetch coal and grow. My sleeves cannot keep up.
+say forge: Ragna says that iron tells you when it is ready. It has not told me anything yet. But last week the anvil [rang].
+say rang: At night, and nobody was there. One blow, quite clear. In the morning a nail lay on it, better than any that I have made.
+say asleep: Ruben sleeps like a dropped sack.
+say goodbye: See you. If you hear the smithy at night, it is not me. I am at home, and I have not [forged] anything.
+say forged: One hook. It is a good hook.

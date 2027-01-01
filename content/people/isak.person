@@ -1,0 +1,20 @@
+person Isak
+work collector
+mood calm
+height 1.22
+
+at 5:45 sit pew-isak
+at 8:50 play play-3
+at 12:20 talk group-7-1
+at 13:20 play play-3
+at 16:10 warm hearth-isak
+at 19:30 sleep bed-isak
+
+say hello: Do not move. You are standing next to Number Seventeen.
+say name: Isak. Signe is my mother. I am seven, and I have forty [beetles].
+say work: I collect things that others step on. Beetles, mostly. And a button. And a [tooth].
+say beetles: That one is Gregor. He walks in circles to the left. All of them do, since the winter.
+say tooth: I found it where the brook bends. It is as long as my hand. Mother said that it is from a horse. She said it very [fast].
+say fast: She talks slowly when it is true.
+say asleep: A small box with holes in it stands beside his pillow.
+say goodbye: Please look where you step. Gregor says goodbye too. Do you want to see the [tooth]?

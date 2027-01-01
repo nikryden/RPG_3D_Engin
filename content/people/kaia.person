@@ -1,0 +1,20 @@
+person Kaia
+work daughter of Toren
+mood proud
+height 1.27
+
+at 5:00 sit pew-kaia
+at 8:50 play play-4
+at 12:20 talk group-7-2
+at 13:20 play play-4
+at 16:10 warm hearth-kaia
+at 19:30 sleep bed-kaia
+
+say hello: That is a hand-and-a-half sword, and you wear it too low.
+say name: Kaia. Toren is my father. I am eight and I can sharpen. Only knives. Only when he watches.
+say work: I know the names of all [swords]. The iron ones and the ones in stories.
+say swords: Father made eleven this year. He sold four. I asked where the other seven are. He said: in the [cellar], and we have no cellar.
+say cellar: I have looked. There is a stone under the grindstone that sounds hollow. I am not allowed to say that.
+say nils: He wants to be a knight. I told him that he has to learn to lose first. I help him with it every day.
+say asleep: She sleeps with both fists closed.
+say goodbye: Wear it higher. And tell [Nils] that I won. Do not ask father about the [cellar].

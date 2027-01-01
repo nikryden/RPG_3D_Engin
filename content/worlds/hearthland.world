@@ -4236,7 +4236,6 @@ place inn-tove at -247.650 0 -1044.850 turn 0.0
 place mortar-signe at -169.204 0 -983.630 turn 1.3
 place oak-astrid at -259.350 0 -1012.370 turn 0.0
 place oak-ketil at -258.600 0 -1012.370 turn 0.0
-place pulpit-halvard at -163.650 0 -1034.900 turn -90.0
 place rail-halvard at -157.610 0 -1030.600 turn 90.0
 place seat-astrid at -257.110 0 -991.200 turn 90.0
 place seat-gorm at -253.600 0 -990.240 turn -180.0
@@ -4276,6 +4275,124 @@ place stall-liv at -234.805 0 -1021.186 turn -75.0
 place stall-toren at -247.600 0 -1006.287 turn 172.0
 place stall-ylva at -238.587 0 -1027.590 turn -35.0
 place wheel-toren at -270.170 0 -1008.300 turn -90.0
+place bed-amir at -235.228 3.28 -1071.629 turn 29.4
+place bed-birger at -206.536 3.28 -1059.910 turn -63.6
+place bed-ebba at -222.492 3.28 -1049.941 turn 31.7
+place bed-greta at -223.202 3.28 -1069.967 turn 117.6
+place bed-hedda at -205.166 3.28 -1056.805 turn -63.6
+place bed-iris at -219.811 3.28 -999.721 turn -166.1
+place bed-isak at -168.085 3.28 -983.687 turn -88.7
+place bed-joar at -256.940 3.28 -1064.340 turn -145.8
+place bed-kaia at -289.784 3.28 -1025.343 turn 98.6
+place bed-linnea at -223.849 3.28 -998.929 turn -166.1
+place bed-mira at -256.344 3.28 -1064.744 turn -145.8
+place bed-nils at -225.482 3.28 -1048.330 turn 31.7
+place bed-otto at -204.846 3.28 -1056.161 turn -63.6
+place bed-pim at -258.341 3.28 -1066.773 turn -145.8
+place bed-rolf at -223.536 3.28 -1070.605 turn 117.6
+place bed-ruben at -290.141 3.28 -1028.717 turn 98.6
+place bed-saga at -253.429 3.28 -1066.485 turn -145.8
+place bed-sanna at -223.151 3.28 -999.101 turn -166.1
+place bed-sten at -234.600 3.28 -1071.983 turn 29.4
+place bed-tuva at -221.880 3.28 -1050.319 turn 31.7
+place bed-vidar at -221.762 3.28 -1066.895 turn 117.6
+place group-1-1 at -248.903 0 -1015.138 turn -95.1
+place group-1-2 at -249.895 0 -1015.835 turn 24.9
+place group-1-3 at -250.002 0 -1014.627 turn 144.9
+place group-2-1 at -241.178 0 -1020.042 turn -142.9
+place group-2-2 at -241.328 0 -1021.245 turn -22.9
+place group-2-3 at -242.295 0 -1020.513 turn 97.1
+place group-3-1 at -245.574 0 -1024.155 turn -37.5
+place group-3-2 at -246.694 0 -1023.691 turn 82.5
+place group-3-3 at -245.732 0 -1022.953 turn -157.5
+place group-4-1 at -250.121 0 -1020.074 turn -124.2
+place group-4-2 at -251.079 0 -1020.726 turn 55.8
+place group-5-1 at -243.316 0 -1011.960 turn -156.1
+place group-5-2 at -243.188 0 -1013.166 turn -36.1
+place group-5-3 at -244.296 0 -1012.674 turn 83.9
+place group-6-1 at -242.194 0 -1031.770 turn -35.5
+place group-6-2 at -243.297 0 -1031.267 turn 84.5
+place group-6-3 at -242.310 0 -1030.563 turn -155.5
+place group-7-1 at -236.287 0 -1014.096 turn 150.3
+place group-7-2 at -235.713 0 -1015.104 turn -29.7
+place group-8-1 at -247.452 0 -1032.421 turn 108.0
+place group-8-2 at -246.348 0 -1032.779 turn -72.0
+place hearth-amir at -234.074 0 -1070.109 turn 119.4
+place hearth-birger at -205.694 0 -1057.647 turn 116.4
+place hearth-ebba at -221.277 0 -1048.469 turn 121.7
+place hearth-greta at -222.956 0 -1068.526 turn -62.4
+place hearth-hedda at -205.379 0 -1058.250 turn 116.4
+place hearth-iris at -223.418 0 -1001.395 turn -76.1
+place hearth-isak at -167.738 0 -981.695 turn 91.3
+place hearth-joar at -258.072 0 -1066.823 turn -55.8
+place hearth-kaia at -290.379 0 -1027.276 turn -81.4
+place hearth-linnea at -224.048 0 -1001.651 turn -76.1
+place hearth-mira at -257.623 0 -1066.161 turn -55.8
+place hearth-nils at -220.857 0 -1047.789 turn 121.7
+place hearth-otto at -205.023 0 -1057.533 turn 116.4
+place hearth-pim at -257.801 0 -1067.491 turn -55.8
+place hearth-rolf at -223.327 0 -1069.235 turn -62.4
+place hearth-ruben at -290.499 0 -1028.067 turn -81.4
+place hearth-saga at -257.393 0 -1066.801 turn -55.8
+place hearth-sanna at -223.856 0 -1000.874 turn -76.1
+place hearth-sten at -233.682 0 -1069.412 turn 119.4
+place hearth-tuva at -221.535 0 -1047.840 turn 121.7
+place hearth-vidar at -222.654 0 -1069.135 turn -62.4
+place hop-pim at -243.900 0 -1029.000 turn 200.0
+place hop-tuva at -242.900 0 -1028.400 turn 230.0
+place inn-amir at -254.500 0 -1048.650 turn 0.0
+place inn-birger at -255.250 0 -1048.650 turn 0.0
+place inn-rolf at -254.550 0 -1047.150 turn -180.0
+place inn-vidar at -255.300 0 -1047.150 turn -180.0
+place lamp-sten at -241.000 0 -1015.500 turn -115.0
+place lamps-sten at -240.000 0 -1020.000 turn 0.0
+place oak-hedda at -256.170 0 -1009.020 turn 90.0
+place oak-otto at -256.170 0 -1009.780 turn 90.0
+place oak-ruben at -258.980 0 -1012.370 turn 0.0
+place pew-amir at -168.780 0 -1028.480 turn -90.0
+place pew-astrid at -170.230 0 -1034.970 turn -90.0
+place pew-birger at -170.230 0 -1030.130 turn -90.0
+place pew-ebba at -168.780 0 -1030.680 turn -90.0
+place pew-greta at -168.780 0 -1029.030 turn -90.0
+place pew-hedda at -167.330 0 -1035.520 turn -90.0
+place pew-iris at -168.780 0 -1035.520 turn -90.0
+place pew-isak at -168.780 0 -1034.970 turn -90.0
+place pew-joar at -167.330 0 -1029.030 turn -90.0
+place pew-kaia at -168.780 0 -1033.870 turn -90.0
+place pew-ketil at -170.230 0 -1033.870 turn -90.0
+place pew-linnea at -167.330 0 -1033.870 turn -90.0
+place pew-mira at -167.330 0 -1030.680 turn -90.0
+place pew-nils at -168.780 0 -1029.580 turn -90.0
+place pew-otto at -167.330 0 -1034.970 turn -90.0
+place pew-pim at -167.330 0 -1030.130 turn -90.0
+place pew-rolf at -170.230 0 -1030.680 turn -90.0
+place pew-ruben at -168.780 0 -1033.320 turn -90.0
+place pew-saga at -167.330 0 -1029.580 turn -90.0
+place pew-sanna at -167.330 0 -1033.320 turn -90.0
+place pew-signe at -168.780 0 -1034.420 turn -90.0
+place pew-tove at -170.230 0 -1028.480 turn -90.0
+place pew-tuva at -168.780 0 -1030.130 turn -90.0
+place pew-vidar at -170.230 0 -1029.030 turn -90.0
+place play-1 at -262.400 0 -1020.300 turn 0.0
+place play-2 at -258.200 0 -1019.700 turn 90.0
+place play-3 at -260.200 0 -1022.600 turn 180.0
+place play-4 at -259.800 0 -1017.900 turn 270.0
+place pulpit-halvard at -162.700 1.3 -1034.900 turn -90.0
+place shop-greens-1 at -240.475 0 -1010.016 turn 30.0
+place shop-greens-2 at -242.036 0 -1009.160 turn 30.0
+place shop-greens-3 at -241.662 0 -1010.312 turn 42.0
+place shop-meat-1 at -250.417 0 -1026.542 turn -165.0
+place shop-meat-2 at -248.687 0 -1026.964 turn -165.0
+place shop-meat-3 at -249.347 0 -1025.949 turn -153.0
+place shop-milk-1 at -236.958 0 -1021.417 turn 105.0
+place shop-milk-2 at -236.536 0 -1019.687 turn 105.0
+place shop-milk-3 at -237.551 0 -1020.347 turn 117.0
+place shop-weapons-1 at -246.547 0 -1008.179 turn -8.0
+place shop-weapons-2 at -248.304 0 -1008.466 turn -8.0
+place shop-weapons-3 at -247.300 0 -1009.143 turn 4.0
+place shop-wool-1 at -240.385 0 -1026.382 turn 145.0
+place shop-wool-2 at -238.949 0 -1025.329 turn 145.0
+place shop-wool-3 at -240.151 0 -1025.181 turn 157.0
 name water at -54 -82 turn 0 Stillmere
 name water at -29 -12 turn 0 Mirror
 name wood at -66 -10 turn 0 Old Firs
@@ -4296,6 +4413,27 @@ person bo
 person liv
 person arne
 person toren
+person mira
+person joar
+person saga
+person pim
+person ebba
+person nils
+person tuva
+person hedda
+person otto
+person birger
+person greta
+person rolf
+person vidar
+person amir
+person sten
+person sanna
+person linnea
+person iris
+person isak
+person kaia
+person ruben
 animal bramble browndog at 9 -1.4 turn -90
 animal flint blackdog at -4.2 -12 turn 40
 animal misty graytabby at 0 -9.2 turn 120

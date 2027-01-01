@@ -1,0 +1,22 @@
+person Sanna
+work seamstress
+mood calm
+
+at 6:00 sit pew-sanna
+at 8:50 shop shop-greens-1 with market/basket
+at 11:05 talk group-2-1
+at 12:20 talk group-1-1
+at 13:35 shop shop-meat-2
+at 14:50 talk group-4-1
+at 16:10 warm hearth-sanna
+at 21:15 sleep bed-sanna
+
+say hello: Turn around once. Yes, I see. Your left sleeve is longer. No, it is charming.
+say name: Sanna. If a button holds longer than the coat, it was me.
+say work: I sew. Mira weaves it, I cut it, and Greta tells everybody what it cost.
+say dress: I am sewing a wedding dress. Somebody put the measures and the money under my door. No [sender].
+say sender: The note said: for the one who comes back. That is not a size I know.
+say measures: They fit nobody in the village. I have looked. Twice they fitted [Hedda], but sixty years ago.
+say hedda: I asked her, and she laughed, and then she did not.
+say asleep: She holds an unseen needle between her lips.
+say goodbye: Come by, I shorten that sleeve. And if you know somebody with these [measures], tell me. The [dress] is nearly done.

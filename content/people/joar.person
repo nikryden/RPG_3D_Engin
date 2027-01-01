@@ -1,0 +1,22 @@
+person Joar
+work carpenter
+mood calm
+
+at 5:20 sit pew-joar
+at 8:50 shop shop-milk-1 with market/basket
+at 11:05 talk group-7-2
+at 12:20 talk group-5-2
+at 13:35 talk group-2-2
+at 14:50 shop shop-greens-1
+at 16:10 warm hearth-joar
+at 21:15 sleep bed-joar
+
+say hello 5-9: Good morning. I hold the door, somebody has to.
+say hello: Hm? Ah. I was looking at that roof. It leans. Only I can see it.
+say name: Joar. If it is made of wood and stands, it was me. If it fell, it was my teacher.
+say work: Doors, tables, beds, cradles and the other thing at the end. Right now I mend the [pulpit], the steps creak when Halvard gets excited.
+say pulpit: New steps, oak. Five of them. He may shout as he likes now.
+say beams: The old beams in the church came from a ship. One of them has [marks] that no carpenter makes.
+say marks: Like the rings of a tree, but they go the wrong way around. I asked an oak about it. That is a joke. Mostly.
+say asleep: Joar saws. At least it sounds like it.
+say goodbye: Walk well. And look up at the [beams] when you are in church.

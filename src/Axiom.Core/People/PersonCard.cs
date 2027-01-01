@@ -17,9 +17,36 @@ public sealed record Answer(string Topic, string Text, float From = 0, float To 
 /// <summary>A mood, which may only last some hours of the day.</summary>
 public sealed record Feeling(Mood Mood, float From = 0, float To = 24);
 
+/// <summary>What a priest says from the pulpit, piece by piece.</summary>
+public sealed record Sermon(string Title, IReadOnlyList<string> Lines)
+{
+    /// <summary>Seconds that a piece takes: to say it, and to let it sink in.</summary>
+    public static float Length(string line) => 2.2f + line.Length / 15f;
+
+    /// <summary>What is said so many seconds after the beginning, and whether the priest speaks just now. Null when it is over.</summary>
+    public (string Line, bool Speaking)? At(float time)
+    {
+        time -= 3;
+        foreach (string line in Lines)
+        {
+            if (time < 0) return null;
+            if (time < Length(line)) return (line, time < Length(line) - 1.6f);
+            time -= Length(line);
+        }
+        return null;
+    }
+}
+
 /// <summary>Who somebody is: the day, and what there is to talk about. Read from a .person file; see docs/person-format.md.</summary>
 public sealed partial record PersonCard(string Name, string Work, IReadOnlyList<Duty> Day, IReadOnlyList<Answer> Answers, IReadOnlyList<Feeling> Moods)
 {
+    /// <summary>In meters. Only children need it.</summary>
+    public float Height { get; init; } = Grown;
+    /// <summary>All bodies are made this tall, and children are drawn smaller: then every movement fits them as well.</summary>
+    public const float Grown = 1.70f;
+    public float Size => Height < 1.5f ? Height / Grown : 1;
+    public IReadOnlyList<Sermon> Sermons { get; init; } = [];
+
     /// <summary>These can always be asked, if there is an answer.</summary>
     public static readonly string[] Always = ["name", "work"];
     public const string Hello = "hello", Asleep = "asleep", Goodbye = "goodbye";
@@ -47,6 +74,8 @@ public sealed partial record PersonCard(string Name, string Work, IReadOnlyList<
         var day = new List<Duty>();
         var answers = new List<Answer>();
         var moods = new List<Feeling>();
+        var sermons = new List<(string Title, string Line)>();
+        float height = Grown;
         int number = 0;
         foreach (string raw in text.Split('\n'))
         {
@@ -60,6 +89,12 @@ public sealed partial record PersonCard(string Name, string Work, IReadOnlyList<
                 {
                     case "person": name = line[7..].Trim(); break;
                     case "work": work = line[5..].Trim(); break;
+                    case "height": height = float.Parse(w[1], CultureInfo.InvariantCulture); break;
+                    case "preach":
+                        int end = line.IndexOf(": ", StringComparison.Ordinal);
+                        if (end < 0) throw new FormatException("a colon and a space must come before the text");
+                        sermons.Add((line[7..end].Trim(), line[(end + 2)..].Trim()));
+                        break;
                     case "mood":
                         if (!Enum.TryParse<Mood>(w[1], true, out var mood) || char.IsDigit(w[1][0])) throw new FormatException($"there is no mood '{w[1]}'");
                         var span = w.Length > 2 ? w[2].Split('-') : ["0", "24"];
@@ -90,7 +125,10 @@ public sealed partial record PersonCard(string Name, string Work, IReadOnlyList<
         // Every topic that is mentioned needs an answer, or the talk ends in nothing.
         foreach (string topic in answers.SelectMany(a => TopicsIn(a.Text)).Distinct())
             if (!answers.Any(a => a.Topic == topic)) throw new InvalidDataException($"there is no 'say {topic}:'");
-        return new(name, work, [.. day.OrderBy(d => d.Hour)], answers, moods);
+        return new(name, work, [.. day.OrderBy(d => d.Hour)], answers, moods)
+        {
+            Height = height, Sermons = [.. sermons.GroupBy(s => s.Title).Select(g => new Sermon(g.Key, [.. g.Select(s => s.Line)]))],
+        };
     }
 
     private static float Hour(string s)

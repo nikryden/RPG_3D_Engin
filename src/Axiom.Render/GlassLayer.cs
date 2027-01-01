@@ -1,4 +1,5 @@
 using System.Numerics;
+using Axiom.Core.World;
 using SDL;
 using static SDL.SDL3;
 
@@ -10,12 +11,14 @@ namespace Axiom.Render;
 /// </summary>
 internal sealed unsafe class GlassLayer(Pipelines pipelines, WaterLayer water)
 {
+    private IReadOnlyList<Room> rooms = [];
     private readonly List<(float Distance, GpuModel? Model, GpuModel.Pane Pane, uint Place, Vector4 Fire)> all = [];
 
     /// <summary>Finds the windows and fires in view. Returns false when there are none.</summary>
     public bool Prepare(Scene scene, DrawList list, int view, Vector3 eye)
     {
         all.Clear();
+        rooms = scene.Rooms;
         foreach (var (model, level, first, count) in list.Batches(view))
             foreach (var pane in model.Panes[level])
                 for (uint i = first; i < first + count; i++)
@@ -57,7 +60,7 @@ internal sealed unsafe class GlassLayer(Pipelines pipelines, WaterLayer water)
         {
             if (fires.Count == 0) return;
             water.Bind(pass, behind, nearness);
-            water.DrawFlames(commands, pass, fires, seen);
+            water.DrawFlames(commands, pass, fires, rooms, seen);
             fires.Clear();
             bound = false;
         }

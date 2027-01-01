@@ -20,6 +20,13 @@ public sealed class Village(GameWorld world, IReadOnlyDictionary<string, PersonC
     public IReadOnlyList<Villager> People => people;
     public IReadOnlyList<Woodcutter> Woodcutters => woodcutters;
     public IReadOnlyList<Smith> Smiths => smiths;
+    private List<Lamplighter> lamplighters = [];
+    public IReadOnlyList<Lamplighter> Lamplighters => lamplighters;
+    private List<Tag> games = [];
+    /// <summary>Children who play catch.</summary>
+    public IReadOnlyList<Tag> Games => games;
+    private List<Service> services = [];
+    public IReadOnlyList<Service> Services => services;
     /// <summary>Whom "use" would talk to now.</summary>
     public Villager? Near { get; private set; }
     public Conversation? Talk { get; private set; }
@@ -38,9 +45,13 @@ public sealed class Village(GameWorld world, IReadOnlyDictionary<string, PersonC
         (Near, Talk, quarters) = (null, null, null);
         var map = world.Map;
         foreach (string key in map.People)
-            if (cards.TryGetValue(key, out var card)) people.Add(new(key, card, world.Physics.AddPerson(new(map.Start.X, -50, map.Start.Y)), map, world.Hour));
+            if (cards.TryGetValue(key, out var card)) people.Add(new(key, card, world.Physics.AddPerson(new(map.Start.X, -50, map.Start.Y), card.Size), map, world.Hour));
         woodcutters = Woodcutter.Of(map, people, models, world.Hour);
         smiths = Smith.Of(map, people);
+        lamplighters = Lamplighter.Of(map, people, world.Lamps);
+        foreach (var lighter in lamplighters) lighter.Pause(world.Hour);
+        games = Tag.Of(map, people);
+        services = Service.Of(map, people);
         var places = people.Select(p => (p.Key, (IReadOnlyList<Vector2>)[new(p.Position.X, p.Position.Z),
             .. p.Card.Day.Where(d => map.Places.ContainsKey(d.Place)).Select(d => new Vector2(map.Places[d.Place].X, map.Places[d.Place].Z))]));
         if (people.Count + map.Animals.Count > 0) quarters = new(places, map.Animals, map.Start, (min, max) => PreparePaths(map, models, min, max));
@@ -86,6 +97,12 @@ public sealed class Village(GameWorld world, IReadOnlyDictionary<string, PersonC
             else cutter.Pause();
         foreach (var smith in smiths)
             if (quarters.AroundPerson(smith.Person.Key, player) is { } ways) smith.Advance(world.Hour, ways);
+        foreach (var lighter in lamplighters)
+            if (world.HoursPerSecond < 0.1f && quarters.AroundPerson(lighter.Person.Key, player) is { } ways) lighter.Advance(world.Hour, ways);
+            else lighter.Pause(world.Hour);
+        foreach (var game in games)
+            if (quarters.AroundPerson(game.Children[0].Key, player) is { } ways) game.Advance(ways, people, player, this);
+        foreach (var service in services) service.Advance(world.Hour, world.HoursPerSecond, world.Climate.Day, this);
         Near = world.Carrying is null && Talk is null ? FindNear(wishes.Aim) : null;
         Speak(wishes);
     }
@@ -135,6 +152,7 @@ public sealed class Village(GameWorld world, IReadOnlyDictionary<string, PersonC
         if (person.Act == Act.Chop && Hits(Chopping.Round, Chopping.Hit / Chopping.Round)) sounds.Add(new(SoundKind.Knock, person.Position, 0.8f, 7));
         if (person.Act == Act.Forge && Hits(Crafts.Blow, Crafts.Hit / Crafts.Blow)) sounds.Add(new(SoundKind.Clang, person.Position, 0.7f));
         if (person.Act == Act.Whet && Hits(Crafts.Pull, Crafts.Touch / Crafts.Pull)) sounds.Add(new(SoundKind.Whet, person.Position, 0.35f));
+        if (person.Act == Act.Hop && Hits(Gatherings.Hopping, 1) && person.ActTime % (Gatherings.Hopping * 22) < Gatherings.Hopping * 16) sounds.Add(new(SoundKind.Step, person.Position, 0.35f));
         if (person.Act == Act.Hoe && Hits(2.1f, 0.58f)) sounds.Add(new(SoundKind.Step, person.Position, 0.6f));
     }
 }

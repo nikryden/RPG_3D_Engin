@@ -374,7 +374,10 @@ Drawn Lit(Material m, float3 p, float3 n, float3 v, float distance)
     float3 f0 = lerp(0.04, m.color, m.metal);
     float rim = pow(1 - saturate(dot(m.normal, v)), 5) * (1 - m.roughness) * (1 - m.soft);
     float sky = RoomLight(p, n);
-    color += Ambient(m.normal) * sky * (m.color * (1 - m.metal) + m.through * 0.25) * m.open;
+    float3 around = Ambient(m.normal);
+    // What comes through windows has already met the ground, walls and wood, and is no longer blue.
+    if (Here > 0) around = lerp(around, dot(around, float3(0.3, 0.55, 0.15)) * float3(1.16, 1.0, 0.80), 0.75);
+    color += around * sky * (m.color * (1 - m.metal) + m.through * 0.25) * m.open;
     // Smooth surfaces mirror the sky itself, rough ones only its average.
     float3 mirrored = reflect(-v, m.normal);
     float3 mirror = sky * lerp(SkyColor(float3(mirrored.x, max(mirrored.y, 0), mirrored.z)), Ambient(lerp(mirrored, m.normal, m.roughness * m.roughness)), smoothstep(0.05, 0.45, m.roughness));

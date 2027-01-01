@@ -51,6 +51,23 @@ public static class Voices
         }), 0.4f);
     }
 
+    /// <summary>A child that giggles: short bright sounds, one after the other, each a little lower and softer.</summary>
+    public static float[] Giggle(int seed)
+    {
+        var random = new Random(seed);
+        int count = 4 + random.Next(4);
+        float every = 0.125f + 0.03f * random.NextSingle(), root = 430 + 120 * random.NextSingle(), phase = 0, breath = 0;
+        return Synth.Normalize(Synth.Make(every * count + 0.1f, t =>
+        {
+            int i = Math.Min((int)(t / every), count - 1);
+            float along = (t - i * every) / every, shape = along < 0.62f ? MathF.Pow(MathF.Sin(MathF.PI * along / 0.62f), 0.8f) : 0, fall = 1 - 0.45f * i / count;
+            float pitch = root * (1.25f - 0.30f * i / count) * (1.10f - 0.22f * along);
+            phase += pitch / Synth.Rate;
+            breath += 0.35f * (random.NextSingle() * 2 - 1 - breath);
+            return shape * fall * (Throat(phase, pitch, 1050, 380, 12) + 0.5f * Throat(phase, pitch, 2900, 500, 12)) + 0.05f * breath * MathF.Max(1 - along * 2, 0) * fall;
+        }), 0.35f);
+    }
+
     /// <summary>A cow: a low hum with the mouth closed, which opens, rises and sinks again.</summary>
     public static float[] Moo(int seed)
     {

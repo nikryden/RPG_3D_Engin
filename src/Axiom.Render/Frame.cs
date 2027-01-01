@@ -77,7 +77,7 @@ internal static class Views
     /// <summary>Radius in meters of the area each sun shadow map covers, near to far.</summary>
     private static readonly float[] SunRadius = [7, 28, 120];
 
-    public static FrameUniforms Describe(Scene scene, OrbitCamera camera)
+    public static FrameUniforms Describe(Scene scene, OrbitCamera camera, float fire = 1)
     {
         var light = scene.Light;
         var frame = new FrameUniforms
@@ -125,7 +125,8 @@ internal static class Views
             {
                 // Firelight is never still.
                 float t = scene.Time + position.X;
-                flicker = 1 + 0.09f * MathF.Sin(t * 9.1f) + 0.07f * MathF.Sin(t * 14.3f + 1) + 0.05f * MathF.Sin(t * 23.7f);
+                bool large = model.Fires.Any(f => f.W >= FireLayer.Thinnest);
+                flicker = large ? 0.55f + 0.45f * fire : 1 + 0.09f * MathF.Sin(t * 9.1f) + 0.07f * MathF.Sin(t * 14.3f + 1) + 0.05f * MathF.Sin(t * 23.7f);
                 position += new Vector3(MathF.Sin(t * 7.3f), MathF.Sin(t * 11.9f), MathF.Sin(t * 8.7f)) * 0.018f;
             }
             // Lamps in a house light only that house, and are not seen from far away.

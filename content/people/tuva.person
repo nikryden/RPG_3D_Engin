@@ -1,0 +1,19 @@
+person Tuva
+work three years old
+mood glad
+height 0.96
+
+at 6:00 sit pew-tuva
+at 8:50 hop hop-tuva
+at 12:20 shop shop-wool-3
+at 13:10 hop hop-tuva
+at 16:10 warm hearth-tuva
+at 18:30 sleep bed-tuva
+
+say hello: I can jump! Look! Did you look?
+say name: Tuva. And this is Foot. And this is other Foot.
+say work: I am helping.
+say song: The sun is a bun and the moon is a spoon and the cat is [mine].
+say mine: She is not mine. But she is.
+say asleep: Tuva sleeps like a small loaf.
+say goodbye: Bye! Bye! Bye! Do you want the [song]?

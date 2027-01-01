@@ -69,7 +69,7 @@ internal sealed unsafe class Pipelines : IDisposable
         Glass = Create("SurfaceVertex", "PaneFragment", [.. SurfaceFiles, "glass.hlsl"], uniforms: 2, textures: 3, Use.Glass);
         Drops = Create("DropVertex", "DropFragment", ["noise.hlsl", "common.hlsl", "light.hlsl", "drops.hlsl"], uniforms: 1, textures: 2, Use.Drops, bothSides: true);
         Splashes = Create("SplashVertex", "SplashFragment", ["noise.hlsl", "common.hlsl", "light.hlsl", "drops.hlsl"], uniforms: 1, textures: 2, Use.Drops, bothSides: true);
-        Flames = Create("FlameVertex", "FlameFragment", ["noise.hlsl", "common.hlsl", "mist.hlsl", "flames.hlsl"], uniforms: 1, textures: 4, Use.Mist, bothSides: true);
+        Flames = Create("FlameVertex", "FlameFragment", ["noise.hlsl", "common.hlsl", "mist.hlsl", "flames.hlsl"], uniforms: 1, textures: 5, Use.Mist, bothSides: true);
         Mist = Create("MistVertex", "MistFragment", ["noise.hlsl", "common.hlsl", "mist.hlsl"], uniforms: 1, textures: 4, Use.Mist, bothSides: true);
         Sky = Create("SkyVertex", "SkyFragment", ["noise.hlsl", "common.hlsl", "sky.hlsl"], uniforms: 1, textures: 0, Use.Sky, bothSides: true);
 

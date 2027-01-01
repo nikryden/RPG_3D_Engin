@@ -125,10 +125,10 @@ public sealed class Physics : IDisposable
     }
 
     /// <summary>Adds somebody who goes where they want to, and pushes loose things aside.</summary>
-    internal BodyID AddPerson(Vector3 position)
+    internal BodyID AddPerson(Vector3 position, float size = 1)
     {
-        var shape = new CapsuleShape(Walker.Height / 2 - 0.25f, 0.25f);
-        using var settings = new BodyCreationSettings(shape, position + new Vector3(0, Walker.Height / 2, 0), Quaternion.Identity, MotionType.Kinematic, Layers.Person);
+        var shape = new CapsuleShape((Walker.Height / 2 - 0.25f) * size, 0.25f * size);
+        using var settings = new BodyCreationSettings(shape, position + new Vector3(0, Walker.Height / 2 * size, 0), Quaternion.Identity, MotionType.Kinematic, Layers.Person);
         var id = System.BodyInterface.CreateAndAddBody(settings, Activation.Activate);
         GC.KeepAlive(shape);
         ground.Add(id);

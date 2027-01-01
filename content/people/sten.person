@@ -1,0 +1,23 @@
+person Sten
+work lamplighter
+mood calm
+
+at 7:30 sleep bed-sten
+at 11:30 stand lamp-sten
+at 12:20 shop shop-weapons-2 with market/basket
+at 13:35 talk group-4-2
+at 14:50 talk group-2-2
+at 16:10 warm hearth-sten
+at 23:30 sleep bed-sten
+
+say hello 5-11: Good night. I mean morning. I have put them all out, now I may sleep.
+say hello 11-16: I look at the glass by day. Soot shows better then.
+say hello: Walk with me if you like. I cannot stop, the dark does not either.
+say name: Sten. People call me when it is dark, so most know only my voice.
+say work: I look after the [lamps] around the square. Lit before the sun is gone, and out before it is back. Nobody wants to pay for light by day.
+say lamps: A dozen and more, one pole, two good legs. First comes the one I am closest to. Further out, people light their own.
+say pole: The wick at the tip is for the evening, and the small cap for the morning. My father's. He said: never light the [last one] twice.
+say last one: The one by the north road goes out by itself, always at the same hour. I lit it again once. I heard somebody [thank] me. I have not done it since.
+say thank: A friendly voice, too. That was the worst.
+say asleep: Sten sleeps by day with a cloth over his eyes.
+say goodbye: Light on your way. If you want to see my [pole] at work, come at dusk.

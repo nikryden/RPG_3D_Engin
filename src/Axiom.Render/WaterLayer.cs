@@ -8,7 +8,7 @@ using static SDL.SDL3;
 namespace Axiom.Render;
 
 /// <summary>Draws lakes and rivers over the finished world. How water looks is decided in water.hlsl.</summary>
-internal sealed unsafe class WaterLayer(Pipelines pipelines)
+internal sealed unsafe class WaterLayer(Pipelines pipelines, FireLayer burning)
 {
     private const int MostRipples = 48, MostSilt = 24;
     [InlineArray(MostRipples)] private struct Places { private Vector4 first; }
@@ -94,12 +94,14 @@ internal sealed unsafe class WaterLayer(Pipelines pipelines)
     }
 
     /// <summary>Flames and sparks of fires, the furthest first. They share the lists of the mist.</summary>
-    public void DrawFlames(SDL_GPUCommandBuffer* commands, SDL_GPURenderPass* pass, IEnumerable<Vector4> fireplaces, ViewUniforms view)
+    public void DrawFlames(SDL_GPUCommandBuffer* commands, SDL_GPURenderPass* pass, IEnumerable<Vector4> fireplaces, IReadOnlyList<Room> rooms, ViewUniforms view)
     {
         var near = fireplaces.TakeLast(MostFalls).ToList();
         var fires = new MistUniforms();
-        for (int i = 0; i < near.Count; i++) (fires[i], fires[MostFalls + i]) = (near[i], new(near[i].X * 3.7f + near[i].Z * 1.9f, 0, 0, 0));
+        for (int i = 0; i < near.Count; i++) (fires[i], fires[MostFalls + i]) = (near[i], new(near[i].X * 3.7f + near[i].Z * 1.9f, rooms.Any(r => r.Holds(near[i].AsVector3())) ? 0 : 1, 0, 0));
+        var gas = burning.Binding(pipelines.SmoothSampler);
         SDL_BindGPUGraphicsPipeline(pass, pipelines.Flames);
+        SDL_BindGPUFragmentSamplers(pass, 4, &gas, 1);
         SDL_PushGPUVertexUniformData(commands, 0, (nint)(&view), (uint)sizeof(ViewUniforms));
         SDL_PushGPUVertexUniformData(commands, 1, (nint)(&fires), (uint)sizeof(MistUniforms));
         SDL_DrawGPUPrimitives(pass, 6, (uint)(near.Count * PartsPerFire), 0, 0);

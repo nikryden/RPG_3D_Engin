@@ -1,0 +1,22 @@
+person Rolf
+work cooper
+mood glad
+
+at 6:00 sit pew-rolf
+at 8:50 shop shop-greens-2 with market/basket
+at 11:05 talk group-1-1
+at 12:20 shop shop-milk-1 with market/basket
+at 13:35 talk group-7-2
+at 14:50 shop shop-milk-2
+at 16:10 drink inn-rolf
+at 20:30 warm hearth-rolf
+at 21:15 sleep bed-rolf
+
+say hello 5-9: I only come for the singing. There is none, but I have hope.
+say hello: Ha! A customer, or a listener? I take both.
+say name: Rolf. Every barrel in the inn is mine. I mean I made them. What is in them is Gorm's, sadly.
+say work: Staves, hoops, and patience. A good [barrel] holds its breath for thirty years.
+say barrel: I made one that was returned to me full. I had sold it empty, and to nobody. It stood before my door and [hummed].
+say hummed: I hum back sometimes. One does not want to be rude to a barrel.
+say asleep: Rolf snores in the key of a large cask.
+say goodbye: Roll well! If a [barrel] hums at you, do not open it. That is all I say.

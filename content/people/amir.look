@@ -1,0 +1,17 @@
+# A travelling merchant who has not travelled for two years.
+man
+age 39
+height 1.79
+muscle 0.55
+weight 0.58
+race 0.45 0.35 0.2
+skin middleage_asian_male
+eyes brown
+hair short02 #17120f
+brows eyebrow009
+beard short
+wears trousers #3a3340
+wears boots #3a2618
+wears tunic #6a3f4a sleeve=0.90 hem=0.42 trim=1
+wears belt #7a5a2c
+wears pouch #5c3f26

@@ -9,7 +9,7 @@ namespace Axiom.Sim;
 /// <summary>What the player wants during one step.</summary>
 public readonly record struct Wishes(Vector3 Move, bool Jump = false, bool Use = false, bool Throw = false, Vector3 Aim = default, string? Ask = null);
 
-public enum SoundKind { Step, Land, Knock, Throw, PickUp, Wade, Splash, Creak, Croak, Bark, Meow, Moo, Bleat, Grunt, Clang, Whet }
+public enum SoundKind { Step, Land, Knock, Throw, PickUp, Wade, Splash, Creak, Croak, Bark, Meow, Moo, Bleat, Grunt, Clang, Whet, Bell, Giggle }
 
 /// <summary>Something that can be heard. Strength runs from 0 to 1.</summary>
 public readonly record struct SoundEvent(SoundKind Kind, Vector3 Position, float Strength, float Mass = 0);
@@ -97,6 +97,7 @@ public sealed class GameWorld : IDisposable
             .Select(r => new Ladder(Vector3.Transform(r.Foot, Map.PlaceOf(t)), Vector3.Transform(r.Top, Map.PlaceOf(t)))))];
         Player.Stairs = [.. Map.Things.Values.Where(t => !t.Loose && models.ContainsKey(t.Model)).SelectMany(t => models[t.Model].Rises.Where(r => !r.Ladder)
             .Select(r => new Stairs(Vector3.Transform(r.Foot, Map.PlaceOf(t)), Vector3.Transform(r.Top, Map.PlaceOf(t)), r.Width * t.Scale)))];
+        Lamps.Restart(this);
         Village.Restart(models);
         Wildlife.Restart();
         Doors.Restart(Map, models);
@@ -121,6 +122,8 @@ public sealed class GameWorld : IDisposable
     public Trail Trail { get; } = new();
     /// <summary>The season, how warm it is, and the snow and ice that come from it.</summary>
     public Climate Climate { get; } = new();
+    /// <summary>Which lamps burn.</summary>
+    public Lamps Lamps { get; } = new();
     /// <summary>What falls and lies on the ground.</summary>
     public Weather Weather { get => Climate.Weather; set => Climate.Set(value); }
     private readonly IceSheet ice;
@@ -139,6 +142,7 @@ public sealed class GameWorld : IDisposable
 
         Player.Advance(wishes.Move, wishes.Jump, Floating.Open(this, Player.Position.X, Player.Position.Z), Carrying is null);
         InReach = Carrying is null ? FindInReach(wishes.Aim) : null;
+        Lamps.Advance(Hour, Climate.Time);
         Village.Advance(wishes);
         Doors.Advance(Village.People.Select(p => p.Position).Prepend(Player.Position).Concat(Wildlife.Pets.Where(p => !p.Balancing && p.Speed > 0.05f).Select(p => p.Position)));
         Chests.Clear();
@@ -197,7 +201,8 @@ public sealed class GameWorld : IDisposable
             if (Vector3.DistanceSquared(person.Position, Player.Position) > 24 * 24) continue;
             if (person.Footfall && Terrain.WaterAt(person.Position.X, person.Position.Z) is { } water && water.Level > person.Position.Y + 0.1f)
                 Silt.Puff(new(person.Position.X, person.Position.Z), Terrain, 0.6f);
-            else if (person.Footfall) Print(person.Position, person.Facing, person.Stride, person.Speed, person.Manner);
+            // The prints of children are too small to matter.
+            else if (person.Footfall && person.Size == 1) Print(person.Position, person.Facing, person.Stride, person.Speed, person.Manner);
             Trail.Follow(person, person.Position, 0.27f, person.Speed, Time);
         }
         foreach (var pet in Wildlife.Pets)

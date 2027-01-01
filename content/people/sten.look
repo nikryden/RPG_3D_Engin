@@ -1,0 +1,18 @@
+# The lamplighter.
+man
+age 49
+height 1.77
+muscle 0.50
+weight 0.42
+face nose-scale-vert-incr 0.4
+face head-oval 0.4
+skin middleage_caucasian_male
+eyes lightblue
+hair short01 #6d675e
+brows eyebrow010
+beard short
+wears trousers #3d3b3a
+wears boots #2b2018
+wears tunic #4f5560 sleeve=0.90
+wears belt #2f1f12
+wears cape #3c3a44 length=0.75

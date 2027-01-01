@@ -10,10 +10,10 @@ namespace Axiom.Core.Meshing;
 public sealed partial class BakedModel
 {
     /// <summary>Loads a model, from the folder of finished ones if neither its text nor this program has changed since.</summary>
-    public static BakedModel Load(string path, string keptIn)
+    public static BakedModel Load(string path, string keptIn, bool levels = true)
     {
-        string text = ModelParser.TextOf(path), name = Path.GetFileNameWithoutExtension(path);
-        string key = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes($"{typeof(BakedModel).Module.ModuleVersionId}\n{path}\n{text}")))[..32];
+        string text = ModelParser.TextOf(path), name = Path.GetFileName(Path.GetDirectoryName(path)) + "-" + Path.GetFileNameWithoutExtension(path); // there is more than one table
+        string key = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes($"{typeof(BakedModel).Module.ModuleVersionId}\n{path}\n{levels}\n{text}")))[..32];
         string kept = Path.Combine(keptIn, $"{name}-{key}.bin");
         try
         {
@@ -21,7 +21,7 @@ public sealed partial class BakedModel
                 using (var reader = new BinaryReader(new FileStream(kept, FileMode.Open, FileAccess.Read, FileShare.Read, 1 << 20))) return new(reader);
         }
         catch (Exception e) when (e is IOException or InvalidDataException) { } // then it is made again
-        var model = Load(path);
+        var model = Load(path, levels);
         try
         {
             Directory.CreateDirectory(keptIn);

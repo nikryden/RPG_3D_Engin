@@ -3,8 +3,8 @@ work elder
 mood angry 6-9
 mood calm
 
-at 7 sit oak-ketil
-at 9 sit seat-ketil
+at 5:50 sit pew-ketil
+at 8:50 sit seat-ketil
 at 12:30 drink inn-ketil
 at 14 sit seat-ketil
 at 16 sit oak-ketil

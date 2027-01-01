@@ -1,0 +1,12 @@
+model lighter
+# The pole of a lamplighter, 1.38 m: a wick at the top to light lamps, a hook to open them, and a small cap to put them out.
+material wood kind=wood color=#6b4f33 rough=0.6 scale=9
+material brass kind=metal color=#b58a42 rough=0.35
+part pole wood cell=0.008
+  cylinder 0.014 1.26 at 0 0.63 0
+part tip brass cell=0.005
+  union
+    cylinder 0.018 0.10 at 0 1.25 0
+    cylinder 0.006 0.09 at 0 1.335 0
+    capsule 0.005 0.07 at 0 1.30 0.035 rot 55 0 0
+    cone 0.024 0.006 0.045 at 0 1.345 0.065

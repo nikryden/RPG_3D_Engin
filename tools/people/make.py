@@ -17,6 +17,7 @@ import beard, body, gear, tailor
 from pack import Packer, smoothstep
 
 FOLDER = os.path.join(here, "..", "..", "content", "people")
+GROWN = 1.70  # the same as in Villager.cs
 LEATHER = ("boots", "shoes", "belt", "strap", "bracers", "guard", "sword", "pouch")
 
 
@@ -82,7 +83,8 @@ def make(name):
     human, rig, parts = body.make(look)
     fit = tailor.Fit(human, rig)
     tall = max(v.co.z for v in fit.body.data.vertices)
-    out = Packer(fit, look["height"] / tall)
+    # Children are made as tall as adults, because all movements are planned for adults. The game makes them small again.
+    out = Packer(fit, (look["height"] if look["height"] >= 1.5 else GROWN) / tall)
     worn, sleeve, collar = [], None, fit.neck.z
     kinds = {g[0] for g in look["wears"]}
     booted = "boots" in kinds

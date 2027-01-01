@@ -10,7 +10,7 @@ namespace Axiom.Tests;
 public class VillageTests
 {
     internal static readonly Lazy<Dictionary<string, BakedModel>> Models = new(() => Valley().Things.Values.Select(t => t.Model).Append("cottage").Append("wood/half").Distinct()
-        .AsParallel().ToDictionary(n => n, n => BakedModel.Load(Repo.Model(n), levels: false)));
+        .AsParallel().ToDictionary(n => n, n => Repo.Baked(n)));
 
     internal static WorldMap Valley() => WorldFile.Load(Path.Combine(Repo.Root, "content", "worlds", "valley.world"));
     internal static Dictionary<string, PersonCard> Cards(WorldMap map) => map.People.ToDictionary(n => n, n => PersonCard.Load(Path.Combine(Repo.Root, "content", "people", n + ".person")));

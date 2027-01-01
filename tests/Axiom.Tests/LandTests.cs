@@ -152,7 +152,7 @@ public class LandTests
     }
 
     private static readonly Lazy<Dictionary<string, BakedModel>> Models = new(() => ((string[])["town/bridge", "town/jetty", "town/treetown", "castle/gate"])
-        .AsParallel().ToDictionary(n => n, n => BakedModel.Load(Repo.Model(n), levels: false)));
+        .AsParallel().ToDictionary(n => n, n => Repo.Baked(n)));
 
     /// <summary>The land with only these things in it, and the player at a place.</summary>
     private static GameWorld With(Func<Thing, bool> wanted, Vector2 start)

@@ -22,6 +22,7 @@ public sealed unsafe class Renderer : IDisposable
     private readonly DrawList list;
     private readonly GrassLayer grass;
     private readonly TraceLayer traces;
+    private readonly FireLayer fires;
     private readonly WaterLayer water;
     private readonly GlassLayer glass;
     private readonly Lens lens;
@@ -50,7 +51,8 @@ public sealed unsafe class Renderer : IDisposable
         list = new(device);
         grass = new(device, pipelines);
         traces = new(device);
-        water = new(pipelines);
+        fires = new(device);
+        water = new(pipelines, fires);
         glass = new(pipelines, water);
         lens = new(device, pipelines);
         sunMaps = CreateTexture(Pipelines.DepthFormat, DepthTarget | Readable, Single, Views.SunMapSize, Views.SunMapSize, 4);
@@ -106,8 +108,9 @@ public sealed unsafe class Renderer : IDisposable
 
     internal void Draw(SDL_GPUCommandBuffer* commands, Scene scene, OrbitCamera camera)
     {
-        var frame = Views.Describe(scene, camera);
         var eye = camera.Position;
+        fires.Prepare(commands, scene, eye, still);
+        var frame = Views.Describe(scene, camera, fires.Glow);
         var view = camera.ViewProjection((float)Width / Height);
         bool lamp = frame.LampPosition.W > 0;
 
@@ -326,6 +329,7 @@ public sealed unsafe class Renderer : IDisposable
         list.Dispose();
         grass.Dispose();
         traces.Dispose();
+        fires.Dispose();
         lens.Dispose();
         pipelines.Dispose();
     }

@@ -1,0 +1,23 @@
+person Birger
+work fisherman
+mood calm
+
+at 6:00 sit pew-birger
+at 8:50 shop shop-meat-2 with market/basket
+at 11:05 talk group-1-3
+at 12:20 shop shop-wool-2 with market/basket
+at 13:35 talk group-8-1
+at 14:50 shop shop-wool-2
+at 16:10 drink inn-birger
+at 20:30 warm hearth-birger
+at 21:15 sleep bed-birger
+
+say hello 5-9: The fish can wait for an hour. They have nothing else to do.
+say hello: Hm. You want fish. Everybody wants fish. The fish do not want.
+say name: Birger.
+say work: I fish. I sit. Sometimes both.
+say lake: It is a good lake. But it has two [bottoms].
+say bottoms: One where the stone should stop and it does. And then, some nights, it does not. I pulled up forty fathoms of line, and it was [dry] at the end.
+say dry: Dry. And warm. I use another lake now.
+say asleep: Birger sleeps as he fishes. Without moving.
+say goodbye: Yes. Well. Keep away from the [lake] when it is quiet.

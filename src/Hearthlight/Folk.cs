@@ -10,9 +10,11 @@ using Axiom.Sim;
 internal sealed class Folk : IDisposable
 {
     private const string Player = "traveller";
-    private sealed record Figure(GpuModel Model, Mover Mover, float Own)
+    private sealed record Figure(GpuModel Model, Mover Mover, float Own, float Size = 1)
     {
-        private float sink;
+        private float sink, seat;
+        /// <summary>Children sit as high as everybody, and their feet hang in the air.</summary>
+        public float Seat(bool sits, float seconds) => seat = float.IsNaN(seat) ? 0 : seat + ((sits ? Acts.SeatHeight * (1 - Size) : 0) - seat) * (1 - MathF.Exp(-seconds * 5));
         public float Sink(float wanted, float seconds) => sink += (wanted - sink) * (1 - MathF.Exp(-seconds * 8));
     }
 
@@ -26,14 +28,17 @@ internal sealed class Folk : IDisposable
         catch (InvalidDataException e) { throw new InvalidDataException($"{n}.person, {e.Message}"); }
     });
 
-    public Folk(GpuDevice device, WorldMap map, ModelLibrary models)
+    private readonly Func<LooseBody, GpuModel> lantern;
+
+    public Folk(GpuDevice device, WorldMap map, ModelLibrary models, Func<LooseBody, GpuModel> lantern)
     {
-        this.models = models;
+        (this.models, this.lantern) = (models, lantern);
+        var cards = CardsFor(map);
         // Several people can share a picture.
         var pictures = new ConcurrentDictionary<string, Lazy<Image>>();
         Image Picture(string name) => pictures.GetOrAdd(name, n => new(() => PngReader.Load(Content.Find("people/" + n)))).Value;
         var bodies = map.People.Append(Player).AsParallel().Select(n => (Name: n, Body: Body.Load(Content.Find($"people/{n}.body"), Picture))).ToList();
-        foreach (var (name, body) in bodies) figures[name] = new(new(device, body.Model), new(body.Skeleton, name.Sum(c => c) % 97, sword: name == Player), name.Sum(c => c) % 97 / 97f);
+        foreach (var (name, body) in bodies) figures[name] = new(new(device, body.Model), new(body.Skeleton, name.Sum(c => c) % 97, sword: name == Player), name.Sum(c => c) % 97 / 97f, cards.TryGetValue(name, out var card) ? card.Size : 1);
     }
 
     public void AddTo(Scene scene, GameWorld world, float between, float seconds)
@@ -72,29 +77,32 @@ internal sealed class Folk : IDisposable
         var from = Quaternion.CreateFromRotationMatrix(Matrix4x4.CreateScale(1 / held.Scale) * body);
         turn = Quaternion.Slerp(from, turn, hung);
         var at = Vector3.Lerp(body.Translation, palm - Vector3.Transform(grip * held.Scale, turn), hung * hung * (3 - 2 * hung));
-        scene.Add(models[held.Name], Matrix4x4.CreateScale(held.Scale) * Matrix4x4.CreateFromQuaternion(turn) * Matrix4x4.CreateTranslation(at));
+        scene.Add(lantern(held), Matrix4x4.CreateScale(held.Scale) * Matrix4x4.CreateFromQuaternion(turn) * Matrix4x4.CreateTranslation(at));
     }
 
     private void AddVillager(Scene scene, GameWorld world, Villager person, float between, float seconds)
     {
         var figure = figures[person.Key];
-        bool attentive = person.Listening || Vector3.Distance(person.Position, world.Player.Position) < 3.2f && person.Act is not (Act.Chop or Act.Hoe or Act.Forge or Act.Heat or Act.Pray or Act.Whet);
-        bool chatting = person.Act is (Act.Talk or Act.Sell) && !person.Walking;
-        var at = person.PositionAt(between);
+        bool attentive = person.Listening || Vector3.Distance(person.Position, world.Player.Position) < 3.2f && person.Act is not (Act.Chop or Act.Hoe or Act.Forge or Act.Heat or Act.Pray or Act.Whet or Act.Preach or Act.Kindle or Act.Play);
+        bool chatting = person.Act is (Act.Talk or Act.Sell or Act.Shop) && !person.Walking;
+        var service = world.Village.Services.FirstOrDefault(s => s.IsOn && Vector3.DistanceSquared(s.Priest.Position, person.Position) < 22 * 22);
+        var at = person.PositionAt(between) + new Vector3(0, figure.Seat(Crafts.Seated(person.Act) && !person.Walking, seconds), 0);
         bool close = Vector3.DistanceSquared(at, world.Player.Position) < 24 * 24;
         var motion = new Motion(at, person.FacingAt(between))
         {
             Stride = person.StrideAt(between), Speed = person.Speed, ActTime = person.ActTime + between * Physics.Step, Climb = person.Climbing, Ground = close ? Footing(world, at) : null, Flight = world.FlightAt(at, person.FacingAt(between)), Manner = person.Manner,
             Act = person.Listening && person.Act != Act.Sleep && !Crafts.Seated(person.Act) ? person.Speaking > 0 ? Act.Talk : Act.Stand : person.Act,
             // In a talk between neighbors, one speaks and the other listens.
-            Speaking = person.Speaking > 0 || chatting && Turn(world, person) > 0.1f,
-            LookAt = attentive ? world.Player.PositionAt(between) + new Vector3(0, 1.6f, 0) : Neighbor(world, person, chatting),
+            Speaking = person.Speaking > 0 || chatting && Turn(world, person) > 0.1f || service?.Priest == person && service.Speaking,
+            // In church everybody looks at the pulpit, also when somebody comes in.
+            LookAt = service is not null && service.Priest != person && Crafts.Seated(person.Act) ? Eyes(service.Priest) : attentive ? world.Player.PositionAt(between) + new Vector3(0, 1.6f, 0) : Neighbor(world, person, chatting),
         };
         var cutter = world.Village.Woodcutters.FirstOrDefault(w => w.Person == person);
         var arms = Lifting.Arms(person.Act, motion.ActTime);
         // Hands close around a full armful, and around the first piece where it lies.
         var load = person.Load is { } thing && models.Has(thing) ? models.Baked[thing] : null;
         // A load is held in front with both arms, its bottom at the height of the belt.
+        if (world.Village.Lamplighters.Any(l => l.Person == person && l.Carries) && (person.Walking || person.Act != Act.Kindle)) motion = motion with { Handle = true };
         if (load is not null) motion = motion with { Carried = new(Vector3.Transform(Held, Place(motion)), load.Bounds.Size.X / 2) };
         if (cutter?.Arms > 0) motion = motion with { Carried = new(Vector3.Transform(arms, Place(motion)), 0.13f) };
         Draw(scene, world, figure, motion, seconds);
@@ -114,6 +122,14 @@ internal sealed class Folk : IDisposable
             DrawTool(scene, person.Act == Act.Hoe ? "tools/hoe" : "tools/axe", shaft, Place(motion));
         if (motion.Act == person.Act && !person.Walking)
             foreach (var (name, place) in Crafts.Tools(figure.Mover.Skeleton, person.Act, motion.ActTime)) DrawTool(scene, "tools/" + name, place, Place(motion));
+        if (world.Village.Lamplighters.FirstOrDefault(l => l.Person == person) is { Carries: true } lighter)
+        {
+            // Between two lamps the pole is carried upright beside the leg.
+            var (palm, _) = figure.Mover.Hand(-1);
+            var pole = person.Act == Act.Kindle && motion.Act == person.Act && !person.Walking ? Gatherings.Pole(motion.ActTime) : new(palm - new Vector3(0, 0.55f, 0), palm + new Vector3(0, 0.83f, 0), new(0, -0.3f, 1));
+            if (person.Act != Act.Kindle || person.Walking || motion.Act != person.Act) DrawTool(scene, "tools/lighter", pole, Place(motion));
+            if (lighter.Evening) scene.Fires.Add(new(Vector3.Transform(pole.Head + Vector3.Normalize(pole.Head - pole.Butt) * 0.01f, Place(motion)), 0.014f));
+        }
         if (world.Village.Smiths.FirstOrDefault(s => s.Person == person) is { Carries: true } smith)
         {
             // On the way between the coals and the anvil the tongs point ahead.
@@ -141,7 +157,7 @@ internal sealed class Folk : IDisposable
     /// <summary>What feet stand on around a place.</summary>
     private static Func<float, float, float> Footing(GameWorld world, Vector3 at) => (x, z) => world.FootingAt(x, z, at.Y);
 
-    private static Vector3 Eyes(Villager person) => person.Position + new Vector3(0, Crafts.Seated(person.Act) ? 1.2f : person.Act == Act.Sleep ? 0.3f : 1.55f, 0);
+    private static Vector3 Eyes(Villager person) => person.Position + new Vector3(0, Crafts.Seated(person.Act) ? Acts.SeatHeight + 0.75f * person.Size : person.Act == Act.Sleep ? 0.3f : 1.55f * person.Size, 0);
 
     private static Vector3? Neighbor(GameWorld world, Villager person, bool chatting) =>
         chatting && Partner(world, person) is { } other ? Eyes(other) : null;
@@ -152,8 +168,8 @@ internal sealed class Folk : IDisposable
     {
         // Feet stand in soft ground, not on it.
         float sink = figure.Sink(motion.Airborne || motion.Climb is not null ? 0 : world.SinkAt(motion.Position), seconds);
-        var place = Place(motion with { Position = motion.Position - new Vector3(0, sink, 0) });
-        var pose = figure.Mover.Update(motion, seconds);
+        var place = Matrix4x4.CreateScale(figure.Size) * Place(motion with { Position = motion.Position - new Vector3(0, sink, 0) });
+        var pose = figure.Mover.Update(motion.For(figure.Size), seconds);
         scene.Add(figure.Model, place, pose, world.Terrain.WaterAt(motion.Position.X, motion.Position.Z)?.Level);
         // The mouth is below the eyes, and a little in front of them.
         var head = pose.At(Joint.Head);

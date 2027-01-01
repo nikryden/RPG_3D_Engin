@@ -18,16 +18,16 @@ public class MarketTests
     private static Dictionary<string, BakedModel>? models;
 
     /// <summary>Aflyn and the farms of those who sell, without animals and plants.</summary>
-    private static GameWorld Start(float hour)
+    internal static GameWorld Start(float hour)
     {
         var map = Land();
         foreach (int far in map.Things.Where(t => Vector2.Distance(new(t.Value.X, t.Value.Z), new(-165, -1070)) > 190
-            || t.Value.Model.StartsWith("garden/") && t.Value.Model != "garden/wattle" || t.Value.Model.StartsWith("field/") || t.Value.Model.StartsWith("church/grave")).Select(t => t.Key).ToList()) map.Things.Remove(far);
+            || t.Value.Model.StartsWith("garden/") && t.Value.Model is not ("garden/wattle" or "garden/lamp") || t.Value.Model.StartsWith("field/") || t.Value.Model.StartsWith("church/grave")).Select(t => t.Key).ToList()) map.Things.Remove(far);
         map.Animals.Clear();
         map.Herds.Clear();
         map.Start = Square;
         map.Hour = hour;
-        models ??= map.Things.Values.Select(t => t.Model).Distinct().AsParallel().ToDictionary(n => n, n => BakedModel.Load(Repo.Model(n), levels: false));
+        models ??= map.Things.Values.Select(t => t.Model).Distinct().AsParallel().ToDictionary(n => n, n => Repo.Baked(n));
         return new(map, models, VillageTests.Cards(map)) { HoursPerSecond = 1 / 60f };
     }
 

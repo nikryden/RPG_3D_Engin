@@ -33,6 +33,20 @@ public readonly record struct Motion(Vector3 Position, float Facing)
     public Flight? Flight { get; init; }
     /// <summary>The height in the world of what a foot stands on, at x and z.</summary>
     public Func<float, float, float>? Ground { get; init; }
+
+    /// <summary>The same as a child sees it, for whom everything is larger and further away. Size is 1 for adults.</summary>
+    public Motion For(float size)
+    {
+        if (size == 1) return this;
+        var (ground, carried) = (Ground, Carried);
+        return this with
+        {
+            Position = Position / size, Speed = Speed / size, Rise = Rise / size, LookAt = LookAt / size,
+            Carried = carried is { } c ? c / size : null,
+            Flight = Flight is { } f ? new(f.Along / size, f.Toward, f.Run / size, f.Rise / size, f.Count, f.Base / size) : null,
+            Ground = ground is null ? null : (x, z) => ground(x * size, z * size) / size,
+        };
+    }
 }
 
 /// <summary>Turns what somebody does into the pose of a body, with soft changes, breathing, blinking and a cape or a sword that swings.</summary>

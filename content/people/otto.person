@@ -1,0 +1,21 @@
+person Otto
+work ferryman at rest
+mood calm
+
+at 6:00 sit pew-otto
+at 8:50 shop shop-wool-1 with market/basket
+at 11:05 talk group-2-2
+at 12:20 sit oak-otto
+at 13:35 talk group-2-1
+at 14:50 shop shop-weapons-2
+at 15:40 warm hearth-otto
+at 21:15 sleep bed-otto
+
+say hello: Ahoy! Sit down, sit down, you make the boat rock.
+say name: Otto. Forty years on the ferry, and wet only twice. Or eleven times, if Hedda tells it.
+say work: I row no more. My arms still do it at night.
+say ferry: I took over anybody who paid. Once a man without a [shadow]. He paid with an old coin, and went ashore without a splash.
+say shadow: At noon, in the middle of the lake! I looked three times. I have the [coin] still, and it is always cold.
+say coin: A tree on one side and nothing on the other. Not worn off, you see. Nothing.
+say asleep: Otto rows. Long, calm strokes.
+say goodbye: Fair wind! And if you need to get across, ask me about the [ferry]. I know where she lies.

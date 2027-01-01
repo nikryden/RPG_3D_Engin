@@ -1,0 +1,21 @@
+person Saga
+work the fastest in Aflyn
+mood glad
+height 1.45
+
+at 5:20 sit pew-saga
+at 8:50 play play-2
+at 12:20 shop shop-greens-3
+at 13:20 play play-2
+at 16:10 warm hearth-saga
+at 20 sleep bed-saga
+
+say hello: Bet you cannot catch me! Nobody can. Well, Nils once, but I had a stone in my shoe.
+say name: Saga. Eleven. Almost twelve. In half a year.
+say work: Work? I run. Messages, mostly. And when there are none, I run anyway.
+say game: One is it and catches the others. Kaia cheats with her elbows. Isak stops in the middle when he finds a [beetle].
+say forest: There was a light between the trees, like a thread. It went along the ground and waited for me. Mother has the [piece] I got.
+say piece: It is warm. Do not tell Nils, he wants to make a sword of it.
+say beetle: He has forty. They all have names. He forgets mine, but not theirs.
+say asleep: Her feet are still running.
+say goodbye: One, two, three, and gone! Ask me about the [forest] when nobody listens. Or play our [game]!

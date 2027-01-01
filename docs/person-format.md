@@ -26,10 +26,12 @@ To put somebody in a world, write `person NAME` in the `.world` file, and a `pla
     say work: I bake for the hamlet. One [oven], five mouths.
     say oven: My grandmother built it.
 
-- `at HOUR ACT PLACE [with MODEL]`: from that hour on. The model is carried on the way there, for example `with market/load-wool`. Acts: stand, sit, sleep, knead, hoe, chop, warm, talk, mend, forge, grind, wipe, pray, write, drink, sell, whet. People find their own way around walls.
+- `at HOUR ACT PLACE [with MODEL]`: from that hour on. The model is carried on the way there, for example `with market/load-wool`. Acts: stand, sit, sleep, knead, hoe, chop, warm, talk, mend, forge, grind, wipe, pray, write, drink, sell, whet, shop, preach, play, hop. People find their own way around walls.
 - `mood KIND` or `mood KIND 20-23`: how somebody feels, which shows in the walk and the posture. The first line that fits the hour is used. Moods: calm, glad, proud, sad, tired, angry, afraid. What each one does to the body is a line of numbers in `Manner.cs`.
 - `say TOPIC: TEXT`: the answer to a topic. `say TOPIC 5-10:` counts only between those hours. The first line that fits is used, so special hours come first.
 - A word in `[brackets]` becomes something the player can ask about. It must have an answer in the same file.
+- `height 1.10`: for children, the same number as in the `.look` file. Steps, speed and room follow from it.
+- `preach TITLE: TEXT`: one line of a sermon. Lines of the same title are one sermon, and every day has another one. Needs `preach` in the plan; bells ring before.
 - `hello` is said first, `asleep` when woken, `goodbye` at the end. `name` and `work` can always be asked.
 
 Whoever has `chop` in the plan needs a chopping block (`chopblock`) in front of that place. The halves are gathered and
@@ -46,6 +48,13 @@ logs come from the place `woodpile`. `knead` needs a `table`, whose trough holds
 | `drink` | On a bench 0.78 m from the middle of an `inn/table` |
 | `sell` | 0.72 m behind the middle of a stall. Models named `market/goods-*` show only while somebody sells there |
 | `whet` | 0.63 m from a `smith/grindstone`, with a sword |
+| `shop` | 1.28 m in front of the middle of a stall |
+| `preach` | In a `church/pulpit`. Those who sit in the room listen |
+| `play` | `play-1`, `play-2` ...: whoever is at places of the same name plays catch around them, within about 7 m of free ground |
+| `hop` | Anywhere. For small children |
+
+A place `lamps-NAME` makes somebody the lamplighter: every `garden/lamp` within 62 m of it is lit before sunset and put out before
+sunrise, lamp by lamp, whatever the plan says at that hour. Other lamps and candles go by the clock. None burns by day.
 
 Tools are `content/models/tools`; `Crafts.cs` says where they are at each moment. People of different villages live in one
 world: all places of one person must be in the same village. Far from the player they are simply where the hour wants them.

@@ -1,0 +1,22 @@
+person Vidar
+work potter
+mood calm
+
+at 6:00 sit pew-vidar
+at 8:50 talk group-1-2
+at 11:05 shop shop-milk-2
+at 12:20 talk group-6-2
+at 13:35 talk group-8-2
+at 14:50 talk group-3-2
+at 16:10 drink inn-vidar
+at 20:30 warm hearth-vidar
+at 21:15 sleep bed-vidar
+
+say hello: Careful, wet sleeves. Clay gets everywhere. I found some in my soup.
+say name: Vidar. The bowls with the thumbprint are mine. The thumb too.
+say work: I turn bowls. You think that you shape the clay, and then you look at your hands after ten years.
+say clay: The best comes from the brook below the hill. This spring I dug up a bowl there that is as [fresh] as if I made it yesterday.
+say fresh: It has my thumbprint. I know my thumb. But the grass over it was older than [me].
+say me: Twenty-five. I asked mother twice.
+say asleep: His hands turn slowly around something in the air.
+say goodbye: See you. If you dig somewhere and find a bowl, tell me whose thumb it is. I would rather not find more in the [clay].

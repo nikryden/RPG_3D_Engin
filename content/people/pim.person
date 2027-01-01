@@ -1,0 +1,21 @@
+person Pim
+work asks questions
+mood glad
+height 1.10
+
+at 5:20 sit pew-pim
+at 8:50 hop hop-pim
+at 12:20 shop shop-milk-3
+at 13:10 hop hop-pim
+at 16:10 warm hearth-pim
+at 19 sleep bed-pim
+
+say hello: Why are you so tall?
+say name: Pim. Why do you have only one name?
+say work: I ask. Then they say "later". Where is [later]?
+say later: I looked behind the barn. It was not there.
+say jump: If I jump very high, and the ground forgets me, do I stay up? I try every day.
+say lamp: Sten makes the lamps go on. But who makes the [moon] go on? He said "not me, that one is too high".
+say moon: Maybe somebody with a longer stick.
+say asleep: Pim sleeps with his mouth open, as if he was about to ask something.
+say goodbye: Why are you going? Look how I can [jump]! And do you know about the [lamp]?

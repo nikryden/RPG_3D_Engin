@@ -1,0 +1,22 @@
+person Greta
+work washerwoman
+mood calm
+
+at 6:00 sit pew-greta
+at 8:50 talk group-3-1
+at 11:05 talk group-7-1
+at 12:20 shop shop-greens-2 with market/basket
+at 13:35 talk group-7-1
+at 14:50 shop shop-greens-2
+at 16:10 warm hearth-greta
+at 21:15 sleep bed-greta
+
+say hello 5-9: Shh. I sit in the back so that I can see who is not here.
+say hello: Good that you come. You have mud on you, and I have soap. But first tell me everything.
+say name: Greta. I wash for half of Aflyn. From the other half I know it anyway.
+say work: A shirt tells more than its owner. Otto was in the brook again. Amir buys silk and sells none. And the priest has [ink] on his sleeve, and no letters to send.
+say ink: I ask nothing. I only wash. And then I ask a little.
+say news: Somebody walks on the north road at night. No lamp, no dog barks. In the morning the grass is pressed down, but only [one way].
+say one way: Towards the village. Never back. I have counted eleven.
+say asleep: Even in her sleep Greta raises an eyebrow.
+say goodbye: Come back when you have [news]. Or a dirty shirt.

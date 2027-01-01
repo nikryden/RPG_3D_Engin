@@ -6,6 +6,9 @@ internal static class Repo
 
     public static string Model(string name) => Path.Combine(Root, "content", "models", name + ".sdf");
 
+    /// <summary>For tests with whole villages. Finished models are kept beside the tests until the engine or the model changes.</summary>
+    public static BakedModel Baked(string name) => BakedModel.Load(Model(name), Path.Combine(AppContext.BaseDirectory, "model-cache"), levels: false);
+
     private static string FindRoot()
     {
         var folder = new DirectoryInfo(AppContext.BaseDirectory);

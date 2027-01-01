@@ -1,0 +1,22 @@
+person Iris
+work midwife
+mood calm
+
+at 6:00 sit pew-iris
+at 8:50 talk group-4-2
+at 11:05 shop shop-meat-2
+at 12:20 talk group-5-1
+at 13:35 shop shop-weapons-2
+at 14:50 talk group-3-1
+at 16:10 warm hearth-iris
+at 21:15 sleep bed-iris
+
+say hello 5-9: Good morning. Sit beside me, there is room, and I know everybody who is missing.
+say hello: I do not know your face. That is rare, I have been the first to see most of them.
+say name: Iris. Half of Aflyn cried when they met me. Now they bring me plums.
+say work: I help people to arrive. Signe helps them to stay. It is the same road, only from different ends.
+say children: Forty-one in the village now, if you count those at the farms. All born with their eyes shut. Except [one].
+say one: She looked at me as if we had met. That was Saga. And then she looked past me, to the [door], and laughed.
+say door: There was nobody. I did set out one more cup that evening, though.
+say asleep: Iris sleeps deeply. She has learned to do it when she can.
+say goodbye: Go gently. And be careful with the [children], they run today.

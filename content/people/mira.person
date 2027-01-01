@@ -1,0 +1,25 @@
+person Mira
+work weaver
+mood calm
+
+at 5:20 sit pew-mira
+at 8:50 talk group-4-1
+at 11:05 shop shop-weapons-1
+at 12:20 talk group-6-1
+at 13:35 shop shop-wool-2
+at 14:50 talk group-8-1
+at 16:10 warm hearth-mira
+at 21:15 sleep bed-mira
+
+say hello 5-9: The bells already? Saga, your shoes. Pim, not the cat.
+say hello 9-17: Oh, a new face! Feel this wool. No, with the back of your hand.
+say hello: We were just about to eat. There is always a spoon too many.
+say name: Mira. The blue cloth you see on half of the village is mine.
+say work: I weave. Ylva's wool goes in on one side and winter coats come out on the other. [Joar] built the loom, so it creaks in his voice.
+say joar: My husband. He can measure a board with his eyes, and never finds his own hat.
+say children: [Saga] runs and [Pim] asks. Between the two of them I have not sat down since spring.
+say saga: Eleven. She says she saw a thread of light in the forest and followed it. She brought home a piece. I have it in a box, and it does not get [dark].
+say dark: Not even at night. I have not told the council. What would one weave from such a thing?
+say pim: Five. He asked me why shadows are never late. I still think about it.
+say asleep: Mira counts threads in her sleep. She is at four hundred.
+say goodbye: Mind the [children] on your way, they come from all sides.

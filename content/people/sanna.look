@@ -1,0 +1,15 @@
+# The seamstress.
+woman
+age 27
+height 1.65
+muscle 0.45
+weight 0.46
+race 0.6 0.4 0
+bust 0.45
+skin young_asian_female
+eyes brown
+hair ponytail01 #241c18
+brows eyebrow005
+wears shoes #33241a
+wears dress #6c5470 sleeve=0.85 trim=1
+wears vest #47405a

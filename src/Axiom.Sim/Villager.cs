@@ -37,6 +37,11 @@ public sealed class Villager
     /// <summary>Until it is done the daily plan waits.</summary>
     internal Errand? Errand { get; private set; }
     public bool OnErrand => Errand is not null;
+    /// <summary>1 for adults, less for children.</summary>
+    public float Size => Card.Size;
+    /// <summary>A game says where to run.</summary>
+    public bool Playing { get; internal set; }
+    internal bool OnStairs => Walking && way[next].Going != Going.Walk || Climbing is not null;
     /// <summary>The model that is carried on the way.</summary>
     public string? Load => Walking && Errand is null && Climbing is null ? duty?.With : null;
     /// <summary>The mood of the hour, as it shows in the body.</summary>
@@ -49,7 +54,8 @@ public sealed class Villager
     /// <summary>Everybody walks a little differently.</summary>
     private int Lag => Key.Sum(c => c) % 31 * 3;
     private int waiting;
-    private float Pace => (1.18f + 0.08f * (Key.Sum(c => c) % 5)) * Manner.Pace;
+    /// <summary>Children have short legs, and whoever goes from lamp to lamp is in a hurry.</summary>
+    private float Pace => (1.18f + 0.08f * (Key.Sum(c => c) % 5)) * Manner.Pace * MathF.Sqrt(Size) * (Errand?.Act == Act.Kindle ? 1.9f : 1);
 
     internal Villager(string key, PersonCard card, BodyID body, WorldMap map, float hour)
     {
@@ -76,7 +82,7 @@ public sealed class Villager
         raised = Position.Y - map.Terrain.Height(Position.X, Position.Z);
         Begin(duty?.Act ?? Act.Stand);
         (before, facingBefore, strideBefore) = (Position, Facing, Stride);
-        bodies.SetPosition(body, Position + new Vector3(0, Walker.Height / 2, 0), Activation.DontActivate);
+        bodies.SetPosition(body, Position + new Vector3(0, Walker.Height / 2 * Size, 0), Activation.DontActivate);
     }
 
     private Place? Goal(WorldMap map) => duty is not null && map.Places.TryGetValue(duty.Place, out var place) ? place : null;
@@ -107,7 +113,9 @@ public sealed class Villager
 
         float wanted = 0;
         var place = Goal(map);
-        if (Listening)
+        bool running = Playing && Act == Act.Play && !Listening && !Walking;
+        if (running) { }
+        else if (Listening)
         {
             if (Act != Act.Sleep) FaceTo(Flat(player.Position) - Flat(Position), 4);
         }
@@ -137,7 +145,7 @@ public sealed class Villager
             float turn = FaceTo(new(MathF.Sin(to), MathF.Cos(to)), 4);
             if (MathF.Abs(turn) < 0.15f && Act != act) Begin(act);
         }
-        if (!Walking || Listening) Speed = MathF.Max(Speed - 5 * Physics.Step, 0);
+        if (!running && (!Walking || Listening)) Speed = MathF.Max(Speed - 5 * Physics.Step, 0);
         float land = map.Terrain.Height(Position.X, Position.Z);
         if (Walking && way[next].Going != Going.Walk) raised = Position.Y - land;
         else
@@ -147,13 +155,35 @@ public sealed class Villager
             raised += Math.Clamp(to - land - raised, -1.2f * Physics.Step, 1.2f * Physics.Step);
         }
         Position = Position with { Y = land + raised };
-        bodies.MoveKinematic(body, Position + new Vector3(0, Walker.Height / 2, 0), Quaternion.Identity, Physics.Step);
+        bodies.MoveKinematic(body, Position + new Vector3(0, Walker.Height / 2 * Size, 0), Quaternion.Identity, Physics.Step);
+    }
+
+    /// <summary>Runs freely in a direction, or stands still. Turns away from what is in the way.</summary>
+    internal void Run(Vector2 to, float speed, Paths paths)
+    {
+        float off = to.LengthSquared() > 1e-4f ? FaceTo(to, 7) : 0;
+        if (to.LengthSquared() < 1e-4f) speed = 0;
+        speed *= Math.Clamp(1.35f - 0.6f * MathF.Abs(off), 0.25f, 1);
+        Speed += Math.Clamp(speed - Speed, -7 * Physics.Step, 4.5f * Physics.Step);
+        if (Speed <= 0) return;
+        foreach (float turn in (ReadOnlySpan<float>)[0, 0.5f, -0.5f, 1, -1, 1.6f, -1.6f, 2.4f, -2.4f])
+        {
+            var way = new Vector2(MathF.Sin(Facing + turn), MathF.Cos(Facing + turn));
+            if (!paths.IsFree(Flat(Position) + way * 0.35f) || turn != 0 && !paths.IsFree(Flat(Position) + way * 0.7f)) continue;
+            if (turn != 0) { Facing += Math.Clamp(turn, -7 * Physics.Step, 7 * Physics.Step); way = Forward(); }
+            if (!paths.IsFree(Flat(Position) + way * (Speed * Physics.Step + 0.05f))) { Speed *= 0.8f; return; }
+            Position = Position with { X = Position.X + way.X * Speed * Physics.Step, Z = Position.Z + way.Y * Speed * Physics.Step };
+            Tread(Speed * Physics.Step);
+            return;
+        }
+        Speed = 0;
     }
 
     private void Tread(float far, float? length = null)
     {
         float half = Stride * 2;
-        Stride += far / (length ?? Gait.StrideLength(Speed, Manner));
+        // A child sees everything larger: more steps for the same way.
+        Stride += far / (length ?? Gait.StrideLength(Speed / Size, Manner) * Size);
         Footfall = MathF.Floor(Stride * 2) > MathF.Floor(half);
     }
 
@@ -168,7 +198,7 @@ public sealed class Villager
         if (left.Length() > 1e-4f) left -= Vector2.Normalize(left) * far;
         var at = Flat(to) - left;
         Position = new(at.X, float.Lerp(to.Y, from.Y, left.Length() / along.Length()), at.Y);
-        Tread(far, Stepping.StrideLength(along.Length() / Core.Sdf.Rise.Steps(MathF.Abs(to.Y - from.Y)), Speed));
+        Tread(far, Stepping.StrideLength(along.Length() / Core.Sdf.Rise.Steps(MathF.Abs(to.Y - from.Y)), Speed / Size));
         if (left.Length() < 0.01f) next++;
     }
 

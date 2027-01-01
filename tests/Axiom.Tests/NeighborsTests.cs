@@ -15,7 +15,7 @@ public class NeighborsTests
 
     private static WorldMap Land() => WorldFile.Load(Path.Combine(Repo.Root, "content", "worlds", "hearthland.world"));
     private static readonly Lazy<Dictionary<string, BakedModel>> Models = new(() => World().Things.Values.Select(t => t.Model).Distinct()
-        .AsParallel().ToDictionary(n => n, n => BakedModel.Load(Repo.Model(n), levels: false)));
+        .AsParallel().ToDictionary(n => n, n => Repo.Baked(n)));
 
     /// <summary>Aflyn without its farms, animals and garden plants.</summary>
     private static WorldMap World(Vector2? start = null)

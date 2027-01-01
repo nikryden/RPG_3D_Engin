@@ -9,6 +9,24 @@ internal static class TalkPanel
     /// <summary>What a number key means in this talk.</summary>
     public static string? TopicFor(Conversation talk, int digit) => digit >= 1 && digit <= talk.With.Topics.Count ? talk.With.Topics[digit - 1] : null;
 
+    /// <summary>What somebody says to everybody who listens.</summary>
+    public static void Listen(PersonCard card, string line, float scale)
+    {
+        var size = ImGui.GetIO().DisplaySize;
+        float width = MathF.Min(680 * scale, size.X * 0.85f);
+        ImGui.SetNextWindowPos(new(size.X / 2, size.Y - 28 * scale), ImGuiCond.Always, new(0.5f, 1));
+        ImGui.SetNextWindowSize(new(width, 0));
+        ImGui.SetNextWindowBgAlpha(0.60f);
+        ImGui.PushStyleVar(ImGuiStyleVar.WindowPadding, new Vector2(18, 12) * scale);
+        ImGui.Begin("sermon", ImGuiWindowFlags.NoDecoration | ImGuiWindowFlags.NoInputs | ImGuiWindowFlags.NoSavedSettings);
+        ImGui.TextColored(new(0.96f, 0.72f, 0.38f, 1), $"{card.Name}, {card.Work}");
+        ImGui.PushTextWrapPos(width - 18 * scale);
+        ImGui.TextUnformatted(line);
+        ImGui.PopTextWrapPos();
+        ImGui.End();
+        ImGui.PopStyleVar();
+    }
+
     public static void Show(Conversation talk, float scale)
     {
         var size = ImGui.GetIO().DisplaySize;

@@ -29,7 +29,7 @@ internal sealed class Game : IDisposable
         Map = map;
         Weather = Weather.Of(map.Weather);
         Models = new(device);
-        folk = new(device, map, Models);
+        folk = new(device, map, Models, Lantern);
         herd = new(Models, device);
         World = new(map, Models.Baked, Folk.CardsFor(map));
         Landscape = new(device, map, Models);
@@ -65,9 +65,9 @@ internal sealed class Game : IDisposable
 
         Begin(player, World.Hour, seconds, wait);
         foreach (var (id, thing) in near)
-            if (!thing.Loose && !IsHidden(thing)) Draw(thing, Doors.IsDoor(thing.Model) ? World.Doors.Angle(id) : 0, World.Chests.Angle(id));
+            if (!thing.Loose && !IsHidden(thing)) Draw(thing, Doors.IsDoor(thing.Model) ? World.Doors.Angle(id) : 0, World.Chests.Angle(id), id);
         foreach (var body in World.Physics.Loose)
-            if (body != World.Carrying || body.Model.Grip is null) Scene.Add(Models[body.Name], body.Pose(between));
+            if (body != World.Carrying || body.Model.Grip is null) Scene.Add(Lantern(body), body.Pose(between));
         foreach (var (model, place) in World.Village.Woodcutters.SelectMany(w => w.Wood()))
             if (Models.Has(model)) Scene.Add(Models[model], place);
         PressGrass(playing: true);
@@ -113,7 +113,8 @@ internal sealed class Game : IDisposable
         settled = chosen;
         Scene.WaterTime += seconds;
         Begin(Camera.Target, Map.Hour, seconds, wait);
-        foreach (var (_, thing) in near) Draw(thing, always: true);
+        World.Lamps.Advance(Map.Hour, World.Climate.Time);
+        foreach (var (id, thing) in near) Draw(thing, id: id, always: true);
         PressGrass(playing: false);
         folk.AddTo(Scene, World, 1, seconds);
     }
@@ -162,19 +163,22 @@ internal sealed class Game : IDisposable
         Camera.Distance = MathF.Max(free, 0.3f);
     }
 
+    /// <summary>A lantern is lit in the dark. Who carries it into a house by day lights it there.</summary>
+    internal GpuModel Lantern(LooseBody body) => !World.Lamps.IsLamp(body.Name) || World.Lamps.IsDark || body == World.Carrying && Scene.Rooms.Any(r => r.Holds(World.Player.Position + Vector3.UnitY)) ? Models[body.Name] : Models[body.Name].Dark;
+
     /// <summary>The sails of a mill turn with the wind.</summary>
     private Matrix4x4 Turned(string model, float door) => model.EndsWith("-sails") ? Matrix4x4.CreateRotationZ(-sails) : Matrix4x4.CreateRotationY(door);
     private float sails;
 
     /// <summary>Doors are turned around their hinges, and chests are open by an angle.</summary>
-    private void Draw(Thing thing, float turned = 0, float open = 0, bool always = false)
+    private void Draw(Thing thing, float turned = 0, float open = 0, int id = 0, bool always = false)
     {
         if (!Models.Has(thing.Model)) return;
         if (!always && thing.Model.StartsWith("market/goods-") && !World.Village.Sells(Map.PositionOf(thing))) return;
         // Crops grow from spring to summer, and are gone after the harvest.
         float grown = thing.Model.StartsWith("field/") && (Models.Baked[thing.Model].IsPlant || thing.Model.EndsWith("pumpkin")) ? Year.Crops(World.Climate.Time) : 1;
         if (grown < 0.05f) return;
-        Scene.Add(Models[thing.Model], Matrix4x4.CreateScale(0.5f + 0.5f * grown, grown, 0.5f + 0.5f * grown) * Turned(thing.Model, turned) * Map.PlaceOf(thing));
+        Scene.Add(World.Lamps.Burns(id) ? Models[thing.Model] : Models[thing.Model].Dark, Matrix4x4.CreateScale(0.5f + 0.5f * grown, grown, 0.5f + 0.5f * grown) * Turned(thing.Model, turned) * Map.PlaceOf(thing));
         if (Models.Baked[thing.Model].Lid is { } lid && Models.Has(lid.Model)) Scene.Add(Models[lid.Model], lid.At(open) * Map.PlaceOf(thing));
     }
 

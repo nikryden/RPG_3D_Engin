@@ -45,6 +45,26 @@ public sealed unsafe class GpuModel : IDisposable
     internal float Give { get; }
     /// <summary>At the finest level.</summary>
     public int TriangleCount { get; }
+    /// <summary>The same model with its lamps and candles out. It shares the memory of this one.</summary>
+    public GpuModel Dark => dark ??= new(this);
+    private GpuModel? dark;
+    private readonly bool borrowed;
+
+    private GpuModel(GpuModel lit)
+    {
+        (device, Panes, reach, leafy, borrowed) = (lit.device, lit.Panes, lit.reach, lit.leafy, true);
+        Vertices = lit.Vertices;
+        Indices = lit.Indices;
+        Places = lit.Places;
+        Levels = [.. lit.Levels.Select(l => l.Select(p => p with { Material = Out(p.Material) }).ToArray())];
+        Visible = [.. lit.Levels.Select(_ => new List<Matrix4x4>())];
+        (Light, Bends, IsPlant, Rig, Smokes, Fires) = (null, lit.Bends, lit.IsPlant, lit.Rig, lit.Smokes, []);
+        (Bounds, Give, Center, Radius, TriangleCount) = (lit.Bounds, lit.Give, lit.Center, lit.Radius, lit.TriangleCount);
+
+        // Glass that glows is yellow. Without a flame behind it, it is gray.
+        static Material Out(Material m) => m.Glow <= 0 || m.Kind is MaterialKind.Foliage or MaterialKind.Fur ? m
+            : m with { Glow = 0, Color = m.Kind == MaterialKind.Glass ? Vector3.Lerp(m.Color, new(0.30f, 0.33f, 0.34f), 0.75f) : m.Color };
+    }
 
     public GpuModel(GpuDevice device, BakedModel model)
     {
@@ -129,6 +149,7 @@ public sealed unsafe class GpuModel : IDisposable
 
     public void Dispose()
     {
+        if (borrowed) return;
         SDL_ReleaseGPUBuffer(device.Handle, Vertices);
         SDL_ReleaseGPUBuffer(device.Handle, Indices);
         if (Places != null) SDL_ReleaseGPUBuffer(device.Handle, Places);

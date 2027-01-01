@@ -1,0 +1,18 @@
+# The carpenter. Father of Saga and Pim.
+man
+age 37
+height 1.84
+muscle 0.72
+weight 0.52
+face head-rectangular 0.3
+skin middleage_caucasian_male
+eyes blue
+hair short02 #7d613f
+brows eyebrow006
+beard full
+wears trousers #4a4236
+wears boots #3b2a1b
+wears tunic #7a6c55 sleeve=0.50
+wears vest #54402c
+wears belt #2f1f12
+wears pouch #5c3f26

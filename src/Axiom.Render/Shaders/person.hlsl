@@ -55,6 +55,8 @@ Material Dress(PersonVaryings i, float3 n, float distance, float4 drawn)
     else if (kind == 12) // skin
     {
         m.color = drawn.rgb * BaseColor.rgb;
+        // Some pictures of dark skin are redder than any skin.
+        m.color.gb = max(m.color.gb, m.color.r * float2(0.37, 0.19));
         m.color = lerp(m.color, m.color * float3(1.0, 0.55, 0.52), i.more.x);
         float hairs = lerp(0.8, 0.45 + 1.1 * ValueNoise(at * float3(2300, 1100, 2300)), close);
         m.color = lerp(m.color, m.color * float3(0.30, 0.27, 0.27), saturate(i.more.y * hairs));

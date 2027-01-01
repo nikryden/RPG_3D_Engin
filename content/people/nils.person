@@ -1,0 +1,21 @@
+person Nils
+work knight
+mood proud
+height 1.33
+
+at 6:00 sit pew-nils
+at 8:50 play play-1
+at 12:20 shop shop-weapons-3
+at 13:20 play play-1
+at 16:10 warm hearth-nils
+at 20 sleep bed-nils
+
+say hello: Halt! Who goes there? Oh. You have a real sword.
+say name: Sir Nils of Aflyn. Mother says Nils.
+say work: I protect the bakery. From mice, and from Saga.
+say sword: Mine is of wood. Toren says that I get one of iron when I can lift it. I [practise] with the broom.
+say practise: I can already lift it for as long as it takes to say "ouch".
+say castle: There is a castle in the north. Father went there with the cart, and came back quiet. He says that the [gate] was open and nobody was there. Not even dust.
+say gate: Somebody must have swept. Who sweeps an empty castle? That is no work for a knight.
+say asleep: He holds on to the blanket as if it was a shield.
+say goodbye: You may pass. Have you been to the [castle]? And may I hold your [sword]?
