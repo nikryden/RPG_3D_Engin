@@ -1,0 +1,24 @@
+person Signe
+work healer
+mood calm
+
+at 6:30 sit bench-signe
+at 8 grind mortar-signe
+at 11 sit seat-signe
+at 12:30 grind mortar-signe
+at 15:30 talk well-signe
+at 17 grind mortar-signe
+at 18:30 warm hearth-signe
+at 21 sleep bed-signe
+
+say hello 5-12: Good morning. Show me your tongue. No? Then you are healthy, or stubborn.
+say hello: Sit down if you are ill. Stand if you only want to talk.
+say name: Signe. I came with a ship from far in the south, and the first winter I nearly went back with it.
+say work: I heal what can be healed, and hold the hand of the rest. Most of it is [herbs], hot water and patience.
+say herbs: Yarrow stops blood, willow bark takes a headache, and garlic helps against visitors. I learned half of it from a woman in [Grodr].
+say grodr: Edda. She is older than her own advice. We send each other seeds. In the last packet there was a [leaf] I do not know.
+say leaf: Silver underneath, and it does not wither. I put it in water, and the water stayed warm all night. I do not grind what I do not know. Not yet.
+say south: There the herbs smell stronger and the people talk faster. I miss both. But nobody there makes such [soup] as Gorm.
+say soup: Turnips, smoked pork and something he will not tell. I have asked him as his healer. He said that it is not an illness.
+say asleep: Signe wakes at once, sees that nobody bleeds, and turns around.
+say goodbye: Drink water. Wash your hands. Ask me about the [south] when I have more time.

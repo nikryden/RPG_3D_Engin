@@ -1,0 +1,27 @@
+person Halvard
+work priest
+mood calm
+
+at 6 pray rail-halvard
+at 7:30 stand church-halvard
+at 9 stand pulpit-halvard
+at 11 sit seat-halvard
+at 12:30 stand graves-halvard
+at 14:30 pray rail-halvard
+at 16 stand church-halvard
+at 18 pray rail-halvard
+at 19 warm hearth-halvard
+at 21:30 sleep bed-halvard
+
+say hello 5-11: Come in, the door is never locked. It sticks a little, that is all.
+say hello 11-13: The [council] sits now. Speak freely, they only look strict.
+say hello: Peace on your road, traveller. You look as if it was a long one.
+say name: Halvard. My mother wanted a fisherman, but I talk too much for the fish.
+say work: I keep the church of Aflyn, and I listen. We give thanks for [bread] and for light. The rest people work out among themselves.
+say bread: The sun above the altar, and the tree below it. Who eats should know where it comes from. That is the whole teaching. The sermons are only longer.
+say graves: I read the names aloud when I walk there. Nobody is quite gone while somebody says the name. Lately I found a [stone] without one.
+say stone: Old, and smooth as an egg. It was not there when I was young, yet the moss says that it was. I have told the [council]. They wrote it down and went to lunch.
+say council: Three elders, and four of us who are asked because we have callouses. Astrid leads it. We meet in the hall at eleven, every day.
+say church: There is a ship under the roof. The people who built the church came over the sea, and wanted to remember how. Go and look at the [graves], too.
+say asleep: Halvard mumbles a name, and then another one.
+say goodbye: Go with the light. And shut the [church] door, will you? The cats come in.

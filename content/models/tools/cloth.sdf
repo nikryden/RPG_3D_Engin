@@ -1,0 +1,5 @@
+model cloth
+material linen kind=cloth color=#b9ad92 rough=0.95 scale=14
+part cloth linen cell=0.010
+  rough 0.006 14
+    box 0.19 0.014 0.15 at 0 0.008 0 round 0.006

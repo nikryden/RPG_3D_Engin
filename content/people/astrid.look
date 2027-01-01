@@ -1,0 +1,16 @@
+# The eldest of the elders.
+woman
+age 78
+height 1.58
+muscle 0.35
+weight 0.45
+face head-triangular 0.2
+face nose-curve-convex 0.3
+skin old_caucasian_female
+eyes blue
+hair long01 #b9b4aa
+brows eyebrow004
+wears shoes #30241b
+wears dress #444f62 sleeve=0.95 trim=1
+wears belt #5d4427
+wears cape #6a3436 length=0.80

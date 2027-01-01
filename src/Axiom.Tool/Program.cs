@@ -111,12 +111,20 @@ static void Render(string path, Dictionary<string, string> options)
     var body = path.EndsWith(".body") ? Body.Load(path, name => PngReader.Load(Path.Combine(Path.GetDirectoryName(path)!, name))) : null;
     using var model = new GpuModel(device, body?.Model ?? BakedModel.Load(path, levels: false));
     var scene = new Scene();
+    var held = new List<GpuModel>();
     if (model.Rig is { } rig) { Film(rig); return; }
     if (body is null) scene.Add(model, Matrix4x4.Identity);
     else
     {
         (scene.Light, scene.Sky) = (Daylight.At(15), true);
         scene.Add(model, Matrix4x4.Identity, Moving(body.Skeleton, options.GetValueOrDefault("move", "stand")));
+        if (Enum.TryParse<Act>(options.GetValueOrDefault("move"), true, out var work))
+            foreach (var (name, shaft) in Crafts.Tools(body.Skeleton, work, float.Parse(options.GetValueOrDefault("time", "0"), CultureInfo.InvariantCulture)))
+            {
+                string file = Path.Combine(Path.GetDirectoryName(path)!, "..", "models", "tools", name + ".sdf");
+                held.Add(new(device, BakedModel.Load(file, levels: false)));
+                scene.Add(held[^1], shaft.Place);
+            }
     }
     void Film(Rig rig)
     {
@@ -196,6 +204,7 @@ static void Render(string path, Dictionary<string, string> options)
         camera.Frame(Part(what), aspect: 1);
         images.Add(renderer.Capture(scene, camera, size, size));
     }
+    held.ForEach(h => h.Dispose());
     (views == 1 ? images[0] : Image.Grid(images, 2)).SavePng(output);
     Console.WriteLine($"ok {output} ({model.TriangleCount} triangles, {clock.ElapsedMilliseconds} ms, {device.Backend})");
 }

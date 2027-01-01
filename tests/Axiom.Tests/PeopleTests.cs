@@ -7,6 +7,42 @@ namespace Axiom.Tests;
 
 public class PeopleTests
 {
+    [Theory]
+    [InlineData(Act.Forge), InlineData(Act.Heat), InlineData(Act.Grind), InlineData(Act.Wipe), InlineData(Act.Write), InlineData(Act.Drink)]
+    public void ToolsStayInTheHandAndDoNotJump(Act act)
+    {
+        var s = Body.Load(Path.Combine(Repo.Root, "content", "people", "ragna.body"), _ => null!).Skeleton;
+        var before = new Dictionary<int, Matrix4x4>();
+        // Iron changes its color, but it lies in the same tongs. So the order tells which tool it is.
+        for (float time = 0; time < 30; time += 1 / 60f)
+        {
+            var pose = new Pose(s);
+            Acts.At(s, act, time).Solve(pose);
+            pose.Place();
+            Vector3 left = pose.At(Joint.LeftHand).Translation, right = pose.At(Joint.RightHand).Translation;
+            foreach (var (i, tool) in Crafts.Tools(s, act, time).Index())
+            {
+                float far = MathF.Min(Away(left, tool.Place), Away(right, tool.Place));
+                Assert.True(far < 0.16f, $"{tool.Model} is {far:0.00} m away from the hands at {time:0.0} s");
+                var now = tool.Place.Place;
+                // The whole work begins anew after a while, which the smith never reaches.
+                if (before.TryGetValue(i, out var last) && (act is not (Act.Forge or Act.Heat) || time < 6.9f))
+                {
+                    Assert.True(Vector3.Distance(now.Translation, last.Translation) < 0.12f, $"{tool.Model} jumps at {time:0.00}");
+                    Assert.True(Vector3.Dot(new(now.M11, now.M12, now.M13), new(last.M11, last.M12, last.M13)) > 0.9f, $"{tool.Model} flips at {time:0.00}");
+                }
+                before[i] = now;
+            }
+        }
+
+        static float Away(Vector3 hand, Acts.Shaft tool)
+        {
+            var along = tool.Head - tool.Butt;
+            float t = Math.Clamp(Vector3.Dot(hand - tool.Butt, along) / along.LengthSquared(), 0, 1);
+            return Vector3.Distance(hand, tool.Butt + along * t);
+        }
+    }
+
     private static readonly Image Dot = new(1, 1, [255, 255, 255, 255]);
     private static string File(string name) => Path.Combine(Repo.Root, "content", "people", name);
     private static readonly Lazy<Body> Traveller = new(() => Body.Load(File("traveller.body"), _ => Dot));

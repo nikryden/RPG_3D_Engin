@@ -4,8 +4,8 @@ using Axiom.Core.World;
 namespace Axiom.Sim;
 
 /// <summary>
-/// The villages and farms of a land, each with ways of its own for those who live there. The one with people is made at the
-/// start. The others are made in the background when the player comes closer, and live while the player is near.
+/// The villages and farms of a land, each with ways of its own for the people and animals who live there. They are made in
+/// the background when the player comes closer, and a village lives while the player is near.
 /// </summary>
 public sealed class Quarters
 {
@@ -17,41 +17,46 @@ public sealed class Quarters
         public Task<Paths>? Paths;
 
         public float Distance(Vector2 p) => Vector2.Distance(p, Vector2.Clamp(p, Min, Max));
-        /// <summary>Takes something in, if it is near and the ground does not become too large.</summary>
-        public bool Takes(Vector2 p)
+        /// <summary>Takes a part of the land in, if it is near and the ground does not become too large.</summary>
+        public bool Takes(Vector2 from, Vector2 to)
         {
-            Vector2 low = Vector2.Min(Min, p), high = Vector2.Max(Max, p);
-            if (Distance(p) > Together || MathF.Max(high.X - low.X, high.Y - low.Y) > Largest - 2 * Margin) return false;
+            Vector2 low = Vector2.Min(Min, from), high = Vector2.Max(Max, to), gap = Vector2.Max(Vector2.Max(Min - to, from - Max), Vector2.Zero);
+            if (gap.Length() > Together || MathF.Max(high.X - low.X, high.Y - low.Y) > Largest - 2 * Margin) return false;
             (Min, Max) = (low, high);
             return true;
         }
     }
 
     private readonly List<Quarter> all = [];
-    private readonly Dictionary<string, Quarter> homes = [];
+    private readonly Dictionary<string, Quarter> homes = [], pets = [];
     private readonly Func<Vector2, Vector2, Task<Paths>> prepare;
 
-    /// <summary>Where people are at work and at home comes first, so that they never have to wait.</summary>
-    internal Quarters(IEnumerable<Vector2> people, IEnumerable<KeyValuePair<string, Animal>> animals, Func<Vector2, Vector2, Task<Paths>> prepare)
+    /// <summary>For everybody all places of the day, which have to be in one village.</summary>
+    internal Quarters(IEnumerable<(string Name, IReadOnlyList<Vector2> Places)> people, IEnumerable<KeyValuePair<string, Animal>> animals, Vector2 start, Func<Vector2, Vector2, Task<Paths>> prepare)
     {
         this.prepare = prepare;
-        foreach (var p in people)
+        foreach (var (name, places) in people) homes[name] = Home(places.Aggregate(Vector2.Min), places.Aggregate(Vector2.Max));
+        foreach (var (name, animal) in animals) pets[name] = Home(new(animal.X, animal.Z), new(animal.X, animal.Z));
+        Approach(start);
+
+        Quarter Home(Vector2 low, Vector2 high)
         {
-            if (all.Count == 0) all.Add(new(p, p));
-            (all[0].Min, all[0].Max) = (Vector2.Min(all[0].Min, p), Vector2.Max(all[0].Max, p));
+            var home = all.Find(q => q.Takes(low, high));
+            if (home is null) all.Add(home = new(low, high));
+            return home;
         }
-        foreach (var (name, animal) in animals)
-        {
-            var at = new Vector2(animal.X, animal.Z);
-            var home = all.Find(q => q.Takes(at));
-            if (home is null) all.Add(home = new(at, at));
-            homes[name] = home;
-        }
-        if (all.Count > 0) Prepare(all[0]);
     }
 
     /// <summary>The ways of the first village.</summary>
-    public Paths? First => all.Count > 0 ? all[0].Paths!.GetAwaiter().GetResult() : null;
+    public Paths? First
+    {
+        get
+        {
+            if (all.Count == 0) return null;
+            Prepare(all[0]);
+            return all[0].Paths!.GetAwaiter().GetResult();
+        }
+    }
 
     private void Prepare(Quarter q) => q.Paths ??= prepare(q.Min - new Vector2(Margin), Vector2.Min(q.Max + new Vector2(Margin), q.Min + new Vector2(Largest - Margin)));
 
@@ -63,6 +68,14 @@ public sealed class Quarters
     }
 
     /// <summary>The ways around the home of an animal, or null while the player is far away.</summary>
-    public Paths? Around(string animal, Vector2 player) =>
-        homes.TryGetValue(animal, out var q) && (q == all[0] || q.Distance(player) < Near) ? q.Paths?.GetAwaiter().GetResult() : null;
+    public Paths? Around(string animal, Vector2 player) => Of(pets, animal, player);
+    /// <summary>The ways in the village of somebody, or null while the player is far away.</summary>
+    public Paths? AroundPerson(string person, Vector2 player) => Of(homes, person, player);
+
+    private Paths? Of(Dictionary<string, Quarter> from, string name, Vector2 player)
+    {
+        if (!from.TryGetValue(name, out var q) || q.Distance(player) >= Near) return null;
+        Prepare(q);
+        return q.Paths!.GetAwaiter().GetResult();
+    }
 }

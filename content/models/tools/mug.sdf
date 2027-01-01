@@ -1,0 +1,12 @@
+model mug
+# A mug of pewter with a handle on the side of -X. Its foot is at the origin.
+material pewter kind=metal color=#8d9096 rough=0.35 scale=16
+material beer kind=plain color=#8a5a1e rough=0.2
+part mug pewter cell=0.0055
+  union
+    subtract
+      cone 0.046 0.040 0.14 at 0 0.07 0
+      cone 0.036 0.029 0.14 at 0 0.082 0
+    torus 0.035 0.007 at -0.050 0.072 0 rot 90 0 0
+part beer beer cell=0.008 solid=no
+  cylinder 0.034 0.012 at 0 0.112 0

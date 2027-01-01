@@ -1,0 +1,22 @@
+person Astrid
+work eldest of the village
+mood calm
+
+at 7 warm hearth-astrid
+at 9 sit seat-astrid
+at 12:30 sit oak-astrid
+at 14 sit seat-astrid
+at 17 sit oak-astrid
+at 19 warm hearth-astrid
+at 20:30 sleep bed-astrid
+
+say hello 11-12:30: You have come in the middle of the [council]. Good. Then there is one more who has heard it.
+say hello: Come closer. My eyes are for far away, these days.
+say name: Astrid, the eldest. That is not an honour, it only means that the others were less careful.
+say work: I lead the [council]. We decide about wells, fences, quarrels and roads. I have been doing it for thirty years, and the quarrels are still about fences.
+say council: There are three of us elders: Ketil for the fields, Tove for the money, and I for when those two do not agree. The priest, the smith, the healer and the innkeeper sit with us. Who has a [request] may come at eleven.
+say request: Say what you need, say what you give, and then be quiet. It is the last part that wins people over. Right now we have a [worry] of our own.
+say worry: People in the villages have begun to dream the same dream. A light, and a door. I have had it too. I have not told the others yet, so be kind and keep it.
+say aflyn: Two hundred people, when all are at home. I know each of them by the way they knock.
+say asleep: Astrid sleeps lightly. Her lips move, as if she counted heads.
+say goodbye: Walk carefully in [Aflyn]. Some of the cats are older than they look.

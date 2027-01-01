@@ -1,0 +1,17 @@
+# The youngest of the elders. She counts everything.
+woman
+age 59
+height 1.70
+muscle 0.50
+weight 0.58
+face head-diamond 0.3
+face chin-prominent-incr 0.2
+skin old_african_female
+race 0 0.2 0.8
+eyes brown
+hair afro01 #7a746b
+brows eyebrow012
+wears shoes #3b291c
+wears dress #6a4f2c sleeve=0.85 trim=1
+wears belt #3f2817
+wears pouch #5c3f26

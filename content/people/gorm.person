@@ -1,0 +1,24 @@
+person Gorm
+work innkeeper
+mood glad
+
+at 7:30 wipe bar-gorm
+at 10 stand door-gorm
+at 11 sit seat-gorm
+at 12:30 wipe bar-gorm
+at 15 stand casks-gorm
+at 16 wipe bar-gorm
+at 23 sleep bed-gorm
+
+say hello 5-11: Early bird! The porridge is on, and the beer is not.
+say hello 17-23: Come in, come in! Shut the door, sit by the fire, and tell me something I have not heard.
+say hello: Welcome, welcome. What can I do for you?
+say name: Gorm. As on the sign, if the paint had held.
+say work: I keep the inn. Four [rooms] above, one fire below, and the best [beer] between here and Lannera. There is no other, so nobody can say that I lie.
+say rooms: Clean straw, a rug, and a door that closes. I sleep in the last one myself, so I know where it drips.
+say beer: Brewed across the street, by people who taste it too often. Drink it slowly. Then you hear the [news].
+say news: A carter came from the north road last week. He says that the mill at the falls turned all night, and there was no [wind] and no water. Then he had another one, and it was two mills.
+say wind: That is what I said. He only looked at my bell, the small one by the stairs. It rang, he said. I had not heard a thing. I still pay attention to it.
+say elders: Astrid decides, Ketil grumbles and Tove writes down what it costs. It works better than it sounds.
+say asleep: Gorm snores like one of his casks when it is tapped.
+say goodbye: Come back hungry! And if the [elders] ask, I was polite.

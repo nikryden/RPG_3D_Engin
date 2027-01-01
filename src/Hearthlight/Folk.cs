@@ -39,7 +39,8 @@ internal sealed class Folk : IDisposable
     public void AddTo(Scene scene, GameWorld world, float between, float seconds)
     {
         AddPlayer(scene, world, between, seconds);
-        foreach (var person in world.Village.People) AddVillager(scene, world, person, between, seconds);
+        foreach (var person in world.Village.People)
+            if (Vector3.DistanceSquared(person.Position, world.Player.Position) < 300 * 300) AddVillager(scene, world, person, between, seconds);
     }
 
     private void AddPlayer(Scene scene, GameWorld world, float between, float seconds)
@@ -77,14 +78,14 @@ internal sealed class Folk : IDisposable
     private void AddVillager(Scene scene, GameWorld world, Villager person, float between, float seconds)
     {
         var figure = figures[person.Key];
-        bool attentive = person.Listening || Vector3.Distance(person.Position, world.Player.Position) < 3.2f && person.Act is not (Act.Chop or Act.Hoe);
+        bool attentive = person.Listening || Vector3.Distance(person.Position, world.Player.Position) < 3.2f && person.Act is not (Act.Chop or Act.Hoe or Act.Forge or Act.Heat or Act.Pray);
         bool chatting = person.Act == Act.Talk && !person.Walking;
         var at = person.PositionAt(between);
         bool close = Vector3.DistanceSquared(at, world.Player.Position) < 24 * 24;
         var motion = new Motion(at, person.FacingAt(between))
         {
             Stride = person.StrideAt(between), Speed = person.Speed, ActTime = person.ActTime + between * Physics.Step, Climb = person.Climbing, Ground = close ? Footing(world, at) : null, Flight = world.FlightAt(at, person.FacingAt(between)), Manner = person.Manner,
-            Act = person.Listening && person.Act is not (Act.Sleep or Act.Sit or Act.Mend) ? person.Speaking > 0 ? Act.Talk : Act.Stand : person.Act,
+            Act = person.Listening && person.Act != Act.Sleep && !Crafts.Seated(person.Act) ? person.Speaking > 0 ? Act.Talk : Act.Stand : person.Act,
             // In a talk between neighbors, one speaks and the other listens.
             Speaking = person.Speaking > 0 || chatting && MathF.Sin(world.Time * 0.9f + (person.Key.Length % 2) * MathF.PI) > 0.1f,
             LookAt = attentive ? world.Player.PositionAt(between) + new Vector3(0, 1.6f, 0) : Neighbor(world, person, chatting),
@@ -103,12 +104,22 @@ internal sealed class Folk : IDisposable
         }
         if (motion.Act == person.Act && !person.Walking && Acts.Tool(figure.Mover.Skeleton, person.Act, motion.ActTime) is { } shaft)
             DrawTool(scene, person.Act == Act.Hoe ? "tools/hoe" : "tools/axe", shaft, Place(motion));
+        if (motion.Act == person.Act && !person.Walking)
+            foreach (var (name, place) in Crafts.Tools(figure.Mover.Skeleton, person.Act, motion.ActTime)) DrawTool(scene, "tools/" + name, place, Place(motion));
+        if (world.Village.Smiths.FirstOrDefault(s => s.Person == person) is { Carries: true } smith)
+        {
+            // On the way between the coals and the anvil the tongs point ahead.
+            var hand = figure.Mover.Hand(1).At;
+            var tongs = new Acts.Shaft(hand - new Vector3(0, 0, 0.03f), hand + new Vector3(-0.08f, -0.06f, 0.35f));
+            DrawTool(scene, "tools/tongs", tongs, Place(motion));
+            DrawTool(scene, "tools/" + smith.Iron, tongs, Place(motion));
+        }
     }
 
     /// <summary>What feet stand on around a place.</summary>
     private static Func<float, float, float> Footing(GameWorld world, Vector3 at) => (x, z) => world.FootingAt(x, z, at.Y);
 
-    private static Vector3 Eyes(Villager person) => person.Position + new Vector3(0, person.Act is Act.Sit or Act.Mend ? 1.2f : person.Act == Act.Sleep ? 0.3f : 1.55f, 0);
+    private static Vector3 Eyes(Villager person) => person.Position + new Vector3(0, Crafts.Seated(person.Act) ? 1.2f : person.Act == Act.Sleep ? 0.3f : 1.55f, 0);
 
     private static Vector3? Neighbor(GameWorld world, Villager person, bool chatting) =>
         chatting && world.Village.People.Where(p => p != person && Vector3.Distance(p.Position, person.Position) < 2.5f).FirstOrDefault() is { } other ? Eyes(other) : null;
@@ -151,11 +162,7 @@ internal sealed class Folk : IDisposable
     private void DrawTool(Scene scene, string name, Acts.Shaft shaft, Matrix4x4 place)
     {
         if (!models.Has(name)) return;
-        var up = Vector3.Normalize(shaft.Head - shaft.Butt);
-        // The blade points away from the body and down.
-        var side = Vector3.Normalize(Vector3.Cross(up, new(0, -1, 0.35f)));
-        var front = Vector3.Cross(side, up);
-        scene.Add(models[name], new Matrix4x4(side.X, side.Y, side.Z, 0, up.X, up.Y, up.Z, 0, front.X, front.Y, front.Z, 0, shaft.Butt.X, shaft.Butt.Y, shaft.Butt.Z, 1) * place);
+        scene.Add(models[name], shaft.Place * place);
     }
 
     public void Dispose()

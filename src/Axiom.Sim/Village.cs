@@ -15,9 +15,11 @@ public sealed class Village(GameWorld world, IReadOnlyDictionary<string, PersonC
     private readonly List<SoundEvent> sounds = [];
     private Quarters? quarters;
     private List<Woodcutter> woodcutters = [];
+    private List<Smith> smiths = [];
 
     public IReadOnlyList<Villager> People => people;
     public IReadOnlyList<Woodcutter> Woodcutters => woodcutters;
+    public IReadOnlyList<Smith> Smiths => smiths;
     /// <summary>Whom "use" would talk to now.</summary>
     public Villager? Near { get; private set; }
     public Conversation? Talk { get; private set; }
@@ -38,9 +40,10 @@ public sealed class Village(GameWorld world, IReadOnlyDictionary<string, PersonC
         foreach (string key in map.People)
             if (cards.TryGetValue(key, out var card)) people.Add(new(key, card, world.Physics.AddPerson(new(map.Start.X, -50, map.Start.Y)), map, world.Hour));
         woodcutters = Woodcutter.Of(map, people, models, world.Hour);
-        var places = people.Select(p => new Vector2(p.Position.X, p.Position.Z))
-            .Concat(people.SelectMany(p => p.Card.Day).Where(d => map.Places.ContainsKey(d.Place)).Select(d => new Vector2(map.Places[d.Place].X, map.Places[d.Place].Z)));
-        if (people.Count + map.Animals.Count > 0) quarters = new(places, map.Animals, (min, max) => PreparePaths(map, models, min, max));
+        smiths = Smith.Of(map, people);
+        var places = people.Select(p => (p.Key, (IReadOnlyList<Vector2>)[new(p.Position.X, p.Position.Z),
+            .. p.Card.Day.Where(d => map.Places.ContainsKey(d.Place)).Select(d => new Vector2(map.Places[d.Place].X, map.Places[d.Place].Z))]));
+        if (people.Count + map.Animals.Count > 0) quarters = new(places, map.Animals, map.Start, (min, max) => PreparePaths(map, models, min, max));
     }
 
     /// <summary>The map is read here, the slow work runs elsewhere.</summary>
@@ -65,15 +68,24 @@ public sealed class Village(GameWorld world, IReadOnlyDictionary<string, PersonC
         sounds.Clear();
         UseWasTaken = false;
         if (quarters is null) return;
-        quarters.Approach(new(world.Player.Position.X, world.Player.Position.Z));
-        var ways = quarters.First!;
+        var player = new Vector2(world.Player.Position.X, world.Player.Position.Z);
+        quarters.Approach(player);
         foreach (var person in people)
         {
+            if (quarters.AroundPerson(person.Key, player) is not { } ways)
+            {
+                person.Doze(world.Map, world.Hour, world.Physics.System.BodyInterface);
+                continue;
+            }
             float before = person.ActTime;
             person.Advance(world.Map, ways, world.Hour, world.Player, people, world.Physics.System.BodyInterface);
             Listen(person, before);
         }
-        foreach (var cutter in woodcutters) cutter.Advance(world, ways);
+        foreach (var cutter in woodcutters)
+            if (quarters.AroundPerson(cutter.Person.Key, player) is { } ways) cutter.Advance(world, ways);
+            else cutter.Pause();
+        foreach (var smith in smiths)
+            if (quarters.AroundPerson(smith.Person.Key, player) is { } ways) smith.Advance(world.Hour, ways);
         Near = world.Carrying is null && Talk is null ? FindNear(wishes.Aim) : null;
         Speak(wishes);
     }
@@ -118,6 +130,7 @@ public sealed class Village(GameWorld world, IReadOnlyDictionary<string, PersonC
         if (person.Walking || person.Listening) return;
         bool Hits(float every, float moment) => MathF.Floor(person.ActTime / every - moment) > MathF.Floor(before / every - moment);
         if (person.Act == Act.Chop && Hits(Chopping.Round, Chopping.Hit / Chopping.Round)) sounds.Add(new(SoundKind.Knock, person.Position, 0.8f, 7));
+        if (person.Act == Act.Forge && Hits(Crafts.Blow, Crafts.Hit / Crafts.Blow)) sounds.Add(new(SoundKind.Clang, person.Position, 0.7f));
         if (person.Act == Act.Hoe && Hits(2.1f, 0.58f)) sounds.Add(new(SoundKind.Step, person.Position, 0.6f));
     }
 }

@@ -19,7 +19,7 @@ The game is original: no names, characters, maps, text, art or music from other 
 - `src/Axiom.Audio` sounds from formulas (`Synth`), `Mixer`, `Speaker`.
 - `src/Axiom.Tool` command line (`check --parts` counts triangles). `src/Hearthlight` the game and its editor (`Editor` tools, `EditorPanel` ImGui).
 - `content/models/*.sdf` models; format in docs/sdf-format.md. `content/worlds/*.world`; format in docs/world-format.md.
-- `content/people/*` looks, bodies and cards (50 MB); docs/person-format.md. Bodies are made by `tools/people` in Blender with MPFB, never by hand.
+- `content/people/*` looks, bodies and cards (81 MB); docs/person-format.md. Bodies are made by `tools/people` in Blender with MPFB, never by hand.
 
 ## Conventions
 - Meters, Y up, right-handed. Triangles counter-clockwise from outside. Colors linear inside, sRGB in files.
@@ -80,7 +80,8 @@ The game is original: no names, characters, maps, text, art or music from other 
 - Far away `Horizon` draws 256 m blocks of `FarLand` instead of chunks, and forests as one sheet (`MaterialKind.Canopy`). Only things nearby are drawn and get rooms (`Game.FindNear`).
 - Aflyn is a village for 200 people who do not live there yet: 48 houses, six farms, church, inn, smithy, hall of the elders, workshops with signs. Houses with other walls (`red-house`, `turf-house`, `brick-house`) have the rooms of the cottage or farmhouse. AflynTests counts beds and walks to each.
 - Build on a `land plot` line: it levels the ground for one building. Walkers climb 0.35 m and ways only 0.25 m, so a floor higher above the ground than that closes the house.
-- Every village and farm has ways of its own (`Quarters`), made in the background when the player comes near. `Village.Ways` are those of the first, where people live. `Paths` has squares that do not turn with houses: StairAngleTests tries all directions.
+- Every village and farm has ways of its own (`Quarters`), made in the background when the player comes near. `Village.Ways` are those of the first, Grodr. People belong to the village of their places; while the player is far away they `Doze`: no ways, only the right place for the hour.
+- `Crafts` (Core/People) is the work at anvil, mortar, bar, altar and desk, and where each tool is (`Acts.Shaft.Place`); `Smith` (Sim) brings the iron back to the coals. `axiom render ragna.body --move forge --time 0.5` shows it with tools. `Paths` has squares that do not turn with houses: StairAngleTests tries all directions.
 - Herds (`herd` lines, `Grazer` and `Pasture` in Sim/Wild) graze, rest and keep apart inside their rectangle, without `Paths`. The young stay near their mother. Pigs root (`BeastActs`, `CattleActs`) and wallow when it is warm.
 - Castles and towns are pieces in `content/models/castle` and `content/models/town`, each below 25 m: physics loads a thing with the chunk of its middle. The height of a bridge follows the banks, not the river bed. LandTests walks over every bridge and through every gate.
 - On a map of kilometers `Landmarks` draws castles, roads and forests from the plan instead of single trees.

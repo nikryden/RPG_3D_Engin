@@ -3,7 +3,7 @@ using System.Numerics;
 namespace Axiom.Core.People;
 
 /// <summary>What somebody can be doing. The names are used in people files.</summary>
-public enum Act { Stand, Sit, Sleep, Knead, Hoe, Chop, Warm, Talk, Mend, Lift, Pick, Put, Cover }
+public enum Act { Stand, Sit, Sleep, Knead, Hoe, Chop, Warm, Talk, Mend, Lift, Pick, Put, Cover, Forge, Heat, Grind, Wipe, Pray, Write, Drink }
 
 /// <summary>The movements that belong to work and rest. Time is in seconds. Everything repeats.</summary>
 public static class Acts
@@ -17,6 +17,7 @@ public static class Acts
     public static Stance At(Skeleton s, Act act, float time) => act switch
     {
         Act.Sit => Sit(s, time), Act.Sleep => Sleep(s, time), Act.Knead or Act.Cover => Kneading.At(s, act, time), Act.Hoe => Hoe(s, time), Act.Chop => Chopping.At(s, time),
+        Act.Forge or Act.Heat or Act.Grind or Act.Wipe or Act.Pray or Act.Write or Act.Drink => Crafts.At(s, act, time),
         Act.Warm => Warm(s, time), Act.Talk => Talk(s, time), Act.Mend => Mend(s, time), Act.Lift => Lift(s, time), Act.Pick or Act.Put => Lifting.At(s, act, time), _ => Stand(s, time),
     };
 
@@ -146,7 +147,20 @@ public static class Acts
     }
 
     /// <summary>Where a long tool is: its two ends, in the space of the body.</summary>
-    public readonly record struct Shaft(Vector3 Butt, Vector3 Head);
+    public readonly record struct Shaft(Vector3 Butt, Vector3 Head, Vector3? Front = null)
+    {
+        /// <summary>Puts a model that stands at the origin there. Its blade, at +Z, points to Front, or away from the body and down.</summary>
+        public Matrix4x4 Place
+        {
+            get
+            {
+                var up = Vector3.Normalize(Head - Butt);
+                var side = Vector3.Normalize(Vector3.Cross(up, Front ?? new(0, -1, 0.35f)));
+                var front = Vector3.Cross(side, up);
+                return new(side.X, side.Y, side.Z, 0, up.X, up.Y, up.Z, 0, front.X, front.Y, front.Z, 0, Butt.X, Butt.Y, Butt.Z, 1);
+            }
+        }
+    }
 
     /// <summary>The hoe or the axe that belongs to a kind of work.</summary>
     public static Shaft? Tool(Skeleton s, Act act, float time)

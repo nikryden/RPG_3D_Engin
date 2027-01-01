@@ -1,0 +1,24 @@
+person Ketil
+work elder
+mood angry 6-9
+mood calm
+
+at 7 stand stall-tove
+at 9 sit seat-ketil
+at 12:30 drink inn-ketil
+at 14 sit seat-ketil
+at 16 sit oak-ketil
+at 18 drink inn-ketil
+at 21 sleep bed-ketil
+
+say hello 5-9: It is too early to be friendly. Ask me again when I have eaten.
+say hello 18-21: Sit! No, not there, that is the smith's place. There.
+say hello: Hm. You do not look like a farmer. Never mind, nobody is perfect.
+say name: Ketil. Miller for forty years. I still wake up when the wind turns.
+say work: I speak for the [farms] in the council. Six of them, and every one believes that the other five get more.
+say farms: Klovra and Hovda have cows, Ullbo and Brindel sheep, Grisla and Tryna pigs. If you go there, praise the animals first and the farmer later.
+say mill: My son has it now. He greases it too much. But he says that it turns at [night] sometimes, and he swears that the sails are tied.
+say night: I went up there myself and sat with it until morning. It did not move. But the flour on the floor had a pattern in it, all in rings, like water. I swept it up. What else does one do?
+say bread: My daughter bakes it, south of the square. I live above her oven. At four in the morning that is heaven, and at noon in summer it is not.
+say asleep: Ketil breathes in time with a millstone that is not there.
+say goodbye: Go on. Buy some [bread], and look at the [mill] if you pass it. Tell me if it behaves.

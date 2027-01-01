@@ -4206,6 +4206,44 @@ place wood-alma at 9.35 0 -14.7 turn -90
 place wood-edda at 16 0 3.32 turn 180
 place wood-maren at -2.96 0 -16.7 turn -65
 place woodpile at 13.8 0 4.5 turn 0
+place anvil-ragna at -271.740 0 -1005.920 turn -180.0
+place bar-gorm at -250.440 0 -1048.150 turn 0.0
+place bed-astrid at -156.020 3.28 -981.470 turn -80.5
+place bed-gorm at -247.090 3.28 -1043.800 turn -180.0
+place bed-halvard at -177.220 3.28 -1083.078 turn 93.0
+place bed-ketil at -219.583 3.28 -988.081 turn -161.5
+place bed-ragna at -273.446 3.28 -1031.908 turn 101.0
+place bed-signe at -170.993 3.28 -979.718 turn -88.7
+place bed-tove at -207.254 3.28 -1078.969 turn 108.9
+place bench-signe at -176.380 0 -982.105 turn -88.7
+place casks-gorm at -249.600 0 -1048.200 turn -180.0
+place church-halvard at -190.000 0 -1030.900 turn -90.0
+place desk-tove at -258.320 0 -989.100 turn -90.0
+place door-gorm at -253.600 0 -1041.000 turn 20.0
+place forge-ragna at -272.870 0 -1004.900 turn -90.0
+place graves-halvard at -172.000 0 -1021.500 turn 0.0
+place hearth-astrid at -152.905 0 -983.156 turn 99.5
+place hearth-halvard at -180.507 0 -1081.758 turn -87.0
+place hearth-signe at -167.671 0 -980.946 turn 91.3
+place inn-ketil at -248.450 0 -1044.850 turn 0.0
+place inn-ragna at -247.750 0 -1043.350 turn -180.0
+place inn-tove at -247.650 0 -1044.850 turn 0.0
+place mortar-signe at -169.204 0 -983.630 turn 1.3
+place oak-astrid at -259.350 0 -1012.370 turn 0.0
+place oak-ketil at -258.600 0 -1012.370 turn 0.0
+place pulpit-halvard at -163.650 0 -1034.900 turn -90.0
+place rail-halvard at -157.610 0 -1030.600 turn 90.0
+place seat-astrid at -257.110 0 -991.200 turn 90.0
+place seat-gorm at -253.600 0 -990.240 turn -180.0
+place seat-halvard at -254.800 0 -992.160 turn 0.0
+place seat-ketil at -256.000 0 -990.240 turn -180.0
+place seat-ragna at -254.800 0 -990.240 turn -180.0
+place seat-signe at -253.600 0 -992.160 turn 0.0
+place seat-tove at -256.000 0 -992.160 turn 0.0
+place stall-tove at -250.000 0 -1025.600 turn 180.0
+place stalls-tove at -247.600 0 -1009.500 turn 0.0
+place street-ragna at -267.000 0 -1004.200 turn 90.0
+place well-signe at -247.350 0 -1018.000 turn 90.0
 name water at -54 -82 turn 0 Stillmere
 name water at -29 -12 turn 0 Mirror
 name wood at -66 -10 turn 0 Old Firs
@@ -4214,6 +4252,13 @@ person edda
 person joss
 person maren
 person torvin
+person astrid
+person gorm
+person halvard
+person ketil
+person ragna
+person signe
+person tove
 animal bramble browndog at 9 -1.4 turn -90
 animal flint blackdog at -4.2 -12 turn 40
 animal misty graytabby at 0 -9.2 turn 120

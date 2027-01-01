@@ -1,0 +1,11 @@
+model hammer
+# The hammer of a smith. The butt is at the origin, it strikes with the side along +Z.
+material wood kind=wood color=#9a7446 rough=0.6 scale=9
+material iron kind=metal color=#55575c rough=0.38 scale=30
+part shaft wood cell=0.008
+  box 0.026 0.38 0.034 at 0 0.19 0 round 0.011
+part head iron cell=0.006
+  union
+    box 0.046 0.050 0.075 at 0 0.36 0.018 round 0.007
+    cylinder 0.027 0.030 at 0 0.36 0.066 rot 90 0 0 round 0.004
+    cone 0.010 0.026 0.055 at 0 0.36 -0.044 rot 90 0 0

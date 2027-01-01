@@ -60,6 +60,21 @@ public sealed class Villager
         (before, facingBefore) = (Position, Facing);
     }
 
+    /// <summary>Nobody is near. Then people are simply where they should be at this hour.</summary>
+    internal void Doze(WorldMap map, float hour, BodyInterface bodies)
+    {
+        var now = Card.DutyAt(hour);
+        if (now == duty && !Walking && Errand is null && Speed == 0) return;
+        duty = now;
+        (way, next, waited, Errand, Climbing, Listening) = ([], 0, 0, null, null, false);
+        (Speed, Speaking, Footfall) = (0, 0, false);
+        if (Goal(map) is { } place) (Position, Facing) = (map.PositionOf(place), place.Turn * MathF.PI / 180);
+        raised = Position.Y - map.Terrain.Height(Position.X, Position.Z);
+        Begin(duty?.Act ?? Act.Stand);
+        (before, facingBefore, strideBefore) = (Position, Facing, Stride);
+        bodies.SetPosition(body, Position + new Vector3(0, Walker.Height / 2, 0), Activation.DontActivate);
+    }
+
     private Place? Goal(WorldMap map) => duty is not null && map.Places.TryGetValue(duty.Place, out var place) ? place : null;
 
     public Vector3 PositionAt(float between) => Vector3.Lerp(before, Position, between);
@@ -70,7 +85,7 @@ public sealed class Villager
     {
         (before, facingBefore, strideBefore, Footfall) = (Position, Facing, Stride, false);
         // Whoever is spoken to rests the axe.
-        if (!Listening || Act != Act.Chop) ActTime += Physics.Step;
+        if (!Listening || Act is not (Act.Chop or Act.Forge)) ActTime += Physics.Step;
         var mood = Manner.Of(Card.MoodAt(hour));
         if (Manner != mood) Manner = Manner.Mix(Manner, mood, 0.02f);
         Speaking = MathF.Max(Speaking - Physics.Step, 0);

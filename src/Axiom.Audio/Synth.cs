@@ -38,6 +38,22 @@ public static class Synth
         }), 0.8f);
     }
 
+    /// <summary>A hammer on hot iron: bright tones that do not fit together, and under them the block of the anvil.</summary>
+    public static float[] Clang(int seed)
+    {
+        var random = new Random(seed);
+        float root = 760 + 60 * random.NextSingle(), low = 0;
+        (float Ratio, float Fade, float Level)[] tones = [(1, 7, 0.7f), (2.76f, 9, 1), (4.07f, 13, 0.55f), (5.4f, 18, 0.45f), (8.93f, 30, 0.25f)];
+        return Normalize(Make(0.9f, t =>
+        {
+            float sum = 0.9f * MathF.Exp(-t * 45) * MathF.Sin(MathF.Tau * 130 * t);
+            foreach (var (ratio, fade, level) in tones)
+                sum += level * MathF.Exp(-t * fade) * MathF.Sin(MathF.Tau * root * ratio * t);
+            low += 0.6f * (random.NextSingle() * 2 - 1 - low);
+            return sum + low * 1.2f * MathF.Exp(-t * 140);
+        }), 0.6f);
+    }
+
     /// <summary>An iron hinge under load: it sticks and slips many times a second, and wood carries the sound.</summary>
     public static float[] Creak(int seed)
     {

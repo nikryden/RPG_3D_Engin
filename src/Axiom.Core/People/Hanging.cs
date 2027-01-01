@@ -34,9 +34,9 @@ internal sealed class Hanging(bool sword)
             pose[Joint.Cape] = Pose.Turn(at[0], 0, at[1]);
             return;
         }
-        // Never into the legs.
-        pose[Joint.Cape] = Pose.Turn(MathF.Max(at[0], -lean * 0.4f - 0.02f));
-        pose[Joint.CapeMiddle] = Pose.Turn(MathF.Max(at[1], -0.03f));
-        pose[Joint.CapeHem] = Pose.Turn(MathF.Max(at[2], -0.05f));
+        // Never into the back or the legs. It was made to lie close, so the three parts together may not bend inwards.
+        pose[Joint.Cape] = Pose.Turn(MathF.Max(at[0], 0.03f - MathF.Max(lean - 0.06f, 0) * 0.4f));
+        pose[Joint.CapeMiddle] = Pose.Turn(MathF.Max(at[1], 0.01f));
+        pose[Joint.CapeHem] = Pose.Turn(MathF.Max(at[2], 0));
     }
 }

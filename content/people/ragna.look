@@ -1,0 +1,18 @@
+# The smith of Aflyn. Her arms are used to the hammer.
+woman
+age 36
+height 1.74
+muscle 0.85
+weight 0.56
+bust 0.45
+face head-square 0.3
+face chin-prominent-incr 0.2
+skin middleage_caucasian_female
+eyes green
+hair ponytail01 #5a3322
+brows eyebrow003
+wears trousers #3b3530
+wears boots #33241a
+wears tunic #7b6a58 sleeve=0.30
+wears apron #553a27
+wears bracers #4a3020

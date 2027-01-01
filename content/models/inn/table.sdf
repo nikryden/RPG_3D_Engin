@@ -16,16 +16,16 @@ part table oak cell=0.03
         box 0.08 0.72 0.09 at 0 0.35 -0.16 rot -14 0 0
         box 0.08 0.08 0.66 at 0 0.66 0
     box 1.5 0.08 0.05 at 0 0.34 0
-part cups pewter cell=0.013 solid=no
+part cups pewter cell=0.0085 solid=no
   union
     subtract
       union
         cone 0.055 0.045 0.14 at 0.62 0.835 0.18
         cone 0.055 0.045 0.14 at -0.45 0.835 -0.20
         cone 0.055 0.045 0.14 at -0.70 0.835 0.20
-      cone 0.046 0.038 0.14 at 0.62 0.850 0.18
-      cone 0.046 0.038 0.14 at -0.45 0.850 -0.20
-      cone 0.046 0.038 0.14 at -0.70 0.850 0.20
+      cone 0.043 0.033 0.14 at 0.62 0.850 0.18
+      cone 0.043 0.033 0.14 at -0.45 0.850 -0.20
+      cone 0.043 0.033 0.14 at -0.70 0.850 0.20
     cylinder 0.13 0.012 at 0.45 0.772 -0.16
     cylinder 0.05 0.012 at 0 0.772 0
 part jug clay cell=0.015 solid=no

@@ -1,0 +1,18 @@
+# One of the elders. He was the miller.
+man
+age 71
+height 1.81
+muscle 0.50
+weight 0.66
+face head-rectangular 0.3
+face nose-volume-incr 0.3
+skin old_caucasian_male
+eyes lightblue
+hair short01 #aaa59a
+brows eyebrow009
+beard full
+wears trousers #43392f
+wears boots #3a281a
+wears tunic #6d3230 sleeve=0.90 trim=1
+wears belt #33200f
+wears cape #4c4a3c length=0.75

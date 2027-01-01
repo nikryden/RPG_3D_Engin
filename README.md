@@ -15,7 +15,7 @@ The land, the plants, the houses and all movements are formulas stored as text. 
 **Status:** milestone 3 of 7, the first half. Walk over endless hills, carry a lantern through the night, throw crates around,
 and shape the world yourself from inside the game. Trees, grass, stones, sand and mud are grown from formulas,
 and react to sun, rain, storm and snow. Lakes and rivers mirror the world, things float in them, and where the land is steep rivers become waterfalls.
-The world is 3.5 x 4 km, with seas, mountains, forests, castles and a town in a tree, and a map to find your way (M). North of it lies Aflyn, a village with a church, an inn, workshops and six farms with cows, sheep and pigs. Five people live in Grodr, where it begins, with cobbled roads, flower beds and roses that climb over crooked cottages. They bake, hoe, chop wood, mend nets, eat by the fire and sleep, and you can talk to them. See [PLAN.md](PLAN.md).
+The world is 3.5 x 4 km, with seas, mountains, forests, castles and a town in a tree, and a map to find your way (M). North of it lies Aflyn, a village with a church, an inn, workshops and six farms with cows, sheep and pigs. Five people live in Grodr, where it begins, with cobbled roads, flower beds and roses that climb over crooked cottages. They bake, hoe, chop wood, mend nets, eat by the fire and sleep, and you can talk to them. In Aflyn the first seven live: three elders, a priest, a smith, a healer and an innkeeper, who meet in the hall at eleven every day. See [PLAN.md](PLAN.md).
 
 Needs Windows, a Direct3D 12 graphics card and the .NET 11 SDK.
 

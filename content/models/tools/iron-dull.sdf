@@ -1,0 +1,5 @@
+model iron-dull
+# What the smith works on: a bar that becomes a horseshoe one day. It lies in the jaws of the tongs.
+material iron kind=metal color=#4a2f28 rough=0.6 scale=30 glow=0
+part bar iron cell=0.006
+  box 0.030 0.24 0.018 at 0 0.45 0 round 0.004

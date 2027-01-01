@@ -1,0 +1,24 @@
+person Tove
+work elder, keeps the books
+mood proud 8-12
+mood calm
+
+at 7 stand stalls-tove
+at 8:30 write desk-tove
+at 11 sit seat-tove
+at 12:30 write desk-tove
+at 16 stand stall-tove
+at 17:30 write desk-tove
+at 19 drink inn-tove
+at 21 sleep bed-tove
+
+say hello 8-19: One moment. Seventeen, eighteen. Yes?
+say hello: If it is about a debt, come to the hall in the morning.
+say name: Tove. With one T. People have tried two.
+say work: I keep the [books] of Aflyn. Who owns what, who owes what, and who says that he never borrowed a ladder.
+say books: Births, deaths, sheep, wells. The oldest [page] is two hundred years old and already complains about the roof of the hall.
+say page: It is a list of the houses. I have counted them again and again. In the book there are forty-nine. Outside there are [forty-eight]. Nothing burned, nothing was torn down. It is simply one less.
+say forty-eight: The missing one stood by the north road, it says, and had a blue door. I asked Astrid. She became quite pale and talked about fences.
+say taxes: A tenth, and nobody pays it gladly. I pay it too, and I grumble at myself when I collect it.
+say asleep: Tove sleeps very straight, like a ruled line.
+say goodbye: Good. That took four minutes. And no, there are no [taxes] on visitors. Not yet.

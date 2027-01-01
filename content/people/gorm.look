@@ -1,0 +1,18 @@
+# The innkeeper of Aflyn.
+man
+age 50
+height 1.76
+muscle 0.55
+weight 0.95
+face head-round 0.5
+face nose-scale-horiz-incr 0.3
+face mouth-angles-up 0.4
+skin middleage_caucasian_male
+eyes blue
+hair short01 #6b4028
+brows eyebrow008
+beard full
+wears trousers #4b3d30
+wears shoes #3c2a1c
+wears tunic #85724c sleeve=0.50
+wears apron #bdb294

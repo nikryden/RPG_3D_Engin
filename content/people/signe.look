@@ -1,0 +1,16 @@
+# The healer of Aflyn.
+woman
+age 47
+height 1.67
+muscle 0.45
+weight 0.50
+face head-oval 0.4
+face mouth-angles-up 0.3
+skin middleage_african_female
+race 0 0.15 0.85
+eyes brown
+hair ponytail01 #2a211d
+brows eyebrow010
+wears shoes #46301f
+wears dress #66705a sleeve=0.60
+wears apron #cfc7b0

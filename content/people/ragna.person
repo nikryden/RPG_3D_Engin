@@ -1,0 +1,25 @@
+person Ragna
+work smith
+mood proud
+
+at 6 forge anvil-ragna
+at 9:30 stand street-ragna
+at 10 forge anvil-ragna
+at 11 sit seat-ragna
+at 12:30 forge anvil-ragna
+at 17:30 drink inn-ragna
+at 20 stand street-ragna
+at 20:30 sleep bed-ragna
+
+say hello 6-18: Mind the sparks. And do not touch anything that is black. Black is hot too.
+say hello 18-24: Off work at last. My ears are still ringing.
+say hello: Hm? If it is broken, put it there. If it is not, why bring it?
+say name: Ragna. It is on every hinge in Aflyn, if you look at the back.
+say work: Horseshoes, hinges, ploughshares, nails. Mostly [nails]. Nobody writes songs about nails.
+say nails: Forty-one doors in this village stay up because of me. Wait until they ask for a [sword], and then ask them who fixes the plough.
+say sword: I can make one. I have made two. One hangs in the castle, and the other came back in pieces, without its owner. So now I ask what it is for.
+say iron: From the hills in the north. This winter it is different. It rings a [note] too high, and takes longer to cool.
+say note: Here, you would hear it if you stood at the anvil. As if something in it was still awake. Ask Gorm, he has the ear. He says it is the same note as his smallest bell.
+say room: I rent a room at the brewer's. It smells of malt and it is warm. My bed is ten steps from my [iron].
+say asleep: Ragna sleeps with closed fists.
+say goodbye: Mind your fingers. I have a [room] to sleep in and no wish to dream about yours.

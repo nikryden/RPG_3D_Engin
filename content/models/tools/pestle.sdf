@@ -1,0 +1,7 @@
+model pestle
+# The thick end is at the origin.
+material stone kind=stone color=#8d8a80 rough=0.6 scale=6
+part pestle stone cell=0.006
+  smooth 0.02
+    capsule 0.022 0.05 at 0 0.022 0
+    capsule 0.013 0.20 at 0 0.12 0

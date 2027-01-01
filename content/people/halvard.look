@@ -1,0 +1,18 @@
+# The priest of Aflyn.
+man
+age 57
+height 1.79
+muscle 0.45
+weight 0.50
+face head-rectangular 0.4
+face nose-hump-incr 0.3
+face mouth-angles-up 0.2
+skin middleage_caucasian_male
+eyes grey
+hair short04 #7a7268
+brows eyebrow009
+beard short
+wears shoes #2e231b
+wears dress #2f2c2b sleeve=0.95 trim=1
+wears belt #6a5230
+wears cape #d2c9b4 length=0.42

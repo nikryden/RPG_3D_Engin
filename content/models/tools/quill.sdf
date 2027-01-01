@@ -1,0 +1,8 @@
+model quill
+# The tip is at the origin.
+material feather kind=cloth color=#e2dccb rough=0.9 scale=20
+material shaft kind=plain color=#8a7a5a rough=0.6
+part shaft shaft cell=0.003
+  limb 0 0 0 0.0018 0 0.24 0 0.0016
+part vane feather cell=0.005
+  box 0.034 0.15 0.005 at 0.003 0.165 0 round 0.002

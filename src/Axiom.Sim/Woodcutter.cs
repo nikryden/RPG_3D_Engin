@@ -101,6 +101,14 @@ public sealed class Woodcutter
             foreach (var lying in rack.Halves()) yield return (Half, lying);
     }
 
+    /// <summary>Nobody is near. What was carried is put down, and the work begins anew when somebody comes.</summary>
+    internal void Pause()
+    {
+        if (Whole) (waiting, Arms) = (Logs, 0);
+        if (inHand) (inHand, waiting) = (false, waiting + 1);
+        (step, before, tried) = (Step.Chop, -1, 0);
+    }
+
     internal void Advance(GameWorld world, Paths paths)
     {
         // Every hour somebody puts a piece on the fire.
