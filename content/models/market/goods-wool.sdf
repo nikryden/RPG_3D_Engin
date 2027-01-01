@@ -1,0 +1,49 @@
+model goods-wool
+# Fleeces, yarn and blankets, and lamb on a board. Goods show only while somebody sells.
+material fleece kind=cloth color=#d9d0bb rough=1 scale=5
+material brown  kind=cloth color=#7d6650 rough=1 scale=5
+material gray   kind=cloth color=#77736c rough=1 scale=12
+material red    kind=cloth color=#8d3b30 rough=1 scale=16
+material blue   kind=cloth color=#47607c rough=1 scale=16
+material yellow kind=cloth color=#b8903f rough=1 scale=16
+material board  kind=wood  color=#9a7a52 rough=0.7 scale=10
+material lamb   kind=plain color=#85483f rough=0.5
+material bone   kind=plain color=#ddd3bd rough=0.5
+part fleece fleece cell=0.02 solid=no
+  rough 0.03 14
+    union
+      pebble 0.56 0.26 0.50 at -0.80 0.93 0.02
+      pebble 0.42 0.22 0.38 at -0.78 1.09 -0.03
+part brown brown cell=0.02 solid=no
+  rough 0.03 14
+    pebble 0.42 0.22 0.42 at -0.36 0.91 -0.16
+# Skeins of yarn, twisted.
+part yarn-red red cell=0.012 solid=no
+  row 2 0.15
+    pebble 0.125 0.10 0.27 at -0.25 0.87 0.21
+part yarn-blue blue cell=0.012 solid=no
+  row 2 0.15
+    pebble 0.125 0.10 0.27 at 0.05 0.87 0.21
+part yarn-yellow yellow cell=0.012 solid=no
+  row 2 0.15
+    pebble 0.125 0.10 0.27 at -0.10 0.95 0.20
+part blankets gray cell=0.016 solid=no
+  union
+    box 0.42 0.055 0.32 at 0.08 0.853 -0.20 round 0.02
+    box 0.40 0.055 0.31 at 0.09 0.965 -0.20 round 0.02
+part blanket blue cell=0.016 solid=no
+  box 0.41 0.055 0.31 at 0.085 0.909 -0.20 round 0.02
+part board board cell=0.02 solid=no
+  box 0.56 0.03 0.50 at 0.73 0.84 0.02
+part lamb lamb cell=0.014 solid=no
+  union
+    smooth 0.04
+      pebble 0.20 0.13 0.28 at 0.60 0.915 -0.02 rot 0 15 0
+      capsule 0.028 0.16 at 0.64 0.92 0.15 rot 80 15 0
+    row 4 0.065
+      pebble 0.05 0.11 0.15 at 0.85 0.905 0.08 rot 0 0 12
+part bones bone cell=0.010 solid=no
+  union
+    capsule 0.014 0.14 at 0.665 0.925 0.24 rot 85 15 0
+    row 4 0.065
+      capsule 0.007 0.15 at 0.85 0.95 -0.03 rot 62 0 0

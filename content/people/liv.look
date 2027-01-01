@@ -1,0 +1,16 @@
+# Milks the cows of Brindel and sells milk and cheese in Aflyn.
+woman
+age 28
+height 1.69
+muscle 0.55
+weight 0.47
+bust 0.5
+race 0 1 0
+face mouth-angles-up 0.5
+skin young_caucasian_female
+eyes blue
+hair ponytail01 #a8875a
+brows eyebrow003
+wears shoes #3f2e20
+wears dress #56687c sleeve=0.70
+wears apron #c6bda8

@@ -1,0 +1,15 @@
+model basket
+# An empty basket with two handles, as people carry it to the market and home again.
+material wicker kind=straw color=#8f6b3e rough=0.9
+part basket wicker cell=0.012
+  union
+    subtract
+      cone 0.19 0.25 0.26 at 0 0.13 0
+      cone 0.17 0.23 0.26 at 0 0.16 0
+    torus 0.245 0.017 at 0 0.26 0
+    torus 0.220 0.013 at 0 0.14 0
+    torus 0.195 0.015 at 0 0.02 0
+    both
+      intersect
+        torus 0.07 0.013 at 0.25 0.27 0 rot 0 0 90
+        box 0.2 0.2 0.3 at 0.25 0.36 0

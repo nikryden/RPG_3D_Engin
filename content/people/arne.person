@@ -1,0 +1,20 @@
+person Arne
+work vegetable farmer
+mood calm
+
+at 5 hoe field-arne
+at 6 sell stall-arne with market/load-greens
+at 16 warm hearth-arne with market/basket
+at 20:30 sleep bed-arne
+
+say hello 9-16: Carrots, leeks, cabbages. All from Brindel, all pulled up this morning. By me. In the dark.
+say hello: Good day. Do not step on the rows, please. You are standing on a leek.
+say name: Arne. My wife sells the milk on the other side of the well. We wave at each other when it is quiet.
+say work: I grow [vegetables]. People walk past them to get to the ham. Then they get a stomach ache, and come back.
+say vegetables: The [soil] does it. I only keep the snails away and talk to them. To the vegetables. The snails do not listen.
+say soil: Black and heavy by the river, light on the slope. This year something grows at the edge of my field that I never [planted].
+say planted: Silver leaves. It was there one morning, in a straight row, as if somebody had sown it. I left it alone. Signe took a leaf and did not charge me for it, so it must be serious.
+say liv: She laughs at my cabbages. But she married the man who grew them.
+say turnip: You have heard about the turnip. Everybody has. It weighed more than the priest's cat.
+say asleep: Arne lies on the edge of the bed, and has no blanket.
+say goodbye: Eat something green. And tell [Liv] that I have eaten, even if you did not see it. She will ask about the [turnip], too.

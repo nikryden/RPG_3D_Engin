@@ -54,6 +54,20 @@ public static class Synth
         }), 0.6f);
     }
 
+    /// <summary>A blade that is drawn over a wet stone: bright noise that rises, with a thin ring in it.</summary>
+    public static float[] Whet(int seed)
+    {
+        var random = new Random(seed);
+        float root = 2300 + 500 * random.NextSingle(), low = 0, band = 0;
+        return Normalize(Make(1.45f, t =>
+        {
+            float shape = MathF.Pow(MathF.Sin(MathF.PI * MathF.Min(t / 1.45f, 1)), 0.7f), noise = random.NextSingle() * 2 - 1;
+            low += 0.16f * (noise - low);
+            band += (0.45f + 0.25f * t) * (noise - band);
+            return shape * ((band - low) * (0.75f + 0.25f * MathF.Sin(MathF.Tau * 31 * t)) + 0.10f * MathF.Sin(MathF.Tau * (root + 260 * t) * t));
+        }), 0.3f);
+    }
+
     /// <summary>An iron hinge under load: it sticks and slips many times a second, and wood carries the sound.</summary>
     public static float[] Creak(int seed)
     {

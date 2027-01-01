@@ -37,6 +37,8 @@ public sealed class Villager
     /// <summary>Until it is done the daily plan waits.</summary>
     internal Errand? Errand { get; private set; }
     public bool OnErrand => Errand is not null;
+    /// <summary>The model that is carried on the way.</summary>
+    public string? Load => Walking && Errand is null && Climbing is null ? duty?.With : null;
     /// <summary>The mood of the hour, as it shows in the body.</summary>
     public Manner Manner { get; private set; }
     /// <summary>On a ladder, how it is climbed.</summary>
@@ -45,6 +47,8 @@ public sealed class Villager
     public IReadOnlyList<string> Topics => [.. known.Where(t => Card.Answers.Any(a => a.Topic == t))];
 
     /// <summary>Everybody walks a little differently.</summary>
+    private int Lag => Key.Sum(c => c) % 31 * 3;
+    private int waiting;
     private float Pace => (1.18f + 0.08f * (Key.Sum(c => c) % 5)) * Manner.Pace;
 
     internal Villager(string key, PersonCard card, BodyID body, WorldMap map, float hour)
@@ -90,12 +94,13 @@ public sealed class Villager
         if (Manner != mood) Manner = Manner.Mix(Manner, mood, 0.02f);
         Speaking = MathF.Max(Speaking - Physics.Step, 0);
         // Nobody turns back in the middle of the stairs.
-        if (Card.DutyAt(hour) is { } now && now != duty && Errand is null && !Listening && !(Walking && way[next].Going != Going.Walk))
+        // And not everybody sets off in the same moment.
+        if (Card.DutyAt(hour) is { } now && now != duty && Errand is null && !Listening && !(Walking && way[next].Going != Going.Walk) && ++waiting > Lag)
         {
             // Dough goes back into the trough first.
             if (Act == Act.Knead && ActTime > Kneading.Fetch) Begin(Act.Cover);
             if (Act == Act.Cover && ActTime < Kneading.Fetch) return;
-            duty = now;
+            (duty, waiting) = (now, 0);
             if (Goal(map) is { } to) (way, next, waited) = (paths.Find(Position, map.PositionOf(to)), 0, 0);
             Begin(Act.Stand);
         }

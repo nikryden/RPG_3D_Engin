@@ -26,7 +26,7 @@ To put somebody in a world, write `person NAME` in the `.world` file, and a `pla
     say work: I bake for the hamlet. One [oven], five mouths.
     say oven: My grandmother built it.
 
-- `at HOUR ACT PLACE`: from that hour on. Acts: stand, sit, sleep, knead, hoe, chop, warm, talk, mend, forge, grind, wipe, pray, write, drink. People find their own way around walls.
+- `at HOUR ACT PLACE [with MODEL]`: from that hour on. The model is carried on the way there, for example `with market/load-wool`. Acts: stand, sit, sleep, knead, hoe, chop, warm, talk, mend, forge, grind, wipe, pray, write, drink, sell, whet. People find their own way around walls.
 - `mood KIND` or `mood KIND 20-23`: how somebody feels, which shows in the walk and the posture. The first line that fits the hour is used. Moods: calm, glad, proud, sad, tired, angry, afraid. What each one does to the body is a line of numbers in `Manner.cs`.
 - `say TOPIC: TEXT`: the answer to a topic. `say TOPIC 5-10:` counts only between those hours. The first line that fits is used, so special hours come first.
 - A word in `[brackets]` becomes something the player can ask about. It must have an answer in the same file.
@@ -44,6 +44,8 @@ logs come from the place `woodpile`. `knead` needs a `table`, whose trough holds
 | `pray` | 0.36 m from a `church/rail`, whose cushion carries the knees |
 | `write` | 0.68 m in front of a `trade/desk` |
 | `drink` | On a bench 0.78 m from the middle of an `inn/table` |
+| `sell` | 0.72 m behind the middle of a stall. Models named `market/goods-*` show only while somebody sells there |
+| `whet` | 0.63 m from a `smith/grindstone`, with a sword |
 
 Tools are `content/models/tools`; `Crafts.cs` says where they are at each moment. People of different villages live in one
 world: all places of one person must be in the same village. Far from the player they are simply where the hour wants them.

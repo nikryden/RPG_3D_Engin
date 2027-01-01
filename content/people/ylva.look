@@ -1,0 +1,18 @@
+# Keeps the sheep of Ullbo and sells wool and lamb in Aflyn.
+woman
+age 46
+height 1.67
+muscle 0.60
+weight 0.62
+bust 0.5
+race 0 1 0
+face head-round 0.3
+face nose-hump-incr 0.3
+skin middleage_caucasian_female
+eyes grey
+hair long01 #6d4f35
+brows eyebrow005
+wears shoes #3a2a1c
+wears dress #5b4a38 sleeve=0.80
+wears vest #8d8672
+wears belt #33200f

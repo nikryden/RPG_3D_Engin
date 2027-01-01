@@ -1,0 +1,15 @@
+model sword
+# A sword that is being made. The pommel is at the origin, the edge looks along +Z.
+material steel kind=metal color=#b3b7bd rough=0.20 scale=40
+material iron  kind=metal color=#4b4d52 rough=0.45 scale=30
+material grip  kind=cloth color=#3a2a1e rough=0.8 scale=40
+part blade steel cell=0.006
+  union
+    box 0.010 0.64 0.044 at 0 0.50 0
+    box 0.010 0.031 0.031 at 0 0.82 0 rot 45 0 0
+part guard iron cell=0.007
+  union
+    box 0.020 0.020 0.18 at 0 0.175 0
+    sphere 0.020 at 0 0.012 0
+part grip grip cell=0.007
+  cylinder 0.014 0.15 at 0 0.095 0

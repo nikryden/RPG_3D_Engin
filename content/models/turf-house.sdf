@@ -47,13 +47,13 @@ part walls logs cell=0.055
         boards 7.70 8.20 0.25 0.27 at -4.13 4.28 0 rot 0 90 0
       like under
     like holes
-# Clay between and behind the logs.
+# Clay behind the logs. Its face stays 4 cm away from theirs, or both would show through each other.
 part clay plaster cell=0.10
   subtract
     intersect
       box 8.30 10.0 6.90 at 0 4.60 0
       like under
-    box 8.00 12.0 6.60 at 0 5.92 0
+    box 8.12 12.0 6.72 at 0 5.92 0
     like holes
 part trim trim cell=0.045
   union
@@ -90,7 +90,7 @@ part footing footing cell=0.06
           box 8.86 1.17 7.46 at 0 0.085 0
         # steps before the porch, and a base for each post
         box 2.10 0.52 1.10 at 1.5 -0.20 4.05
-    box 8.04 8.00 6.64 at 0 1.00 0
+    box 8.20 8.00 6.80 at 0 1.00 0
     box 1.40 1.05 1.10 at -4.25 0.60 -0.5
     box 1.16 3.00 2.00 at 1.5 1.50 3.5
 part chimney footing cell=0.065

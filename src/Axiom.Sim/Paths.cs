@@ -1,4 +1,6 @@
+using System.Collections.Concurrent;
 using System.Numerics;
+using System.Runtime.CompilerServices;
 using Axiom.Core.Sdf;
 using Axiom.Core.World;
 using Mesh = Axiom.Core.Meshing.Mesh;
@@ -53,6 +55,8 @@ public sealed class Paths
             if (ladder) (foot, top) = (new Ladder(foot, top).At(0), new Ladder(foot, top).Landing);
             links.Add(new(Number(low, from), Number(high, to), foot, top, ladder));
         }
+        first = [0, .. floors.Select((_, i) => floors.Take(i + 1).Sum(f => f.Size))];
+        regions = new(floors, [.. links.Select(l => (l.From, l.To))], first);
     }
 
     private readonly Dictionary<Mesh, (Vector3 Low, Vector3 High)> boxes = [];
@@ -98,25 +102,20 @@ public sealed class Paths
     /// <summary>True if there is a way from one place to another.</summary>
     public bool Leads(Vector3 from, Vector3 to)
     {
-        int here = FloorAt(from), there = FloorAt(to), start = floors[here].NearestFree(Flat(from)), goal = floors[there].NearestFree(Flat(to));
+        int here = FloorAt(from), there = FloorAt(to), start = Nearest(here, Flat(from)), goal = Nearest(there, Flat(to));
         if (start < 0 || goal < 0) return false;
         (start, goal) = (Number(here, start), Number(there, goal));
-        return start == goal || Search(start, goal, Flat(to)).ContainsKey(goal);
+        return Search(start, goal, Flat(to)) is not null;
     }
 
     /// <summary>The corners of the way from one place to another. The last one is always the goal, also when it is a bench or a bed.</summary>
     public List<Corner> Find(Vector3 from, Vector3 to)
     {
         int here = FloorAt(from), there = FloorAt(to);
-        int start = floors[here].NearestFree(Flat(from)), goal = floors[there].NearestFree(Flat(to));
+        int start = Nearest(here, Flat(from)), goal = Nearest(there, Flat(to));
         if (start < 0 || goal < 0) return [new(to, Going.Walk)];
         (start, goal) = (Number(here, start), Number(there, goal));
-        var before = Search(start, goal, Flat(to));
-        if (start != goal && !before.ContainsKey(goal)) return [new(to, Going.Walk)]; // no way: straight ahead, rather than never
-
-        var steps = new List<int> { goal };
-        while (steps[^1] != start) steps.Add(before[steps[^1]]);
-        steps.Reverse();
+        if (Search(start, goal, Flat(to)) is not { } steps) return [new(to, Going.Walk)]; // no way: straight ahead, rather than never
         var way = new List<Corner>();
         var at = Flat(from);
         for (int i = 0; i < steps.Count;)
@@ -138,30 +137,63 @@ public sealed class Paths
         return way;
     }
 
-    private Dictionary<int, int> Search(int start, int goal, Vector2 towards)
+    /// <summary>Notes of one search, kept for the next one. A square counts only if it has the round of this search.</summary>
+    private sealed class Notes(int size)
     {
-        var cost = new Dictionary<int, float> { [start] = 0 };
-        var before = new Dictionary<int, int>();
-        var queue = new PriorityQueue<int, float>();
-        var done = new HashSet<int>();
-        queue.Enqueue(start, 0);
-        while (queue.TryDequeue(out int at, out _))
-        {
-            if (at == goal) break;
-            if (!done.Add(at)) continue;
-            foreach (var (next, far) in floors[at >> 24].Around(at & 0xffffff)) Reach(at >> 24 << 24 | next, far);
-            foreach (var link in links)
-                if (link.From == at) Reach(link.To, 6);
-                else if (link.To == at) Reach(link.From, 6);
+        public readonly float[] Cost = new float[size];
+        public readonly int[] Before = new int[size], Reached = new int[size], Done = new int[size];
+        public readonly PriorityQueue<int, float> Queue = new();
+        public int Round;
+    }
+    private readonly ConcurrentBag<Notes> notes = [];
+    /// <summary>Where the squares of each floor begin in the notes, and how many there are in all.</summary>
+    private readonly int[] first;
+    private readonly Regions regions;
 
-            void Reach(int next, float far)
-            {
-                float total = cost[at] + far;
-                if (cost.TryGetValue(next, out float known) && known <= total) return;
-                (cost[next], before[next]) = (total, at);
-                queue.Enqueue(next, total + Vector2.Distance(floors[next >> 24].Middle(next & 0xffffff), towards));
-            }
+    /// <summary>The nearest free square. Not one in a closed corner behind a bed, if there is a better one.</summary>
+    private int Nearest(int floor, Vector2 p) => floors[floor].NearestFree(p, cell => regions.HasRoom(first[floor] + cell)) is >= 0 and var cell ? cell : floors[floor].NearestFree(p);
+
+    /// <summary>The squares from the start to the goal, or null if there is no way.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
+    private List<int>? Search(int start, int goal, Vector2 towards)
+    {
+        if (!regions.Joined(Index(start), Index(goal))) return null;
+        if (!notes.TryTake(out var n)) n = new(first[^1]);
+        n.Round++;
+        n.Queue.Clear();
+        Reach(start, start, 0);
+        Span<(int Cell, float Far)> around = stackalloc (int, float)[8];
+        while (n.Queue.TryDequeue(out int at, out _) && at != goal)
+        {
+            if (n.Done[Index(at)] == n.Round) continue;
+            n.Done[Index(at)] = n.Round;
+            float cost = n.Cost[Index(at)];
+            int count = floors[at >> 24].Around(at & 0xffffff, around);
+            foreach (var (next, far) in around[..count]) Reach(at >> 24 << 24 | next, at, cost + far);
+            foreach (var link in links)
+                if (link.From == at) Reach(link.To, at, cost + 6);
+                else if (link.To == at) Reach(link.From, at, cost + 6);
         }
-        return before;
+        List<int>? steps = null;
+        if (n.Reached[Index(goal)] == n.Round)
+        {
+            steps = [goal];
+            while (steps[^1] != start) steps.Add(n.Before[Index(steps[^1])]);
+            steps.Reverse();
+        }
+        notes.Add(n);
+        return steps;
+
+        int Index(int number) => first[number >> 24] + (number & 0xffffff);
+        void Reach(int next, int from, float total)
+        {
+            int i = Index(next);
+            if (n.Reached[i] == n.Round && n.Cost[i] <= total) return;
+            (n.Reached[i], n.Cost[i], n.Before[i]) = (n.Round, total, from);
+            // Squares are left in eight directions, so this is the shortest that the rest can be. The little more
+            // prefers what is closer to the goal: ways become hardly longer, and are found much sooner.
+            var rest = Vector2.Abs(floors[next >> 24].Middle(next & 0xffffff) - towards);
+            n.Queue.Enqueue(next, total + 1.1f * (MathF.Max(rest.X, rest.Y) + 0.4142f * MathF.Min(rest.X, rest.Y)));
+        }
     }
 }

@@ -1,0 +1,21 @@
+person Liv
+work milkmaid
+mood glad
+
+at 5 stand pen-liv
+at 6 sell stall-liv with market/load-milk
+at 16 warm hearth-liv with market/basket
+at 20:30 sleep bed-liv
+
+say hello 9-16: Fresh milk, still warm from walking! Cheese from last autumn, and it is not sorry.
+say hello: Hello! You will have to talk while I walk, the cows do not wait.
+say name: Liv. Brindel is ours, mine and [Arne's]. He grows what stands still, and I look after what moves.
+say work: Four [cows], morning and evening, and then [cheese] until my arms fall off.
+say cows: Rosa, Stubborn, Cloud, and the one without a name. She does not come when I call her, so it makes no difference.
+say cheese: The big ones have slept for a year. The pale one is young and easily led. Take the big one.
+say arne's: Arne is over there, with the cabbages. He proposed to me with a turnip. It was a very large turnip.
+say milk: It turned sour three days in a row, every time the [fog] came down from the hills. My grandmother would have put iron under the door. So I did. Ragna gave me a horseshoe and did not laugh.
+say fog: It comes without wind, and it goes around the church. Around it, like water around a stone.
+say asleep: Liv lies on most of the blanket.
+say goodbye: Greet [Arne] from me, he forgets to eat. And drink your [milk]!
+say arne: Tall, green shirt, earth on his knees. You cannot miss him. I tried.

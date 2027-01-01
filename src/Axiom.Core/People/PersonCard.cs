@@ -3,8 +3,8 @@ using System.Text.RegularExpressions;
 
 namespace Axiom.Core.People;
 
-/// <summary>From an hour of the day on, somebody does something at a place of the world.</summary>
-public sealed record Duty(float Hour, Act Act, string Place);
+/// <summary>From an hour of the day on, somebody does something at a place of the world. On the way there a thing can be carried.</summary>
+public sealed record Duty(float Hour, Act Act, string Place, string? With = null);
 
 /// <summary>An answer to a topic. It may only be given during some hours.</summary>
 public sealed record Answer(string Topic, string Text, float From = 0, float To = 24)
@@ -67,7 +67,8 @@ public sealed partial record PersonCard(string Name, string Work, IReadOnlyList<
                         break;
                     case "at":
                         if (!Enum.TryParse<Act>(w[2], true, out var act) || char.IsDigit(w[2][0])) throw new FormatException($"nobody can '{w[2]}'");
-                        day.Add(new(Hour(w[1]), act, w[3]));
+                        if (w.Length > 4 && w[4] != "with") throw new FormatException($"unknown word '{w[4]}'");
+                        day.Add(new(Hour(w[1]), act, w[3], w.Length > 4 ? w[5] : null));
                         break;
                     case "say":
                         int colon = line.IndexOf(": ", StringComparison.Ordinal);

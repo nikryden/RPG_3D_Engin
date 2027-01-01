@@ -1,0 +1,25 @@
+model load-greens
+# A basket with cabbages, carrots and leeks.
+material green  kind=foliage color=#7fa155 rough=0.5
+material leaf   kind=foliage leaf=lance color=#5f8f3a rough=0.5
+material carrot kind=plain color=#c8642a rough=0.5
+material white  kind=plain color=#d8dcc2 rough=0.45
+use market/basket at 0 0 0
+part cabbages green cell=0.016 solid=no
+  union
+    sphere 0.105 at -0.09 0.29 0.05
+    sphere 0.100 at 0.09 0.29 0.08
+part carrots carrot cell=0.009 solid=no
+  row 4 0.035
+    cone 0.006 0.020 0.17 at 0.02 0.30 -0.09 rot 80 20 0
+part leeks white cell=0.011 solid=no
+  row 3 0.036
+    capsule 0.015 0.26 at -0.10 0.33 -0.10 rot 66 -14 0
+grow heads green density=560 length=0.10 width=0.085 depth=0.03 seed=2
+  union
+    sphere 0.105 at -0.09 0.29 0.05
+    sphere 0.100 at 0.09 0.29 0.08
+grow tops leaf density=420 length=0.17 width=0.022 depth=0.05 seed=3
+  union
+    pebble 0.14 0.05 0.05 at 0.05 0.32 -0.17
+    pebble 0.12 0.05 0.05 at -0.13 0.40 -0.21

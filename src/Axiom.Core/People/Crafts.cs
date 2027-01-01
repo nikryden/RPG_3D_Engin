@@ -38,6 +38,7 @@ public static class Crafts
                 yield return ("cloth", new(at, at + Vector3.UnitY, Vector3.UnitZ));
                 break;
             case Act.Write: yield return ("quill", Quill(time)); break;
+            case Act.Whet: yield return ("sword", Sword(time)); break;
             case Act.Drink: yield return ("mug", Mug(s, time)); break;
         }
     }
@@ -49,7 +50,8 @@ public static class Crafts
     public static Stance At(Skeleton s, Act act, float time) => act switch
     {
         Act.Forge => Forge(s, time), Act.Heat => Heat(s, time), Act.Grind => Grind(s, time), Act.Wipe => Wipe(s, time),
-        Act.Pray => Pray(s, time), Act.Write => Write(s, time), _ => Drink(s, time),
+        Act.Pray => Pray(s, time), Act.Write => Write(s, time),
+        Act.Sell => Market.Sell(s, time), Act.Whet => Whet(s, time), _ => Drink(s, time),
     };
 
     private static float Wave(float time, float seconds, float shift = 0) => MathF.Sin((time / seconds + shift) * MathF.Tau);
@@ -224,6 +226,39 @@ public static class Crafts
         stance.Left.Hand = new(0.17f, 0.935f, 0.42f);
         (stance.Left.Flat, stance.Left.Raised, stance.Left.Curl) = (0.9f, 0.25f, 0.18f);
         (stance.Left.Elbow, stance.Right.Elbow) = (new(0.9f, -0.3f, -0.8f), new(-0.9f, -0.3f, -0.8f));
+        return stance;
+    }
+
+    /// <summary>Seconds for one pull of a blade over the stone, and when it begins to touch.</summary>
+    public const float Pull = 2.6f, Touch = 0.35f;
+
+    private static Acts.Shaft Sword(float time)
+    {
+        // It lies across the wheel, and is drawn from the hilt to the point. Then it is lifted and goes back.
+        float t = time % Pull, along = Smooth(Touch, 1.75f, t) - Smooth(1.95f, Pull, t), lifted = MathF.Sin(MathF.PI * Math.Clamp((t - 1.75f) / (Pull - 1.75f), 0, 1));
+        var hilt = new Vector3(-0.27f - 0.24f * along, 1.005f + 0.05f * lifted, 0.36f - 0.02f * lifted);
+        // Now and then it is held up to the light.
+        float look = During(time, Pull * 6, Pull * 5 + 0.3f, Pull * 6 - 0.9f, 0.5f);
+        hilt = Vector3.Lerp(hilt, new(-0.20f, 1.14f, 0.33f), look);
+        var way = Vector3.Normalize(Vector3.Lerp(new(1, 0.02f, 0.02f), new(0.55f, 0.60f, 0.45f), look));
+        return new(hilt, hilt + way * 0.88f, Vector3.Normalize(new(0, -0.6f, 1)));
+    }
+
+    /// <summary>Stands at a grindstone and sharpens a sword, one hand at the hilt and one flat on the blade.</summary>
+    private static Stance Whet(Skeleton s, float time)
+    {
+        var stance = Acts.At(s, Act.Stand, time);
+        var sword = Sword(time);
+        float look = During(time, Pull * 6, Pull * 5 + 0.3f, Pull * 6 - 0.9f, 0.5f);
+        stance.Spine.X += 0.16f - 0.12f * look;
+        stance.Chest.X += 0.12f - 0.10f * look;
+        stance.Look = new(0.10f * look, 0.62f - 0.50f * look);
+        stance.Right.Hand = Vector3.Lerp(sword.Butt, sword.Head, 0.06f) + new Vector3(-0.045f, 0.015f, -0.075f);
+        stance.Right.Curl = 1.25f;
+        stance.Left.Hand = Vector3.Lerp(Vector3.Lerp(sword.Butt, sword.Head, 0.66f) + new Vector3(0.03f, 0.045f, -0.085f), new(0.26f, 0.93f, 0.20f), look);
+        (stance.Left.Flat, stance.Left.Curl) = (0.8f * (1 - look), 0.35f);
+        (stance.Left.Elbow, stance.Right.Elbow) = (new(0.9f, -0.3f, -1), new(-0.9f, -0.3f, -1));
+        stance.HandsFixed = 1;
         return stance;
     }
 

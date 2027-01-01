@@ -1,0 +1,23 @@
+person Bo
+work pig farmer
+mood glad
+
+at 5 stand pen-bo
+at 6 sell stall-bo with market/load-meat
+at 12 drink inn-bo
+at 13 sell stall-bo
+at 16 warm hearth-bo with market/basket
+at 20:30 sleep bed-bo
+
+say hello 9-12: Ham! Sausage! Bacon that would make a bishop weep! Oh, hello. Ham?
+say hello 13-16: Nearly sold out, my friend. I say that to everybody, but this time half of it is true.
+say hello: Evening. If you smell something, that is money.
+say name: Bo, from Grisla. Two dozen pigs, one wife who left, and one brother-in-law who did not.
+say work: I raise [pigs], smoke them, and sell them. In that order. My father tried another order once.
+say pigs: Cleverer than dogs, cleaner than children. Give them a warm wall, a mud hole and something to dig in, and they are happier than any king.
+say sausages: Pork, salt, thyme, and the [secret]. Gorm buys twenty every morning for his soup, and thinks that nobody knows.
+say secret: Apples. There, now you know it, and I have to trust you. Do not tell Gorm. He thinks that it is a spell.
+say digging: My old sow digs only in one place. Every day, the same hole. I filled it with stones, and in the morning the stones lay beside it in a [ring].
+say ring: A neat one, like the big stones in the south. I am a simple man. I moved the fence.
+say asleep: Bo sleeps with his mouth open, and smiles.
+say goodbye: Come back for [sausages]! And if you ever want to buy a sow who likes [digging], I know one.

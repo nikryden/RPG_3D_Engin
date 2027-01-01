@@ -41,13 +41,13 @@ part walls logs cell=0.055
   subtract
     intersect
       union
-        boards 9.10 6.60 0.25 0.27 at 0 3.45 3.44
-        boards 9.10 6.60 0.25 0.27 at 0 3.45 -3.44
-        boards 7.70 8.20 0.25 0.27 at 4.13 4.28 0 rot 0 90 0
-        boards 7.70 8.20 0.25 0.27 at -4.13 4.28 0 rot 0 90 0
+        boards 9.10 6.60 0.20 0.27 at 0 3.45 3.465
+        boards 9.10 6.60 0.20 0.27 at 0 3.45 -3.465
+        boards 7.70 8.20 0.20 0.27 at 4.155 4.28 0 rot 0 90 0
+        boards 7.70 8.20 0.20 0.27 at -4.155 4.28 0 rot 0 90 0
       like under
     like holes
-# Clay between and behind the logs.
+# Clay behind the logs. Its face stays 4 cm away from theirs, or both would show through each other.
 part clay plaster cell=0.10
   subtract
     intersect

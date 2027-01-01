@@ -1,0 +1,60 @@
+model goods-greens
+# Crates of cabbages, carrots, turnips, onions and leeks, and pumpkins. Goods show only while somebody sells.
+material crate  kind=wood color=#9a7c55 rough=0.85 scale=9
+material green  kind=foliage color=#7fa155 rough=0.5
+material leaf   kind=foliage leaf=lance color=#5f8f3a rough=0.5
+material carrot kind=plain color=#c8642a rough=0.5
+material root   kind=plain color=#d8c3c6 rough=0.5
+material onion  kind=plain color=#b9773a rough=0.35
+material white  kind=plain color=#d8dcc2 rough=0.45
+material gourd  kind=plain color=#c9722a rough=0.5
+form crate
+  subtract
+    box 0.50 0.15 0.62
+    box 0.46 0.15 0.58 at 0 0.03 0
+part crates crate cell=0.02 solid=no
+  row 3 0.55
+    like crate at -0.25 0.90 0.04
+part cabbages green cell=0.018 solid=no
+  row 2 0.22
+    union
+      sphere 0.105 at -0.80 0.98 0.20
+      sphere 0.110 at -0.80 0.98 -0.02
+      sphere 0.105 at -0.80 0.98 -0.19
+part carrots carrot cell=0.010 solid=no
+  row 7 0.055
+    union
+      cone 0.006 0.022 0.20 at -0.25 0.965 0.22 rot 84 4 0
+      cone 0.006 0.022 0.19 at -0.24 0.995 0.16 rot 84 -6 0
+part leeks white cell=0.011 solid=no
+  row 7 0.06
+    capsule 0.017 0.24 at -0.25 0.97 -0.15 rot 80 3 0
+part turnips root cell=0.014 solid=no
+  row 4 0.105
+    union
+      pebble 0.11 0.10 0.11 at 0.30 0.965 0.24
+      pebble 0.11 0.10 0.11 at 0.32 0.97 0.13
+part onions onion cell=0.013 solid=no
+  row 5 0.085
+    union
+      pebble 0.085 0.085 0.085 at 0.30 0.965 -0.03
+      pebble 0.085 0.085 0.085 at 0.31 0.965 -0.12
+      pebble 0.085 0.085 0.085 at 0.29 0.97 -0.20
+part pumpkins gourd cell=0.016 solid=no
+  union
+    ring 8 at 0.84 0.93 0.16
+      pebble 0.16 0.20 0.12 at 0.055 0 0
+    ring 8 at 0.86 0.915 -0.14
+      pebble 0.13 0.17 0.10 at 0.045 0 0
+grow heads green density=480 length=0.11 width=0.09 depth=0.03 seed=2
+  row 2 0.22
+    union
+      sphere 0.105 at -0.80 0.98 0.20
+      sphere 0.110 at -0.80 0.98 -0.02
+      sphere 0.105 at -0.80 0.98 -0.19
+grow tops leaf density=300 length=0.17 width=0.022 depth=0.05 seed=3
+  union
+    box 0.42 0.05 0.06 at -0.25 0.99 0.07
+    box 0.42 0.05 0.06 at -0.25 1.00 -0.27
+grow crowns leaf density=260 length=0.13 width=0.035 depth=0.05 seed=4
+  box 0.40 0.04 0.16 at 0.30 1.01 0.18

@@ -1,0 +1,21 @@
+model load-meat
+# A basket with two hams in linen and a string of sausages.
+material ham   kind=plain color=#7a4632 rough=0.5
+material rind  kind=plain color=#5f3326 rough=0.45
+material linen kind=cloth color=#cfc5ac rough=0.95 scale=18
+use market/basket at 0 0 0
+part linen linen cell=0.016 solid=no
+  crooked 0.02 0.12
+    cylinder 0.215 0.03 at 0 0.245 0
+part hams ham cell=0.014 solid=no
+  union
+    smooth 0.04
+      pebble 0.20 0.16 0.27 at -0.07 0.30 0.02 rot 0 20 0
+      capsule 0.026 0.22 at -0.01 0.33 -0.16 rot 70 20 0
+    smooth 0.04
+      pebble 0.18 0.15 0.24 at 0.10 0.30 0.03 rot 0 -25 0
+      capsule 0.024 0.20 at 0.04 0.33 -0.13 rot 70 -25 0
+part sausages rind cell=0.011 solid=no
+  union
+    capsule 0.022 0.15 at -0.05 0.385 0.10 rot 0 30 90
+    capsule 0.022 0.15 at 0.08 0.385 0.12 rot 0 -15 90

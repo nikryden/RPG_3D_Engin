@@ -1,0 +1,21 @@
+person Ylva
+work shepherd
+mood calm
+
+at 5 stand pen-ylva
+at 6:30 sell stall-ylva with market/load-wool
+at 16 warm hearth-ylva with market/basket
+at 20:30 sleep bed-ylva
+
+say hello 9-16: Feel that! Go on, feel it. That was running about on four legs last week.
+say hello: Mind the gate. Fifteen sheep, and every one of them can count to open.
+say name: Ylva, of Ullbo. The farm is north of the village, where the bleating comes from.
+say work: I keep [sheep]. The wool is mine, the yarn is mine, and the [lamb] on the board was a friend. I do not think about it on market days.
+say sheep: You shear them before summer, or they drop it on every fence in the land. In the winter they stand in the wind and look at you as if it was your idea.
+say wool: White for cloaks, brown for people who sit in mud. The blue I dye myself, and no, I will not say with what. It [smells].
+say smells: Well, it does. Ask anybody who lived downwind.
+say lamb: Shoulder and ribs today. Roast it slowly with garlic, and give the bones to the dog, or he will take them.
+say price: A skein for a loaf, a fleece for a good knife. I like things better than coins. Nobody has ever been warm in [wool] made of coins.
+say flock: They have stopped going near the north wall of the pasture. All fifteen, in a neat half circle, looking at nothing. I looked too. I went home early that day.
+say asleep: Ylva counts sheep. She has reached four hundred, and she only has fifteen.
+say goodbye: Ask me about the [price] when you get cold. And if you know something about animals, ask about my [flock].

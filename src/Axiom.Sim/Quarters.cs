@@ -9,7 +9,7 @@ namespace Axiom.Sim;
 /// </summary>
 public sealed class Quarters
 {
-    private const float Together = 60, Largest = 260, Margin = 14, Soon = 330, Near = 190;
+    private const float Together = 60, Largest = 300, Margin = 14, Soon = 330, Near = 190;
 
     private sealed class Quarter(Vector2 min, Vector2 max)
     {

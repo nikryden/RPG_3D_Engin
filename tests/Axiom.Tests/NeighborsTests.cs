@@ -76,6 +76,22 @@ public class NeighborsTests
     }
 
     [Fact]
+    public void AWayLeadsToEveryPlaceAndBack()
+    {
+        using var world = Start(12);
+        var square = world.Map.PositionOf(new Place(Market.X, Market.Y));
+        foreach (string name in Aflyn)
+        {
+            var ways = world.Village.Quarters!.AroundPerson(name, Market)!;
+            foreach (string place in world.Village.People.First(p => p.Key == name).Card.Day.Select(d => d.Place).Distinct())
+            {
+                var at = world.Map.PositionOf(world.Map.Places[place]);
+                Assert.True(ways.Leads(square, at) && ways.Leads(at, square), $"{name} is shut in at {place}");
+            }
+        }
+    }
+
+    [Fact]
     public void TheCouncilMeetsAtNoon()
     {
         using var world = Start(10.9f);

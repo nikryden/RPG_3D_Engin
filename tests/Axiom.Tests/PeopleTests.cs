@@ -8,7 +8,7 @@ namespace Axiom.Tests;
 public class PeopleTests
 {
     [Theory]
-    [InlineData(Act.Forge), InlineData(Act.Heat), InlineData(Act.Grind), InlineData(Act.Wipe), InlineData(Act.Write), InlineData(Act.Drink)]
+    [InlineData(Act.Forge), InlineData(Act.Heat), InlineData(Act.Grind), InlineData(Act.Wipe), InlineData(Act.Write), InlineData(Act.Drink), InlineData(Act.Whet)]
     public void ToolsStayInTheHandAndDoNotJump(Act act)
     {
         var s = Body.Load(Path.Combine(Repo.Root, "content", "people", "ragna.body"), _ => null!).Skeleton;

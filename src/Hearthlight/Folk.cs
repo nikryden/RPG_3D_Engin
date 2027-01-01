@@ -78,8 +78,8 @@ internal sealed class Folk : IDisposable
     private void AddVillager(Scene scene, GameWorld world, Villager person, float between, float seconds)
     {
         var figure = figures[person.Key];
-        bool attentive = person.Listening || Vector3.Distance(person.Position, world.Player.Position) < 3.2f && person.Act is not (Act.Chop or Act.Hoe or Act.Forge or Act.Heat or Act.Pray);
-        bool chatting = person.Act == Act.Talk && !person.Walking;
+        bool attentive = person.Listening || Vector3.Distance(person.Position, world.Player.Position) < 3.2f && person.Act is not (Act.Chop or Act.Hoe or Act.Forge or Act.Heat or Act.Pray or Act.Whet);
+        bool chatting = person.Act is (Act.Talk or Act.Sell) && !person.Walking;
         var at = person.PositionAt(between);
         bool close = Vector3.DistanceSquared(at, world.Player.Position) < 24 * 24;
         var motion = new Motion(at, person.FacingAt(between))
@@ -87,14 +87,22 @@ internal sealed class Folk : IDisposable
             Stride = person.StrideAt(between), Speed = person.Speed, ActTime = person.ActTime + between * Physics.Step, Climb = person.Climbing, Ground = close ? Footing(world, at) : null, Flight = world.FlightAt(at, person.FacingAt(between)), Manner = person.Manner,
             Act = person.Listening && person.Act != Act.Sleep && !Crafts.Seated(person.Act) ? person.Speaking > 0 ? Act.Talk : Act.Stand : person.Act,
             // In a talk between neighbors, one speaks and the other listens.
-            Speaking = person.Speaking > 0 || chatting && MathF.Sin(world.Time * 0.9f + (person.Key.Length % 2) * MathF.PI) > 0.1f,
+            Speaking = person.Speaking > 0 || chatting && Turn(world, person) > 0.1f,
             LookAt = attentive ? world.Player.PositionAt(between) + new Vector3(0, 1.6f, 0) : Neighbor(world, person, chatting),
         };
         var cutter = world.Village.Woodcutters.FirstOrDefault(w => w.Person == person);
         var arms = Lifting.Arms(person.Act, motion.ActTime);
         // Hands close around a full armful, and around the first piece where it lies.
+        var load = person.Load is { } thing && models.Has(thing) ? models.Baked[thing] : null;
+        // A load is held in front with both arms, its bottom at the height of the belt.
+        if (load is not null) motion = motion with { Carried = new(Vector3.Transform(Held, Place(motion)), load.Bounds.Size.X / 2) };
         if (cutter?.Arms > 0) motion = motion with { Carried = new(Vector3.Transform(arms, Place(motion)), 0.13f) };
         Draw(scene, world, figure, motion, seconds);
+        if (load is not null)
+        {
+            var hands = (figure.Mover.Hand(1).At + figure.Mover.Hand(-1).At) / 2;
+            scene.Add(models[person.Load!], Matrix4x4.CreateTranslation(0, hands.Y - 0.14f, MathF.Max(hands.Z, load.Bounds.Size.Z / 2 + 0.13f)) * Place(motion));
+        }
         if (cutter?.Arms > 0) DrawArmful(scene, figure.Mover, cutter, Place(motion));
         if (!person.Walking && motion.Act == person.Act)
         {
@@ -116,13 +124,27 @@ internal sealed class Folk : IDisposable
         }
     }
 
+    private static readonly Vector3 Held = new(0, 1.02f, 0.36f);
+
+    /// <summary>Above zero while it is the turn of somebody to speak. Of two who talk together, one waits for the other.</summary>
+    private static float Turn(GameWorld world, Villager person)
+    {
+        var other = Partner(world, person);
+        bool second = other is not null && string.CompareOrdinal(other.Key, person.Key) < 0;
+        // Alone behind a stall, a call now and then is enough.
+        return other is null && person.Act == Act.Sell ? MathF.Sin(world.Time * 0.9f) - 0.8f : MathF.Sin(world.Time * 0.9f + (second ? MathF.PI : 0));
+    }
+
+    private static Villager? Partner(GameWorld world, Villager person) => world.Village.People
+        .Where(p => p != person && Vector3.DistanceSquared(p.Position, person.Position) < 2.5f * 2.5f && !p.Walking).MinBy(p => Vector3.DistanceSquared(p.Position, person.Position));
+
     /// <summary>What feet stand on around a place.</summary>
     private static Func<float, float, float> Footing(GameWorld world, Vector3 at) => (x, z) => world.FootingAt(x, z, at.Y);
 
     private static Vector3 Eyes(Villager person) => person.Position + new Vector3(0, Crafts.Seated(person.Act) ? 1.2f : person.Act == Act.Sleep ? 0.3f : 1.55f, 0);
 
     private static Vector3? Neighbor(GameWorld world, Villager person, bool chatting) =>
-        chatting && world.Village.People.Where(p => p != person && Vector3.Distance(p.Position, person.Position) < 2.5f).FirstOrDefault() is { } other ? Eyes(other) : null;
+        chatting && Partner(world, person) is { } other ? Eyes(other) : null;
 
     private static Matrix4x4 Place(in Motion m) => Matrix4x4.CreateRotationY(m.Facing) * Matrix4x4.CreateTranslation(m.Position);
 

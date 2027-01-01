@@ -3,7 +3,7 @@ using System.Numerics;
 namespace Axiom.Core.People;
 
 /// <summary>What somebody can be doing. The names are used in people files.</summary>
-public enum Act { Stand, Sit, Sleep, Knead, Hoe, Chop, Warm, Talk, Mend, Lift, Pick, Put, Cover, Forge, Heat, Grind, Wipe, Pray, Write, Drink }
+public enum Act { Stand, Sit, Sleep, Knead, Hoe, Chop, Warm, Talk, Mend, Lift, Pick, Put, Cover, Forge, Heat, Grind, Wipe, Pray, Write, Drink, Sell, Whet }
 
 /// <summary>The movements that belong to work and rest. Time is in seconds. Everything repeats.</summary>
 public static class Acts
@@ -17,7 +17,7 @@ public static class Acts
     public static Stance At(Skeleton s, Act act, float time) => act switch
     {
         Act.Sit => Sit(s, time), Act.Sleep => Sleep(s, time), Act.Knead or Act.Cover => Kneading.At(s, act, time), Act.Hoe => Hoe(s, time), Act.Chop => Chopping.At(s, time),
-        Act.Forge or Act.Heat or Act.Grind or Act.Wipe or Act.Pray or Act.Write or Act.Drink => Crafts.At(s, act, time),
+        Act.Forge or Act.Heat or Act.Grind or Act.Wipe or Act.Pray or Act.Write or Act.Drink or Act.Sell or Act.Whet => Crafts.At(s, act, time),
         Act.Warm => Warm(s, time), Act.Talk => Talk(s, time), Act.Mend => Mend(s, time), Act.Lift => Lift(s, time), Act.Pick or Act.Put => Lifting.At(s, act, time), _ => Stand(s, time),
     };
 

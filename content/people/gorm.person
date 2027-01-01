@@ -3,7 +3,7 @@ work innkeeper
 mood glad
 
 at 7:30 wipe bar-gorm
-at 10 stand door-gorm
+at 9:30 talk market-meat
 at 11 sit seat-gorm
 at 12:30 wipe bar-gorm
 at 15 stand casks-gorm

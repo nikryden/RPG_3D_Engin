@@ -1,0 +1,54 @@
+model goods-meat
+# Hams and sausages under the awning, bacon and chops on the table. Goods show only while somebody sells.
+material ham   kind=plain color=#7a4632 rough=0.5
+material rind  kind=plain color=#5f3326 rough=0.45
+material pork  kind=plain color=#a9685c rough=0.5
+material fat   kind=plain color=#dcc9b4 rough=0.5
+material board kind=wood  color=#9a7a52 rough=0.7 scale=10
+material iron  kind=metal color=#70737a rough=0.35 scale=30
+material rope  kind=straw color=#8a744e rough=0.9
+part strings rope cell=0.008 solid=no
+  union
+    row 2 0.30
+      cylinder 0.006 0.16 at -0.84 1.94 0.88
+    row 5 0.095
+      cylinder 0.006 0.14 at 0.86 1.95 0.88
+part hams ham cell=0.016 solid=no
+  row 2 0.30
+    smooth 0.05
+      pebble 0.22 0.32 0.16 at -0.84 1.62 0.88
+      capsule 0.028 0.28 at -0.84 1.77 0.88
+part sausages rind cell=0.012 solid=no
+  row 5 0.095
+    union
+      capsule 0.024 0.22 at 0.86 1.77 0.88 rot 0 0 4
+      capsule 0.024 0.22 at 0.86 1.55 0.88 rot 0 0 -5
+part board board cell=0.02 solid=no
+  union
+    box 0.70 0.03 0.46 at -0.62 0.84 0.05
+    box 0.62 0.03 0.44 at 0.66 0.84 0.05 rot 0 5 0
+part joints ham cell=0.016 solid=no
+  union
+    smooth 0.05
+      pebble 0.28 0.19 0.34 at -0.78 0.94 0.02 rot 0 20 0
+      capsule 0.030 0.20 at -0.72 0.95 0.21 rot 80 20 0
+    pebble 0.20 0.13 0.20 at -0.44 0.91 -0.05
+part sausage-ring rind cell=0.012 solid=no
+  union
+    torus 0.11 0.022 at 0.02 0.845 0.08
+    torus 0.07 0.022 at 0.03 0.875 0.07
+part bacon pork cell=0.012 solid=no
+  union
+    box 0.30 0.030 0.17 at 0.54 0.870 0.08 rot 0 5 0
+    box 0.30 0.022 0.17 at 0.54 0.925 0.08 rot 0 5 0
+    row 3 0.10
+      pebble 0.09 0.045 0.15 at 0.84 0.872 0.05
+part fat fat cell=0.012 solid=no
+  union
+    box 0.30 0.028 0.17 at 0.54 0.899 0.08 rot 0 5 0
+    row 3 0.10
+      capsule 0.014 0.09 at 0.84 0.885 -0.03 rot 0 0 90
+part cleaver iron cell=0.008 solid=no
+  box 0.20 0.008 0.09 at -0.47 0.862 0.21 rot 0 15 0
+part handle board cell=0.010 solid=no
+  cylinder 0.014 0.12 at -0.31 0.868 0.17 rot 0 15 90

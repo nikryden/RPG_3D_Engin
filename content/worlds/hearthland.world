@@ -1145,6 +1145,16 @@ thing inn/table at -254.900 0.050 -1044.100 turn 0.0 scale 1 fixed
 thing inn/table at -254.900 0.050 -1047.900 turn 0.0 scale 1 fixed
 thing inn/table at -252.400 0.050 -1044.100 turn 0.0 scale 1 fixed
 thing inn/table at -248.100 0.050 -1044.100 turn 0.0 scale 1 fixed
+thing market/stall-wool at -239.000 0.000 -1027.000 turn -35.0 scale 1 fixed
+thing market/goods-wool at -239.000 0.000 -1027.000 turn -35.0 scale 1 fixed
+thing market/stall-milk at -235.500 0.000 -1021.000 turn -75.0 scale 1 fixed
+thing market/goods-milk at -235.500 0.000 -1021.000 turn -75.0 scale 1 fixed
+thing market/stall-meat at -250.000 0.000 -1028.000 turn 15.0 scale 1 fixed
+thing market/goods-meat at -250.000 0.000 -1028.000 turn 15.0 scale 1 fixed
+thing market/stall-greens at -240.500 0.000 -1008.500 turn -150.0 scale 1 fixed
+thing market/goods-greens at -240.500 0.000 -1008.500 turn -150.0 scale 1 fixed
+thing market/stall-weapons at -247.500 0.000 -1007.000 turn 172.0 scale 1 fixed
+thing market/goods-weapons at -247.500 0.000 -1007.000 turn 172.0 scale 1 fixed
 thing home/rug at -255.900 0.050 -1046.500 turn 90.0 scale 1 fixed
 thing barrel at -248.000 0.050 -1048.900 turn 0.0 scale 1 fixed
 thing barrel at -247.200 0.050 -1048.950 turn 30.0 scale 1 fixed
@@ -1218,11 +1228,6 @@ thing well at -246.000 0.000 -1018.000 turn 0.0 scale 1 fixed
 thing great-oak at -259.000 -0.100 -1009.500 turn 30.0 scale 0.62 fixed
 thing bench at -259.000 0.000 -1012.400 turn 0.0 scale 1 fixed
 thing bench at -256.200 0.000 -1009.400 turn 90.0 scale 1 fixed
-thing stall at -239.000 0.000 -1027.000 turn 20.0 scale 1 fixed
-thing stall at -235.500 0.000 -1021.000 turn 65.0 scale 1 fixed
-thing stall at -250.000 0.000 -1028.000 turn 0.0 scale 1 fixed
-thing stall at -240.500 0.000 -1008.500 turn 170.0 scale 1 fixed
-thing stall at -247.500 0.000 -1007.000 turn -175.0 scale 1 fixed
 thing crate at -237.100 0.000 -1027.400 turn 12.0 scale 1 fixed
 thing barrel at -252.000 0.000 -1028.200 turn 1.5 scale 1 fixed
 thing pumpkins at -234.200 0.000 -1018.600 turn 5.9 scale 1 fixed
@@ -2286,7 +2291,7 @@ thing field/barley at -103.900 0.000 -1257.000 turn 0.0 scale 1 fixed
 thing field/barley at -101.880 0.000 -1257.000 turn 0.0 scale 1 fixed
 thing town/mill at -88.000 0.010 -1024.000 turn -100.0 scale 1 fixed
 thing town/mill-roof at -88.000 0.010 -1024.000 turn -100.0 scale 1 fixed
-thing town/mill-sails at -97.218 3.875 -1025.625 turn -100.0 scale 1 fixed
+thing town/mill-sails at -91.841 9.310 -1024.677 turn -100.0 scale 1 fixed
 thing oak-door at -90.770 0.010 -1025.047 turn -100.0 scale 1 fixed
 thing trade/sacks at -92.982 0.000 -1022.238 turn -80.0 scale 1 fixed
 thing farm/cart at -92.513 0.000 -1030.076 turn -70.0 scale 1 fixed
@@ -4117,7 +4122,7 @@ thing town/bridge at 950.000 1.911 -920.000 turn 90.0 scale 1 fixed
 thing town/bridge at 1823.750 2.105 -766.000 turn 0.0 scale 1 fixed
 thing town/bridge at 1150.000 2.563 -2301.500 turn 90.0 scale 1 fixed
 thing town/bridge at 402.500 1.678 -2538.000 turn 0.0 scale 1 fixed
-thing town/bridge at -312.590 2.031 -1154.513 turn 20.0 scale 1 fixed
+thing town/bridge at -312.590 2.142 -1154.513 turn -22.0 scale 1 fixed
 thing town/jetty at 1520.000 -0.915 -1678.500 turn 90.0 scale 1 fixed
 thing town/jetty at 1520.000 -0.139 -1670.500 turn 90.0 scale 1 fixed
 thing town/jetty at 1520.000 1.161 -1662.500 turn 90.0 scale 1 fixed
@@ -4244,6 +4249,33 @@ place stall-tove at -250.000 0 -1025.600 turn 180.0
 place stalls-tove at -247.600 0 -1009.500 turn 0.0
 place street-ragna at -267.000 0 -1004.200 turn 90.0
 place well-signe at -247.350 0 -1018.000 turn 90.0
+place bed-arne at -51.750 3.32 -1103.160 turn 90.0
+place bed-bo at -78.600 3.28 -976.950 turn 90.0
+place bed-liv at -51.750 3.32 -1102.440 turn 90.0
+place bed-toren at -287.400 3.28 -1029.647 turn 98.6
+place bed-ylva at -208.900 3.28 -1194.950 turn 90.0
+place field-arne at -29.600 0 -1051.500 turn 90.0
+place hearth-arne at -52.250 0 -1101.950 turn -90.0
+place hearth-bo at -77.100 0 -977.550 turn -180.0
+place hearth-liv at -52.250 0 -1101.150 turn -90.0
+place hearth-toren at -290.541 0 -1028.010 turn -81.4
+place hearth-ylva at -212.250 0 -1193.800 turn -90.0
+place inn-bo at -252.200 0 -1044.850 turn 0.0
+place inn-toren at -254.600 0 -1044.850 turn 0.0
+place market-greens at -241.270 0 -1009.534 turn 30.0
+place market-meat at -249.524 0 -1026.802 turn -165.0
+place market-milk at -236.698 0 -1020.524 turn 105.0
+place market-weapons at -247.470 0 -1008.288 turn -8.0
+place market-wool at -239.611 0 -1025.865 turn 145.0
+place pen-bo at -46.500 0 -966.500 turn 90.0
+place pen-liv at -56.000 0 -1113.000 turn 180.0
+place pen-ylva at -177.000 0 -1184.500 turn 90.0
+place stall-arne at -240.140 0 -1007.876 turn -150.0
+place stall-bo at -250.186 0 -1028.695 turn 15.0
+place stall-liv at -234.805 0 -1021.186 turn -75.0
+place stall-toren at -247.600 0 -1006.287 turn 172.0
+place stall-ylva at -238.587 0 -1027.590 turn -35.0
+place wheel-toren at -270.170 0 -1008.300 turn -90.0
 name water at -54 -82 turn 0 Stillmere
 name water at -29 -12 turn 0 Mirror
 name wood at -66 -10 turn 0 Old Firs
@@ -4259,6 +4291,11 @@ person ketil
 person ragna
 person signe
 person tove
+person ylva
+person bo
+person liv
+person arne
+person toren
 animal bramble browndog at 9 -1.4 turn -90
 animal flint blackdog at -4.2 -12 turn 40
 animal misty graytabby at 0 -9.2 turn 120
@@ -4368,17 +4405,17 @@ land field -488 -1130 -396 -1126 -398 -1020 -486 -1018
 land field -488 -1000 -396 -996 -398 -890 -486 -888
 land field -660 -1860 -530 -1856 -532 -1760 -656 -1756
 land field -680 -1720 -510 -1724 -508 -1620 -676 -1616
-land road earth 4 16 5.6 30 4.8 64 8 100 3 136 10 200 -16 320 -40 440 -150 516 -340 524 -460 560 -550 630 -604 760 -640 880 -770 936 -870 940 -920 956 -970 1010 -1016
-land road earth 4 1010 -1016 1120 -990 1300 -976 1460 -920 1640 -870 1760 -790 1826 -766 1890 -796 1932 -838
+land road earth 4 16 5.6 30 4.8 64 8 100 3 136 10 200 -16 320 -40 440 -150 516 -340 524 -460 560 -550 630 -604 760 -640 880 -770 936 -870 950 -899 950 -907 950 -933 950 -941 956 -970 1010 -1016
+land road earth 4 1010 -1016 1120 -990 1300 -976 1460 -920 1640 -870 1760 -790 1802.8 -766 1810.8 -766 1836.8 -766 1844.8 -766 1890 -796 1932 -838
 land road earth 4 1932 -838 1940 -770 2020 -716 2050 -580 2050 -300 1980 -120 1890 -4 1810 20 1740 20
 land road earth 3.4 1010 -1016 1140 -1070 1260 -1160 1320 -1320 1230 -1520 1110 -1680 1090 -1860 1120 -2020 1140 -2102
-land road earth 4 1140 -2102 1112 -2124 1120 -2180 1150 -2250 1152 -2300 1152 -2380 1150 -2456
-land road earth 4 1150 -2456 1040 -2436 900 -2390 800 -2460 660 -2540 520 -2584 464 -2544 408 -2538 340 -2536 216 -2516
+land road earth 4 1140 -2102 1112 -2124 1120 -2180 1150 -2250 1150 -2280.5 1150 -2288.5 1150 -2314.5 1150 -2322.5 1152 -2380 1150 -2456
+land road earth 4 1150 -2456 1040 -2436 900 -2390 800 -2460 660 -2540 520 -2584 464 -2544 423.5 -2538 415.5 -2538 389.5 -2538 381.5 -2538 340 -2536 216 -2516
 land road earth 4 216 -2516 210 -2540
 land road earth 4 1740 20 1740 52
 land road earth 4 1932 -838 1950 -842
 land road earth 3.4 216 -2516 100 -2470 -40 -2404 -150 -2280 -164 -2120 -236 -1940 -316 -1790
-land road earth 3.4 -316 -1790 -340 -1660 -310 -1480 -360 -1320 -360 -1200 -314 -1154 -260 -1090 -220 -1024
+land road earth 3.4 -316 -1790 -340 -1660 -310 -1480 -360 -1320 -360 -1200 -332.1 -1162.4 -324.6 -1159.4 -300.5 -1149.6 -293.1 -1146.6 -260 -1090 -220 -1024
 land road earth 3.4 -220 -1024 -170 -930 0 -860 60 -660 90 -400 160 -180 196 -60 204 -16
 land road earth 3 1110 -1680 1220 -1576 1520 -1576 1700 -1480 1836 -1384
 land road earth 3 1520 -1576 1520 -1610

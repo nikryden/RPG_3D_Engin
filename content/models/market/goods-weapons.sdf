@@ -1,0 +1,63 @@
+model goods-weapons
+# Swords, axes, knives, a helmet and two shields. Goods show only while somebody sells.
+material steel kind=metal color=#a9adb3 rough=0.22 scale=40
+material iron  kind=metal color=#55575c rough=0.45 scale=30
+material grip  kind=cloth color=#3a2a1e rough=0.8 scale=40
+material wood  kind=wood  color=#9a7446 rough=0.6 scale=9
+material red   kind=wood  color=#7a2f26 rough=0.7 scale=8
+material blue  kind=wood  color=#33485e rough=0.7 scale=8
+material hide  kind=cloth color=#5d4630 rough=0.9 scale=8
+part hide hide cell=0.02 solid=no
+  crooked 0.008 0.3
+    box 1.50 0.030 0.66 at -0.28 0.829 0.02
+part blades steel cell=0.008 solid=no
+  union
+    row 3 0.20
+      union
+        box 0.044 0.010 0.46 at -0.72 0.848 0.08
+        box 0.031 0.010 0.031 at -0.72 0.848 0.31 rot 0 45 0
+    row 3 0.11
+      box 0.026 0.008 0.20 at -0.18 0.846 0.16
+part hilts iron cell=0.009 solid=no
+  union
+    row 3 0.20
+      union
+        box 0.17 0.018 0.020 at -0.72 0.850 -0.16
+        sphere 0.019 at -0.72 0.850 -0.315
+    row 3 0.11
+      box 0.06 0.014 0.014 at -0.18 0.848 0.055
+part grips grip cell=0.009 solid=no
+  union
+    row 3 0.20
+      cylinder 0.014 0.13 at -0.72 0.850 -0.235 rot 90 0 0
+    row 3 0.11
+      cylinder 0.011 0.09 at -0.18 0.848 0.005 rot 90 0 0
+part shafts wood cell=0.010 solid=no
+  row 2 0.26
+    cylinder 0.014 0.58 at 0.20 0.852 0.02 rot 90 0 0
+part heads iron cell=0.009 solid=no
+  row 2 0.26
+    union
+      box 0.05 0.03 0.07 at 0.20 0.855 0.25
+      intersect
+        prism 3 0.10 0.022 at 0.265 0.855 0.25 rot 0 90 0
+        box 0.13 0.1 0.17 at 0.265 0.855 0.25
+part helmet steel cell=0.014 solid=no
+  union
+    subtract
+      pebble 0.23 0.30 0.27 at 0.74 0.90 -0.12
+      pebble 0.20 0.27 0.24 at 0.74 0.90 -0.12
+      box 0.5 0.3 0.5 at 0.74 0.69 -0.12
+    box 0.030 0.12 0.020 at 0.74 0.91 0.018
+part band iron cell=0.011 solid=no
+  torus 0.123 0.010 at 0.74 0.885 -0.12
+part shield-red red cell=0.018 solid=no
+  cylinder 0.34 0.028 at -0.55 0.36 0.475 rot 82 0 0
+part shield-blue blue cell=0.018 solid=no
+  cylinder 0.34 0.028 at 0.50 0.36 0.475 rot 82 0 0
+part bosses steel cell=0.012 solid=no
+  union
+    torus 0.34 0.012 at -0.55 0.36 0.480 rot 82 0 0
+    torus 0.34 0.012 at 0.50 0.36 0.480 rot 82 0 0
+    pebble 0.16 0.16 0.12 at -0.55 0.36 0.49
+    pebble 0.16 0.16 0.12 at 0.50 0.36 0.49

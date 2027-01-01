@@ -1,0 +1,19 @@
+# Grows vegetables at Brindel. Married to Liv.
+man
+age 31
+height 1.83
+muscle 0.62
+weight 0.46
+race 0 1 0
+face nose-scale-vert-incr 0.3
+face head-rectangular 0.3
+skin young_caucasian_male
+eyes green
+hair short02 #5d4127
+brows eyebrow006
+beard stubble
+wears trousers #4f4636
+wears boots #47331f
+wears tunic #66703f sleeve=0.60
+wears vest #594029
+wears belt #2f1f12

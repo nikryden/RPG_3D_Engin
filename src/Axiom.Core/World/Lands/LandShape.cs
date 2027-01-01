@@ -195,6 +195,14 @@ public sealed class LandShape
         return (mix.Of(wood), mix.Of(needles), before);
     }
 
+    /// <summary>True if a stone of this size would lie on a road or beside a bridge, which is wider.</summary>
+    internal bool IsInTheWay(float x, float z, float size)
+    {
+        var p = new Vector2(x, z);
+        foreach (var (plan, line) in Roads) if (line.Near(p, 9) && line.Distance(p) < plan.Width / 2 + 2.6f + size) return true;
+        return false;
+    }
+
     /// <summary>True where people keep the ground free of trees: on roads, on fields and in villages.</summary>
     internal bool IsKept(float x, float z)
     {

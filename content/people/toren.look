@@ -1,0 +1,18 @@
+# Makes weapons at the smithy of Aflyn.
+man
+age 42
+height 1.79
+muscle 0.86
+weight 0.55
+race 0.9 0.1 0
+face head-square 0.3
+skin middleage_asian_male
+eyes brown
+hair short04 #1f1a17
+brows eyebrow008
+beard short
+wears trousers #2f2d2c
+wears boots #2c2018
+wears tunic #4b2f2a sleeve=0.35
+wears apron #3b2a1e
+wears bracers #2d2019

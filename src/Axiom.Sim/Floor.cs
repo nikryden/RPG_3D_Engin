@@ -1,4 +1,5 @@
 using System.Numerics;
+using System.Runtime.CompilerServices;
 using Axiom.Core.World;
 using Mesh = Axiom.Core.Meshing.Mesh;
 
@@ -67,7 +68,7 @@ internal sealed class Floor
     private bool Blocked(int at) => blocked[at] || still.Length > 0 && still[at] > 0.3f && !Frozen(at);
     private bool Frozen(int at) => still.Length > 0 && still[at] > 0 && climate is { Ice: >= Ice.Holds } && Ice.Thickness(climate, still[at], 0) >= Ice.Holds;
     public bool IsFree(Vector2 p) => Covers(p) && !Blocked(CellOf(p));
-    private bool Open(int x, int z) => x >= 0 && z >= 0 && x < width && z < depth && !Blocked(z * width + x);
+    private bool Open(int x, int z, bool frozen = false) => x >= 0 && z >= 0 && x < width && z < depth && !(frozen ? blocked[z * width + x] : Blocked(z * width + x));
     public bool HasGround(Vector2 p) => Covers(p) && !float.IsNaN(raised[CellOf(p)]);
 
     /// <summary>How high feet stand here.</summary>
@@ -115,14 +116,19 @@ internal sealed class Floor
             }
     }
 
-    /// <summary>The free squares next to one, and how far they are.</summary>
-    public IEnumerable<(int Cell, float Far)> Around(int at)
+    /// <summary>How many squares it has.</summary>
+    public int Size => width * depth;
+
+    /// <summary>The free squares next to one, and how far they are. At most eight; returns how many. Lakes can count as frozen.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
+    public int Around(int at, Span<(int Cell, float Far)> free, bool frozen = false)
     {
-        int x = at % width, z = at / width;
+        int x = at % width, z = at / width, count = 0;
         for (int dz = -1; dz <= 1; dz++)
             for (int dx = -1; dx <= 1; dx++)
-                if ((dx, dz) != (0, 0) && Open(x + dx, z + dz) && Open(x + dx, z) && Open(x, z + dz))
-                    yield return ((z + dz) * width + x + dx, dx != 0 && dz != 0 ? Cell * 1.4142f : Cell);
+                if ((dx, dz) != (0, 0) && Open(x + dx, z + dz, frozen) && Open(x + dx, z, frozen) && Open(x, z + dz, frozen))
+                    free[count++] = ((z + dz) * width + x + dx, dx != 0 && dz != 0 ? Cell * 1.4142f : Cell);
+        return count;
     }
 
     /// <summary>Straight lines where nothing is in between.</summary>
@@ -151,14 +157,15 @@ internal sealed class Floor
         return true;
     }
 
-    public int NearestFree(Vector2 p)
+    /// <summary>The nearest free square that is good enough, or -1.</summary>
+    public int NearestFree(Vector2 p, Predicate<int>? good = null)
     {
         int cx = CellOf(p) % width, cz = CellOf(p) / width, best = -1;
         float least = float.MaxValue;
         for (int r = 0; r <= 14 && best < 0; r++)
             for (int z = cz - r; z <= cz + r; z++)
                 for (int x = cx - r; x <= cx + r; x++)
-                    if (Open(x, z) && Vector2.DistanceSquared(Middle(x, z), p) is var far && far < least) (best, least) = (z * width + x, far);
+                    if (Open(x, z) && (good is null || good(z * width + x)) && Vector2.DistanceSquared(Middle(x, z), p) is var far && far < least) (best, least) = (z * width + x, far);
         return best;
     }
 
@@ -168,6 +175,7 @@ internal sealed class Floor
         const int reach = 8, room = 50;
         int cx = CellOf(p) % width, cz = CellOf(p) / width;
         var closed = new HashSet<int>();
+        Span<(int Cell, float Far)> around = stackalloc (int, float)[8];
         var near = from z in Enumerable.Range(cz - reach, 2 * reach + 1) from x in Enumerable.Range(cx - reach, 2 * reach + 1)
                    where Open(x, z) orderby Vector2.DistanceSquared(Middle(x, z), p) select z * width + x;
         foreach (int start in near)
@@ -176,7 +184,7 @@ internal sealed class Floor
             var seen = new HashSet<int> { start };
             var next = new Queue<int>([start]);
             while (seen.Count < room && next.TryDequeue(out int at))
-                foreach (var (cell, _) in Around(at)) if (seen.Add(cell)) next.Enqueue(cell);
+                foreach (var (cell, _) in around[..Around(at, around)]) if (seen.Add(cell)) next.Enqueue(cell);
             if (seen.Count >= room) return start;
             closed.UnionWith(seen);
         }

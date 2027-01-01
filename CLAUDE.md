@@ -19,7 +19,7 @@ The game is original: no names, characters, maps, text, art or music from other 
 - `src/Axiom.Audio` sounds from formulas (`Synth`), `Mixer`, `Speaker`.
 - `src/Axiom.Tool` command line (`check --parts` counts triangles). `src/Hearthlight` the game and its editor (`Editor` tools, `EditorPanel` ImGui).
 - `content/models/*.sdf` models; format in docs/sdf-format.md. `content/worlds/*.world`; format in docs/world-format.md.
-- `content/people/*` looks, bodies and cards (81 MB); docs/person-format.md. Bodies are made by `tools/people` in Blender with MPFB, never by hand.
+- `content/people/*` looks, bodies and cards (98 MB); docs/person-format.md. Bodies are made by `tools/people` in Blender with MPFB, never by hand.
 
 ## Conventions
 - Meters, Y up, right-handed. Triangles counter-clockwise from outside. Colors linear inside, sRGB in files.
@@ -82,6 +82,10 @@ The game is original: no names, characters, maps, text, art or music from other 
 - Build on a `land plot` line: it levels the ground for one building. Walkers climb 0.35 m and ways only 0.25 m, so a floor higher above the ground than that closes the house.
 - Every village and farm has ways of its own (`Quarters`), made in the background when the player comes near. `Village.Ways` are those of the first, Grodr. People belong to the village of their places; while the player is far away they `Doze`: no ways, only the right place for the hour.
 - `Crafts` (Core/People) is the work at anvil, mortar, bar, altar and desk, and where each tool is (`Acts.Shaft.Place`); `Smith` (Sim) brings the iron back to the coals. `axiom render ragna.body --move forge --time 0.5` shows it with tools. `Paths` has squares that do not turn with houses: StairAngleTests tries all directions.
+- The market of Aflyn: `at 6 sell stall-liv with market/load-milk` in a card lets somebody carry a model on the way (`Villager.Load`), `Market.Sell` is the movement, and `market/goods-*` are drawn only while `Village.Sells`. Everybody of a village must live within `Quarters.Largest`.
+- Roads run straight over their bridges, and `LandShape.IsInTheWay` keeps boulders off them (MarketTests).
+- Layers of a wall (logs and plaster) need 4 cm between them, or they show through each other. Cloth thinner than its `cell` gets holes.
+- `Regions` knows which squares of `Paths` hang together: a goal in a closed corner behind a bed moves to the nearest square with room, and nobody searches for a way that does not exist.
 - Herds (`herd` lines, `Grazer` and `Pasture` in Sim/Wild) graze, rest and keep apart inside their rectangle, without `Paths`. The young stay near their mother. Pigs root (`BeastActs`, `CattleActs`) and wallow when it is warm.
 - Castles and towns are pieces in `content/models/castle` and `content/models/town`, each below 25 m: physics loads a thing with the chunk of its middle. The height of a bridge follows the banks, not the river bed. LandTests walks over every bridge and through every gate.
 - On a map of kilometers `Landmarks` draws castles, roads and forests from the plan instead of single trees.

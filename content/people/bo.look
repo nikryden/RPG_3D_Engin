@@ -1,0 +1,19 @@
+# Keeps the pigs of Grisla and sells ham and sausages in Aflyn.
+man
+age 54
+height 1.74
+muscle 0.68
+weight 0.90
+race 0 1 0
+face head-square 0.4
+face nose-scale-horiz-incr 0.5
+face chin-width-incr 0.3
+skin middleage_caucasian_male
+eyes brown
+hair short04 #57422f
+brows eyebrow009
+beard short
+wears trousers #41382d
+wears boots #35261a
+wears tunic #6f4a3c sleeve=0.55
+wears apron #a89f8a

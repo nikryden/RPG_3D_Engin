@@ -90,6 +90,9 @@ public sealed class Village(GameWorld world, IReadOnlyDictionary<string, PersonC
         Speak(wishes);
     }
 
+    /// <summary>Goods lie on a stall only while somebody stands behind it and sells.</summary>
+    public bool Sells(Vector3 stall) => people.Any(p => p.Act == Act.Sell && !p.Walking && Vector3.DistanceSquared(p.Position, stall) < 1.2f * 1.2f);
+
     internal void Tell(SoundEvent sound) => sounds.Add(sound);
 
     private void Speak(Wishes wishes)
@@ -131,6 +134,7 @@ public sealed class Village(GameWorld world, IReadOnlyDictionary<string, PersonC
         bool Hits(float every, float moment) => MathF.Floor(person.ActTime / every - moment) > MathF.Floor(before / every - moment);
         if (person.Act == Act.Chop && Hits(Chopping.Round, Chopping.Hit / Chopping.Round)) sounds.Add(new(SoundKind.Knock, person.Position, 0.8f, 7));
         if (person.Act == Act.Forge && Hits(Crafts.Blow, Crafts.Hit / Crafts.Blow)) sounds.Add(new(SoundKind.Clang, person.Position, 0.7f));
+        if (person.Act == Act.Whet && Hits(Crafts.Pull, Crafts.Touch / Crafts.Pull)) sounds.Add(new(SoundKind.Whet, person.Position, 0.35f));
         if (person.Act == Act.Hoe && Hits(2.1f, 0.58f)) sounds.Add(new(SoundKind.Step, person.Position, 0.6f));
     }
 }

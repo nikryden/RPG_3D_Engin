@@ -40,8 +40,9 @@ public static class Rocks
         float turn = MathF.Atan2(down.X, down.Y) * 180 / MathF.PI;
 
         var (near, speed, fall) = Water(terrain, x, z);
-        SceneryItem Item(SceneryKind kind, float scale, float sink, float turned)
+        SceneryItem? Item(SceneryKind kind, float scale, float sink, float turned)
         {
+            if (terrain.Land?.IsInTheWay(x, z, scale * 1.5f) == true) return null;
             return new(kind, (cellX + Shift, cellZ), new Vector3(x, Scenery.Rest(terrain, x, z, scale) - sink * scale, z), turned, scale) { Water = near };
         }
 

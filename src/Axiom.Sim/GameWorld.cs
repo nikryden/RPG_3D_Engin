@@ -9,7 +9,7 @@ namespace Axiom.Sim;
 /// <summary>What the player wants during one step.</summary>
 public readonly record struct Wishes(Vector3 Move, bool Jump = false, bool Use = false, bool Throw = false, Vector3 Aim = default, string? Ask = null);
 
-public enum SoundKind { Step, Land, Knock, Throw, PickUp, Wade, Splash, Creak, Croak, Bark, Meow, Moo, Bleat, Grunt, Clang }
+public enum SoundKind { Step, Land, Knock, Throw, PickUp, Wade, Splash, Creak, Croak, Bark, Meow, Moo, Bleat, Grunt, Clang, Whet }
 
 /// <summary>Something that can be heard. Strength runs from 0 to 1.</summary>
 public readonly record struct SoundEvent(SoundKind Kind, Vector3 Position, float Strength, float Mass = 0);

@@ -113,7 +113,7 @@ internal sealed class Game : IDisposable
         settled = chosen;
         Scene.WaterTime += seconds;
         Begin(Camera.Target, Map.Hour, seconds, wait);
-        foreach (var (_, thing) in near) Draw(thing);
+        foreach (var (_, thing) in near) Draw(thing, always: true);
         PressGrass(playing: false);
         folk.AddTo(Scene, World, 1, seconds);
     }
@@ -167,9 +167,10 @@ internal sealed class Game : IDisposable
     private float sails;
 
     /// <summary>Doors are turned around their hinges, and chests are open by an angle.</summary>
-    private void Draw(Thing thing, float turned = 0, float open = 0)
+    private void Draw(Thing thing, float turned = 0, float open = 0, bool always = false)
     {
         if (!Models.Has(thing.Model)) return;
+        if (!always && thing.Model.StartsWith("market/goods-") && !World.Village.Sells(Map.PositionOf(thing))) return;
         // Crops grow from spring to summer, and are gone after the harvest.
         float grown = thing.Model.StartsWith("field/") && (Models.Baked[thing.Model].IsPlant || thing.Model.EndsWith("pumpkin")) ? Year.Crops(World.Climate.Time) : 1;
         if (grown < 0.05f) return;
