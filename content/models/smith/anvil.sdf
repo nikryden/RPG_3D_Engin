@@ -1,0 +1,26 @@
+model anvil
+# An anvil on a block of oak, with a hammer and a horseshoe on it. Its horn points along +X.
+material iron kind=metal color=#4a4846 rough=0.38 scale=9
+material dark kind=metal color=#2a2725 rough=0.5 scale=11
+material wood kind=wood color=#6a5138 rough=0.85 scale=7
+part block wood cell=0.035
+  cask 0.30 0.52 0.02 11 at 0 0.26 0
+part hoop dark cell=0.02 solid=no
+  union
+    torus 0.315 0.014 at 0 0.14 0
+    torus 0.315 0.014 at 0 0.42 0
+part anvil iron cell=0.02
+  union
+    smooth 0.04
+      box 0.34 0.07 0.24 at 0 0.55 0
+      box 0.17 0.14 0.13 at 0 0.64 0
+      box 0.46 0.10 0.15 at -0.02 0.755 0
+    cone 0.070 0.010 0.28 at 0.34 0.765 0 rot 0 0 -90
+part tools dark cell=0.012 solid=no
+  union
+    box 0.13 0.045 0.05 at -0.08 0.830 0.02 rot 0 28 0
+    intersect
+      torus 0.06 0.012 at 0.12 0.818 0
+      box 0.12 0.1 0.2 at 0.10 0.818 0
+part handle wood cell=0.011 solid=no
+  cylinder 0.013 0.34 at -0.155 0.830 0.16 rot 90 28 0

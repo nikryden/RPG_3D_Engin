@@ -11,7 +11,7 @@ namespace Axiom.Tests;
 /// <summary>Every upper floor can be reached, by the player and by the people who live there.</summary>
 public class UpstairsTests
 {
-    private static readonly string[] Houses = ["cottage", "farmhouse", "fisher-cottage", "barn"];
+    private static readonly string[] Houses = ["cottage", "farmhouse", "fisher-cottage", "barn", "red-house", "turf-house", "brick-house", "inn"];
     private static readonly Lazy<Dictionary<string, BakedModel>> Models = new(() => Houses.SelectMany(h => (string[])[h, h + "-roof"]).AsParallel()
         .ToDictionary(n => n, n => BakedModel.Load(Repo.Model(n), levels: false)));
 
@@ -52,7 +52,7 @@ public class UpstairsTests
         return 0;
     }
 
-    [Theory, InlineData("cottage"), InlineData("farmhouse"), InlineData("fisher-cottage"), InlineData("barn")]
+    [Theory, InlineData("cottage"), InlineData("farmhouse"), InlineData("fisher-cottage"), InlineData("barn"), InlineData("red-house"), InlineData("turf-house"), InlineData("brick-house"), InlineData("inn")]
     public void ThePlayerGetsUpAndDownAgain(string house)
     {
         var (world, place, rise) = In(house);
@@ -66,9 +66,10 @@ public class UpstairsTests
 
         // Somewhere else on that floor, and back.
         var middle = new Vector3(house == "barn" ? 3.4f : rise.Ladder ? -0.6f : rise.Top.X - 1.6f, rise.Top.Y, rise.Ladder ? 0.2f : -0.3f);
-        Go(world, place, rise.Ladder ? middle : middle with { Z = rise.Top.Z - 0.25f });
-        Go(world, place, middle);
-        Go(world, place, rise.Ladder ? middle : middle with { Z = rise.Top.Z - 0.25f });
+        // In the inn a passage leads along the back to the door of a guest room.
+        Vector3[] way = house == "inn" ? [rise.Top with { Z = -2.75f }, new(3.18f, rise.Top.Y, -2.75f), new(3.18f, rise.Top.Y, -0.6f)]
+            : [rise.Ladder ? middle : middle with { Z = rise.Top.Z - 0.25f }, middle];
+        foreach (var p in way.Concat(way.Reverse().Skip(1))) Go(world, place, p);
         Go(world, place, above);
         Go(world, place, rise.Foot - ahead * (rise.Ladder ? 0.7f : 0.05f));
         Assert.InRange(world.Player.Position.Y - floor, -0.08f, 0.25f); // maybe still on the lowest step

@@ -1,0 +1,27 @@
+model tools
+# Tools of a smith on a board for the wall, 1.5 m long: hammers, tongs and horseshoes. The wall is at -Z.
+material wood kind=wood color=#6a5138 rough=0.85 scale=7
+material iron kind=metal color=#3a3836 rough=0.45 scale=10
+part board wood cell=0.025 solid=no
+  union
+    box 1.50 0.14 0.035 at 0 0 0.02
+    box 1.50 0.14 0.035 at 0 -0.55 0.02
+    row 3 0.16
+      cylinder 0.014 0.42 at -0.50 -0.20 0.06
+part iron iron cell=0.012 solid=no
+  union
+    row 3 0.16
+      box 0.11 0.055 0.055 at -0.50 0.02 0.065
+    row 2 0.22
+      union
+        cylinder 0.010 0.50 at 0.02 -0.22 0.055 rot 0 0 5
+        cylinder 0.010 0.50 at -0.02 -0.22 0.055 rot 0 0 -5
+        torus 0.032 0.009 at 0 0.03 0.055 rot 90 0 0
+    row 3 0.17
+      subtract
+        torus 0.055 0.011 at 0.48 0.0 0.05 rot 90 0 0
+        box 0.06 0.06 0.1 at 0.48 -0.06 0.05
+    row 3 0.17
+      subtract
+        torus 0.055 0.011 at 0.48 -0.55 0.05 rot 90 0 0
+        box 0.06 0.06 0.1 at 0.48 -0.61 0.05

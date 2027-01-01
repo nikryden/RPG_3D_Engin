@@ -1,0 +1,33 @@
+model ship
+# A little ship that hangs in the church, as thanks from people who came home over the water. The origin is where it hangs.
+material hull kind=wood color=#5d2f22 rough=0.6 scale=12
+material wood kind=wood color=#9a7a50 rough=0.7 scale=14
+material sail kind=cloth color=#d8cfb8 rough=0.95 scale=20
+material iron kind=metal color=#3a3632 rough=0.5 scale=8
+part hull hull cell=0.018 solid=no
+  subtract
+    smooth 0.04
+      pebble 1.15 0.42 0.34 at 0 -2.55 0
+      box 0.22 0.20 0.16 at -0.46 -2.40 0
+    box 1.2 0.3 0.5 at 0.14 -2.30 0
+part masts wood cell=0.012 solid=no
+  union
+    cylinder 0.014 0.90 at 0.04 -2.15 0
+    cylinder 0.012 0.66 at 0.34 -2.25 0
+    cylinder 0.010 0.44 at 0.68 -2.42 0 rot 0 0 -62
+    cylinder 0.009 0.56 at 0.04 -1.88 0 rot 90 0 0
+    cylinder 0.009 0.44 at 0.34 -2.05 0 rot 90 0 0
+    box 0.80 0.016 0.26 at 0.06 -2.47 0
+part sails sail cell=0.016 solid=no
+  union
+    intersect
+      shell 0.018
+        sphere 0.50 at -0.34 -2.10 0
+      box 0.5 0.40 0.52 at 0.20 -2.09 0
+    intersect
+      shell 0.018
+        sphere 0.42 at 0.03 -2.22 0
+      box 0.4 0.30 0.42 at 0.50 -2.21 0
+part lines iron cell=0.010 solid=no
+  union
+    cylinder 0.006 1.72 at 0.04 -0.86 0

@@ -1,0 +1,43 @@
+model bar
+# The counter of a taproom, 3.6 m long and 1.05 m high, with mugs on it. Guests stand along +Z.
+material oak    kind=wood color=#5f4029 rough=0.55 scale=9
+material pine   kind=wood color=#8a6844 rough=0.65 scale=10
+material pewter kind=metal color=#9a9a94 rough=0.35 scale=12
+material clay   kind=plain color=#7a5038 rough=0.5
+material wax    kind=plain color=#d9cba4 rough=0.5
+fire -1.2 1.34 0.05 0.02
+light -1.2 1.5 0.1 color=#ffb668 power=5
+part body oak cell=0.032
+  union
+    box 3.60 0.07 0.72 at 0 1.02 0.02 round 0.01
+    boards 3.40 0.95 0.05 0.22 at 0 0.50 0.26
+    row 5 0.84
+      box 0.09 0.98 0.09 at 0 0.49 0.28
+    row 2 3.4
+      box 0.05 0.96 0.58 at 0 0.49 0
+    box 3.5 0.08 0.10 at 0 0.14 0.34
+    box 3.4 0.03 0.50 at 0 0.55 -0.02
+part cups pewter cell=0.013 solid=no
+  union
+    row 3 0.17
+      subtract
+        cone 0.055 0.045 0.14 at 0.95 1.125 -0.12
+        cone 0.046 0.038 0.14 at 0.95 1.140 -0.12
+    row 3 0.17
+      torus 0.038 0.008 at 1.005 1.125 -0.12 rot 90 0 0
+    subtract
+      cone 0.055 0.045 0.14 at 0.15 1.125 0.16
+      cone 0.046 0.038 0.14 at 0.15 1.140 0.16
+    cylinder 0.06 0.012 at -1.2 1.06 0.05
+    cylinder 0.018 0.05 at -1.2 1.09 0.05
+part jugs clay cell=0.016 solid=no
+  union
+    smooth 0.03
+      pebble 0.22 0.28 0.22 at -0.55 1.18 -0.10
+      cylinder 0.055 0.12 at -0.55 1.33 -0.10
+    torus 0.055 0.012 at -0.43 1.24 -0.10 rot 90 0 0
+    smooth 0.02
+      pebble 0.17 0.20 0.17 at -0.28 1.14 -0.14
+      cylinder 0.042 0.10 at -0.28 1.25 -0.14
+part candle wax cell=0.012 solid=no
+  cylinder 0.017 0.20 at -1.2 1.20 0.05

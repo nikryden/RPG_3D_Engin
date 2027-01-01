@@ -1,0 +1,48 @@
+model cart
+# A farm cart with two wheels, loaded with hay. Its shafts point along +Z.
+material oak   kind=wood color=#6f563b rough=0.85 scale=7
+material iron  kind=metal color=#34302c rough=0.6 scale=9
+material straw kind=straw color=#a08a52 rough=0.98
+material stalks kind=foliage leaf=straw color=#b9a25e rough=0.8
+part body oak cell=0.032
+  union
+    boards 2.20 1.20 0.05 0.20 at 0 0.78 -0.2 rot 90 90 0
+    row 2 1.20
+      union
+        box 0.05 0.40 2.20 at 0 1.00 -0.2 rot 0 0 0
+        box 0.07 0.55 0.07 at 0 1.00 0.85
+        box 0.07 0.55 0.07 at 0 1.00 -0.2
+        box 0.07 0.55 0.07 at 0 1.00 -1.25
+    box 1.16 0.40 0.05 at 0 1.00 -1.27
+    box 0.09 0.10 3.9 at 0.42 0.70 0.75
+    box 0.09 0.10 3.9 at -0.42 0.70 0.75
+    box 1.72 0.13 0.13 at 0 0.60 -0.2
+    # a leg keeps it level
+    box 0.08 0.72 0.08 at 0 0.34 2.3
+    box 0.84 0.08 0.08 at 0 0.66 2.3
+part wheels oak cell=0.026
+  row 2 1.56
+    union
+      subtract
+        cylinder 0.60 0.09 at 0 0.60 -0.2 rot 0 0 90
+        cylinder 0.50 0.2 at 0 0.60 -0.2 rot 0 0 90
+      cylinder 0.11 0.20 at 0 0.60 -0.2 rot 0 0 90
+      box 0.05 1.06 0.06 at 0 0.60 -0.2
+      box 0.05 1.06 0.06 at 0 0.60 -0.2 rot 45 0 0
+      box 0.05 1.06 0.06 at 0 0.60 -0.2 rot 90 0 0
+      box 0.05 1.06 0.06 at 0 0.60 -0.2 rot 135 0 0
+part tires iron cell=0.02 solid=no
+  row 2 1.56
+    subtract
+      cylinder 0.615 0.075 at 0 0.60 -0.2 rot 0 0 90
+      cylinder 0.595 0.2 at 0 0.60 -0.2 rot 0 0 90
+form load
+  rough 0.08 1.9
+    pebble 1.35 1.30 2.35 at 0 1.15 -0.2
+part hay straw cell=0.08
+  intersect
+    like load
+    box 3 2 4 at 0 1.8 -0.2
+grow loose stalks density=330 length=0.32 width=0.07 depth=0.05 patch=0.4 seed=5
+  like load
+  box 4 1.6 4 at 0 1.95 -0.2

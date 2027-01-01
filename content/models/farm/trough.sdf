@@ -1,0 +1,13 @@
+model trough
+# A trough hewn from one log, 2.2 m along X, full of water.
+material wood  kind=wood color=#6b573f rough=0.9 scale=6
+material water kind=glass color=#4a5a50 rough=0.05
+part trough wood cell=0.035
+  subtract
+    union
+      box 2.20 0.46 0.56 at 0 0.36 0 round 0.02
+      row 2 1.5
+        box 0.16 0.20 0.70 at 0 0.08 0
+    box 1.96 0.40 0.40 at 0 0.48 0
+part water water cell=0.018 solid=no
+  box 1.97 0.05 0.41 at 0 0.49 0

@@ -45,8 +45,8 @@ internal sealed class BeastShow(Rig rig, string act)
         float height = body.Height, unit = MathF.Sqrt(9.81f * height);
         (float speed, float prowl) = act switch { "walk" => (0.45f * unit, 0f), "trot" => (1.05f * unit, 0), "gallop" => (2.4f * unit, 0), "prowl" => (0.24f * unit, 1), "sniffing" => (0.3f * unit, 0), _ => (0, 0) };
         var mover = new BeastMover(body, cat, 0.3f);
-        var motion = new BeastMotion(default, 0) { Speed = speed, Prowl = prowl, Stride = t, Sniffing = act == "sniffing", Panting = act == "trot", Wag = act == "glad" ? 1 : 0 };
-        if (speed == 0 && act != "glad") motion = act == "leap" ? motion with { Air = t } : motion with { Act = Enum.Parse<BeastAct>(act, true), ActTime = 1 + t * 4.6f };
+        var motion = new BeastMotion(default, 0) { Speed = speed, Prowl = prowl, Stride = t, Sniffing = act == "sniffing", Panting = act == "trot", Wag = act == "glad" ? 1 : 0, Flies = act == "flies" };
+        if (speed == 0 && act is not ("glad" or "flies")) motion = act == "leap" ? motion with { Air = t } : motion with { Act = Enum.Parse<BeastAct>(act, true), ActTime = 1 + t * 4.6f };
         // Long enough for tails and heads to settle.
         for (int i = 0; i < 200; i++) mover.Update(motion, 1 / 60f);
         return mover.Update(motion, 0.0001f + t * 0.22f);

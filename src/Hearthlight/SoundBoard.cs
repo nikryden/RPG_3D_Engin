@@ -9,7 +9,7 @@ internal sealed class SoundBoard
     private readonly Random random = new(7);
     private readonly float[][] steps = Variations(Synth.Footstep, 6), knocks = Variations(Synth.Knock, 5), whooshes = Variations(Synth.Whoosh, 3),
         splashes = Variations(Synth.Splash, 4), wading = Variations(Synth.Wade, 5), creaks = Variations(Synth.Creak, 3),
-        croaks = Variations(Voices.Croak, 4), barks = Variations(Voices.Bark, 4), meows = Variations(Voices.Meow, 4);
+        croaks = Variations(Voices.Croak, 4), barks = Variations(Voices.Bark, 4), meows = Variations(Voices.Meow, 4), moos = Variations(Voices.Moo, 5), bleats = Variations(Voices.Bleat, 5), grunts = Variations(Voices.Grunt, 6);
     private readonly Action<float> wind, crickets, stream, lapping, falling;
     private Vector3 waterHeardAt = new(float.MaxValue);
     private (float Stream, float Lake) water;
@@ -45,6 +45,9 @@ internal sealed class SoundBoard
                 case SoundKind.Croak: Mixer.Play(Pick(croaks), s.Position, s.Strength, vary / s.Mass); break;
                 case SoundKind.Bark: Mixer.Play(Pick(barks), s.Position, s.Strength, vary / s.Mass); break;
                 case SoundKind.Meow: Mixer.Play(Pick(meows), s.Position, s.Strength, vary / s.Mass); break;
+                case SoundKind.Moo: Mixer.Play(Pick(moos), s.Position, s.Strength, vary / MathF.Sqrt(s.Mass)); break;
+                case SoundKind.Bleat: Mixer.Play(Pick(bleats), s.Position, s.Strength, vary / MathF.Sqrt(s.Mass)); break;
+                case SoundKind.Grunt: Mixer.Play(Pick(grunts), s.Position, s.Strength, vary / MathF.Sqrt(s.Mass)); break;
                 case SoundKind.PickUp: Mixer.Play(Pick(knocks), s.Position, 0.25f, vary * weight * 1.2f); break;
             }
         }

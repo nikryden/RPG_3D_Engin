@@ -26,8 +26,8 @@ public sealed record GroundGrid(int X, int Z, uint[] Data)
         return false;
     }
 
-    /// <summary>Trees are given by their place, the width of the crown and the height.</summary>
-    public static GroundGrid Around(Terrain terrain, float centerX, float centerZ, IReadOnlyList<(Vector2 At, float Crown, float Height)>? trees = null)
+    /// <summary>Trees are given by their place, the width of the crown and the height. Where herd graze, grass is short.</summary>
+    public static GroundGrid Around(Terrain terrain, float centerX, float centerZ, IReadOnlyList<(Vector2 At, float Crown, float Height)>? trees = null, IEnumerable<Livestock>? grazing = null)
     {
         int x0 = (int)MathF.Floor(centerX) - Side / 2, z0 = (int)MathF.Floor(centerZ) - Side / 2;
         var data = new uint[Side * Side * Numbers];
@@ -53,6 +53,16 @@ public sealed record GroundGrid(int X, int Z, uint[] Data)
         {
             ulong paint = terrain.Edits.PaintAt(x0 + i % Side, z0 + i / Side);
             away[i] = (paint & 255) + (paint >> (int)Paint.Cobble * 8 & 255) + (paint >> (int)Paint.Field * 8 & 255) > 90 ? 0 : 99;
+        }
+        foreach (var herd in grazing ?? [])
+        {
+            var (sin, cos) = MathF.SinCos(herd.Turn * MathF.PI / 180);
+            if (MathF.Max(MathF.Abs(herd.X - centerX), MathF.Abs(herd.Z - centerZ)) > Side / 2 + herd.Width + herd.Depth) continue;
+            for (int i = 0; i < away.Length; i++)
+            {
+                float dx = x0 + i % Side - herd.X, dz = z0 + i / Side - herd.Z;
+                if (MathF.Abs(dx * cos - dz * sin) < herd.Width / 2 && MathF.Abs(dx * sin + dz * cos) < herd.Depth / 2) away[i] = MathF.Min(away[i], 2.4f);
+            }
         }
         for (int i = 0; i < away.Length; i++) Spread(i, -1);
         for (int i = away.Length - 1; i >= 0; i--) Spread(i, 1);

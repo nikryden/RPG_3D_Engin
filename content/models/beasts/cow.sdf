@@ -1,0 +1,123 @@
+model cow
+# A cow, 1.36 m high at the shoulder, standing and facing +Z. Parts and bones that end in L are repeated on the other
+# side by 'mirror'. See docs/sdf-format.md, Animals.
+coat piedcow
+material coat   kind=fur color=#7a3a20 rough=0.7 fur=0.007
+material muzzle kind=plain color=#a8786c rough=0.38
+material horn   kind=plain color=#cfc3a0 rough=0.45
+material hoof   kind=plain color=#2b241d rough=0.5
+material pupil  kind=plain color=#0c0806 rough=0.06
+material udder  kind=plain color=#d29a84 rough=0.5
+
+bone hips  -     0 1.200 -0.660   0 1.220 -0.220 thick=0.33
+bone loin  hips  0 1.220 -0.220   0 1.200  0.200 thick=0.36
+bone chest loin  0 1.200  0.200   0 1.180  0.620 thick=0.34
+bone neck  chest 0 1.170  0.600   0 1.380  1.090 fur=1.2 thick=0.20
+bone head  neck  0 1.380  1.090   0 1.090  1.490 fur=0.7 thick=0.13
+bone jaw   head  0 1.240  1.130   0 1.060  1.400 fur=0.6 thick=0.05
+bone tail1 hips  0 1.330 -0.880   0 1.080 -0.960 fur=0.6 thick=0.05
+bone tail2 tail1 0 1.080 -0.960   0 0.840 -0.970 fur=0.6 thick=0.04
+bone tail3 tail2 0 0.840 -0.970   0 0.620 -0.970 fur=1.5 thick=0.04
+bone tail4 tail3 0 0.620 -0.970   0 0.400 -0.965 fur=2.0 thick=0.05
+bone earL   head   0.105 1.425 1.060  0.325 1.410 1.015 fur=1.3 thick=0.05
+bone eyeL   head   0.0860 1.3400 1.2050  0.0960 1.3400 1.2150 fur=0 thick=0.0001
+bone hornL  head   0.080 1.470 1.040  0.175 1.505 1.045 fur=0 thick=0.0001
+bone udder  hips   0 0.790 -0.500  0 0.660 -0.500 fur=0 thick=0.0001
+bone bladeL chest  0.130 1.240 0.420  0.190 0.960 0.640 fur=0.9 thick=0.17
+bone armL   bladeL 0.190 0.960 0.640  0.185 0.760 0.460 fur=0.8 thick=0.12
+bone foreL  armL   0.185 0.760 0.460  0.165 0.410 0.520 fur=0.6 thick=0.065
+bone handL  foreL  0.165 0.410 0.520  0.160 0.030 0.570 fur=0.5 thick=0.05
+bone thighL hips   0.140 1.130 -0.600 0.215 0.800 -0.400 fur=0.9 thick=0.135
+bone shinL  thighL 0.215 0.800 -0.400 0.170 0.530 -0.770 fur=0.7 thick=0.060
+bone heelL  shinL  0.170 0.530 -0.770 0.160 0.130 -0.720 fur=0.5 thick=0.05
+bone footL  heelL  0.160 0.130 -0.720 0.160 0.030 -0.640 fur=0.3 thick=0.05
+
+part skin coat cell=0.020
+  smooth 0.09
+    # a deep barrel, hanging lowest behind the ribs, with a straight back
+    pebble 0.68 0.76 1.06 at 0 0.960 -0.04
+    pebble 0.52 0.68 0.80 at 0 0.985 0.38
+    limb 0 1.235 0.48 0.105  0 1.235 -0.25 0.120
+    limb 0 1.235 -0.25 0.120  0 1.255 -0.72 0.110
+    pebble 0.52 0.58 0.60 at 0 1.05 -0.60
+    both
+      pebble 0.13 0.11 0.15 at 0.215 1.255 -0.42
+      pebble 0.09 0.10 0.13 at 0.105 1.235 -0.84
+    # neck and the loose skin under it
+    limb 0 1.07 0.52 0.195  0 1.320 1.02 0.108
+    limb 0 1.22 0.42 0.130  0 1.400 1.03 0.070
+    pebble 0.10 0.36 0.40 at 0 0.84 0.68 rot -24 0 0
+    limb 0 1.315 -0.84 0.048  0 1.08 -0.955 0.026
+    pebble 0.14 0.08 0.12 at 0 1.480 1.070
+    limb 0 1.08 -0.955 0.026  0 0.62 -0.970 0.017
+    smooth 0.05
+      pebble 0.245 0.25 0.25 at 0 1.370 1.105
+      limb 0 1.330 1.170 0.086  0 1.150 1.390 0.066
+      both
+        pebble 0.07 0.16 0.17 at 0.062 1.275 1.150
+    both
+      smooth 0.05
+        limb 0.170 1.12 0.46 0.150  0.190 0.90 0.600 0.115
+        limb 0.190 0.94 0.600 0.105  0.185 0.74 0.480 0.078
+        limb 0.185 0.76 0.475 0.074  0.166 0.42 0.520 0.049
+        limb 0.166 0.43 0.522 0.050  0.162 0.14 0.540 0.034
+        pebble 0.088 0.10 0.105 at 0.161 0.125 0.545
+        limb 0.170 1.08 -0.560 0.190  0.205 0.80 -0.440 0.120
+        limb 0.160 1.05 -0.72 0.130  0.190 0.74 -0.620 0.080
+        limb 0.205 0.82 -0.455 0.110  0.172 0.54 -0.745 0.045
+        limb 0.172 0.545 -0.760 0.044  0.162 0.16 -0.722 0.034
+        pebble 0.085 0.10 0.10 at 0.160 0.135 -0.715
+part brush coat cell=0.016 bone=tail4
+  smooth 0.02
+    pebble 0.085 0.36 0.085 at 0 0.49 -0.970
+    limb 0 0.66 -0.970 0.018  0 0.34 -0.965 0.014
+part chin coat cell=0.014 bone=jaw
+  limb 0 1.215 1.170 0.052  0 1.085 1.375 0.040
+part nose muzzle cell=0.011 bone=head
+  subtract
+    smooth 0.03
+      box 0.090 0.055 0.030 at 0 1.128 1.435 rot 24 0 0 round 0.028
+      pebble 0.150 0.060 0.070 at 0 1.095 1.420
+    pebble 0.028 0.034 0.040 at 0.043 1.140 1.484
+    pebble 0.028 0.034 0.040 at -0.043 1.140 1.484
+part udder udder cell=0.016 bone=udder
+  smooth 0.05
+    pebble 0.33 0.30 0.40 at 0 0.67 -0.50
+    pebble 0.29 0.24 0.20 at 0 0.74 -0.68
+    both
+      limb 0.065 0.56 -0.42 0.020  0.070 0.49 -0.42 0.014
+      limb 0.065 0.56 -0.58 0.020  0.070 0.49 -0.58 0.014
+part horn_L horn cell=0.011 bone=hornL
+  smooth 0.01
+    limb 0.080 1.470 1.040 0.027  0.175 1.505 1.045 0.023
+    limb 0.175 1.505 1.045 0.023  0.225 1.560 1.085 0.016
+    limb 0.225 1.560 1.085 0.016  0.220 1.620 1.125 0.007
+part ear_L coat cell=0.013 bone=earL
+  subtract
+    smooth 0.02
+      limb 0.100 1.428 1.060 0.030  0.205 1.435 1.035 0.062
+      limb 0.205 1.435 1.035 0.062  0.325 1.405 1.015 0.022
+    pebble 0.220 0.085 0.060 at 0.220 1.425 1.096
+part eye_L pupil cell=0.007 bone=eyeL
+  sphere 0.027 at 0.0800 1.3400 1.2030
+part hoof_L hoof cell=0.011 bone=handL
+  subtract
+    intersect
+      cone 0.062 0.046 0.10 at 0.160 0.048 0.560 rot -10 0 0
+      box 0.2 0.1 0.2 at 0.160 0.050 0.560
+    box 0.012 0.2 0.08 at 0.160 0.05 0.625
+part claw_L hoof cell=0.011 bone=footL
+  subtract
+    intersect
+      cone 0.060 0.045 0.10 at 0.160 0.048 -0.690 rot -10 0 0
+      box 0.2 0.1 0.2 at 0.160 0.050 -0.690
+    box 0.012 0.2 0.08 at 0.160 0.05 -0.625
+part dew_L hoof cell=0.009 bone=handL
+  union
+    pebble 0.030 0.040 0.030 at 0.178 0.130 0.497
+    pebble 0.030 0.040 0.030 at 0.144 0.130 0.497
+part spur_L hoof cell=0.009 bone=footL
+  union
+    pebble 0.030 0.040 0.030 at 0.177 0.130 -0.762
+    pebble 0.030 0.040 0.030 at 0.143 0.130 -0.762
+mirror

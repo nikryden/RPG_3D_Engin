@@ -47,6 +47,21 @@ public class LandTests
     }
 
     [Fact]
+    public void PlotsAreLevelAndGoOverIntoTheLand()
+    {
+        var t = Bare().Terrain;
+        Assert.NotEmpty(Plan.Plots);
+        foreach (var plot in Plan.Plots)
+        {
+            var (sin, cos) = MathF.SinCos(plot.Turn * MathF.PI / 180);
+            float At(float u, float v) => t.NaturalHeight(plot.At.X + u * plot.Size.X / 2 * cos + v * plot.Size.Y / 2 * sin, plot.At.Y - u * plot.Size.X / 2 * sin + v * plot.Size.Y / 2 * cos);
+            var all = from u in Enumerable.Range(-4, 9) from v in Enumerable.Range(-4, 9) select At(u * 0.24f, v * 0.24f);
+            Assert.InRange(all.Max() - all.Min(), 0, 0.06f);
+            for (int k = 0; k < 40; k++) Assert.InRange(MathF.Abs(At(1 + k * 0.03f, 0) - At(1.03f + k * 0.03f, 0)), 0, 0.3f);
+        }
+    }
+
+    [Fact]
     public void WaterIsWhereItWasDrawnAndTownsAreDryAndFreeOfTrees()
     {
         var t = Bare().Terrain;
@@ -182,7 +197,7 @@ public class LandTests
     public void ALongFootbridgeLeadsToTheTreeTownAndStairsLeadUpIntoIt()
     {
         var tree = Whole.Value.Things.Values.Single(t => t.Model == "town/treetown");
-        var pieces = Whole.Value.Things.Values.Where(t => t.Model == "town/jetty").OrderByDescending(t => t.Z).ToList();
+        var pieces = Whole.Value.Things.Values.Where(t => t.Model == "town/jetty" && Vector2.Distance(new(t.X, t.Z), new(tree.X, tree.Z)) < 200).OrderByDescending(t => t.Z).ToList();
         float x = pieces[0].X;
         using var world = With(t => t.Model != "castle/gate", new(x, pieces[0].Z + 9));
         Cross(world, new(x, pieces[^1].Z - 7), "the footbridge");

@@ -1,0 +1,35 @@
+model church-right-door
+# One leaf of the door of a church, 1.0 m wide and 3.2 m high where both meet. It hangs at the origin and reaches along -X.
+# The outside looks along +Z.
+material oak  kind=wood color=#5d4026 rough=0.78 scale=6
+material iron kind=metal color=#2c2a28 rough=0.58 scale=9
+form leaf
+  union
+    box 0.99 1.98 1 at -0.5 1.01 0
+    intersect
+      box 0.99 2 1 at -0.5 2.95 0
+      cylinder 1.27 1 at -1.281 2.0 0 rot 90 0 0
+part planks oak cell=0.024 solid=no
+  intersect
+    boards 3.4 1.0 0.07 0.20 at -0.5 1.68 0 rot 0 0 90
+    like leaf
+part battens oak cell=0.028 solid=no
+  union
+    box 0.90 0.16 0.05 at -0.5 0.45 -0.058
+    box 0.90 0.16 0.05 at -0.5 1.75 -0.058
+    box 1.50 0.14 0.045 at -0.5 1.10 -0.058 rot 0 0 -52
+part ironwork iron cell=0.012 solid=no
+  union
+    box 0.86 0.06 0.018 at -0.45 0.45 0.046
+    box 0.86 0.06 0.018 at -0.45 1.75 0.046
+    torus 0.085 0.014 at -0.84 0.55 0.046 rot 90 0 0
+    torus 0.085 0.014 at -0.84 0.35 0.046 rot 90 0 0
+    torus 0.085 0.014 at -0.84 1.85 0.046 rot 90 0 0
+    torus 0.085 0.014 at -0.84 1.65 0.046 rot 90 0 0
+    torus 0.10 0.014 at -0.46 2.35 0.046 rot 90 0 0
+    box 0.03 0.85 0.016 at -0.46 2.20 0.046
+    box 0.45 0.03 0.016 at -0.46 2.35 0.046
+    cylinder 0.032 0.24 at 0 0.45 0.02
+    cylinder 0.032 0.24 at 0 1.75 0.02
+    torus 0.065 0.012 at -0.88 1.10 0.070 rot 80 0 0
+    sphere 0.03 at -0.88 1.165 0.055

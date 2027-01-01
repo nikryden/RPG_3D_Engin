@@ -14,6 +14,8 @@ public sealed class Shorelife(IReadOnlyDictionary<string, BakedModel> models)
 
     private readonly Dictionary<(int X, int Z), Patch> cells = [];
     private int wait;
+    /// <summary>Everything that blooms, by the cell where it stands.</summary>
+    private ILookup<(int X, int Z), Thing>? blooming;
 
     public IReadOnlyList<Lily> Lilies { get; private set; } = [];
     public IReadOnlyList<Frog> Frogs { get; private set; } = [];
@@ -22,7 +24,7 @@ public sealed class Shorelife(IReadOnlyDictionary<string, BakedModel> models)
     internal void Clear()
     {
         cells.Clear();
-        (Lilies, Frogs, Butterflies, wait) = ([], [], [], 0);
+        (Lilies, Frogs, Butterflies, wait, blooming) = ([], [], [], 0, null);
     }
 
     internal void Advance(GameWorld world, List<SoundEvent> sounds)
@@ -79,9 +81,10 @@ public sealed class Shorelife(IReadOnlyDictionary<string, BakedModel> models)
     private List<Butterfly> Hatch(GameWorld world, int x, int z, Random random, List<Lily> lilies, bool shore)
     {
         var flowers = new List<Vector3>();
-        foreach (var thing in world.Map.Things.Values)
+        blooming ??= world.Map.Things.Values.Where(t => models.TryGetValue(t.Model, out var model) && Blooms(t.Model, model)).ToLookup(t => ((int)MathF.Floor(t.X / Cell), (int)MathF.Floor(t.Z / Cell)));
+        foreach (var thing in blooming[(x, z)])
         {
-            if ((int)MathF.Floor(thing.X / Cell) != x || (int)MathF.Floor(thing.Z / Cell) != z || !models.TryGetValue(thing.Model, out var model) || !Blooms(thing.Model, model)) continue;
+            var model = models[thing.Model];
             var place = world.Map.PositionOf(thing);
             // On the outer flowers of the plant.
             for (int i = 0; i < 2; i++)

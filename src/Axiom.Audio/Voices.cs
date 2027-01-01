@@ -51,6 +51,55 @@ public static class Voices
         }), 0.4f);
     }
 
+    /// <summary>A cow: a low hum with the mouth closed, which opens, rises and sinks again.</summary>
+    public static float[] Moo(int seed)
+    {
+        var random = new Random(seed);
+        float length = 1.5f + 0.7f * random.NextSingle(), root = 118 + 30 * random.NextSingle(), phase = 0, rough = 0;
+        return Synth.Normalize(Synth.Make(length, t =>
+        {
+            float along = t / length, open = MathF.Pow(MathF.Sin(MathF.PI * MathF.Pow(along, 0.85f)), 1.5f);
+            rough += 0.05f * (random.NextSingle() * 2 - 1 - rough);
+            float pitch = root * (0.82f + 0.34f * MathF.Sin(MathF.PI * MathF.Pow(along, 0.8f)) + 0.006f * MathF.Sin(t * 33));
+            phase += pitch * (1 + rough * 0.25f) / Synth.Rate;
+            float shape = MathF.Min(t / 0.14f, 1) * MathF.Pow(1 - along, 0.45f);
+            return (Throat(phase, pitch, 220 + 330 * open, 130 + 90 * open, 20) + 0.28f * open * Throat(phase, pitch, 1050, 260, 20) + 0.10f * open * (random.NextSingle() - 0.5f)) * shape;
+        }), 0.55f);
+    }
+
+    /// <summary>A sheep: a hoarse tone that trembles some eight times a second.</summary>
+    public static float[] Bleat(int seed)
+    {
+        var random = new Random(seed);
+        float length = 0.75f + 0.45f * random.NextSingle(), root = 250 + 60 * random.NextSingle(), shake = 7.5f + 1.5f * random.NextSingle(), phase = 0, rough = 0;
+        return Synth.Normalize(Synth.Make(length, t =>
+        {
+            float along = t / length, tremble = MathF.Sin(MathF.Tau * shake * t);
+            rough += 0.07f * (random.NextSingle() * 2 - 1 - rough);
+            float pitch = root * (1.05f - 0.16f * along + 0.035f * tremble);
+            phase += pitch * (1 + rough * 0.5f) / Synth.Rate;
+            float shape = MathF.Min(t / 0.03f, 1) * MathF.Pow(1 - along, 0.5f) * (0.66f + 0.34f * tremble);
+            return (Throat(phase, pitch, 820, 260, 16) + 0.55f * Throat(phase, pitch, 1900, 380, 16) + 0.3f * (random.NextSingle() - 0.5f)) * shape;
+        }), 0.45f);
+    }
+
+    /// <summary>A pig: two or three short rough grunts through the nose.</summary>
+    public static float[] Grunt(int seed)
+    {
+        var random = new Random(seed);
+        int times = 2 + seed % 2;
+        float each = 0.20f + 0.05f * random.NextSingle(), root = 92 + 30 * random.NextSingle(), phase = 0, rough = 0;
+        return Synth.Normalize(Synth.Make(each * times + 0.05f, t =>
+        {
+            float beat = t / each, along = MathF.Min((beat - MathF.Floor(beat)) / 0.72f, 1);
+            rough += 0.10f * (random.NextSingle() * 2 - 1 - rough);
+            float pitch = root * (1.12f - 0.25f * along);
+            phase += pitch * (1 + rough * 1.6f) / Synth.Rate;
+            float shape = beat >= times ? 0 : MathF.Min(along / 0.12f, 1) * (1 - along);
+            return (Throat(phase, pitch, 330, 130, 16) + 0.4f * Throat(phase, pitch, 1100, 300, 16) + 0.5f * (random.NextSingle() - 0.5f)) * shape;
+        }), 0.45f);
+    }
+
     /// <summary>Harmonics of a tone, loudest around the note of the mouth.</summary>
     private static float Throat(float phase, float pitch, float mouth, float width, int harmonics)
     {

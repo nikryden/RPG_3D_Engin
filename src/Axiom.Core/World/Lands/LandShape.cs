@@ -20,6 +20,9 @@ public sealed class LandShape
     internal readonly List<RiverCourse> Rivers = [];
     internal readonly List<(RoadPlan Plan, Outline Line)> Roads = [];
     internal readonly List<Outline> Fields = [];
+    internal readonly List<(Paint Kind, Outline Edge)> Yards = [];
+
+    private readonly Plots? plots;
 
     public LandPlan Plan { get; }
 
@@ -30,6 +33,7 @@ public sealed class LandShape
         foreach (var w in plan.Waters) Waters.Add((w, new(w.Shore, true)));
         foreach (var r in plan.Roads) Roads.Add((r, new(r.Line, false, 5)));
         foreach (var f in plan.Fields) Fields.Add(new(f.Edge, true));
+        foreach (var y in plan.Yards) Yards.Add((y.Kind, new(y.Edge, true)));
         corner = plan.Sheet.Low - new Vector2(Around);
         var size = plan.Sheet.High - plan.Sheet.Low + new Vector2(2 * Around);
         (across, down) = ((int)(size.X / Cell) + 4, (int)(size.Y / Cell) + 4);
@@ -37,6 +41,7 @@ public sealed class LandShape
         Fill();
         foreach (var r in plan.Rivers)
             if (RiverCourse.Along(new Outline(r.Line, false, 5).Points, r.Width, r.Depth, Height, WaterLevel) is { } course) Rivers.Add(course);
+        plots = new(plan.Plots, Height);
     }
 
     /// <summary>How far a place is from a shore: that of the water itself or of an island. In the water it is negative.</summary>
@@ -170,7 +175,8 @@ public sealed class LandShape
             float ridge = 1 - 2.2f * MathF.Sqrt(a * a + 0.003f), small = 1 - 2.2f * MathF.Sqrt(b * b + 0.004f);
             height += MathF.Min(high, 60) * (0.38f * (ridge - 0.55f) + 0.16f * (small - 0.5f) * MathF.Max(ridge, 0) + 0.035f * c);
         }
-        return before <= 0 ? height : float.Lerp(height, old(x, z), before);
+        if (before > 0) height = float.Lerp(height, old(x, z), before);
+        return plots?.On(x, z, height) ?? height;
     }
 
     private static float Layers(float x, float y, float z, int count)
@@ -196,6 +202,7 @@ public sealed class LandShape
         foreach (var site in Plan.Sites) if (Vector2.DistanceSquared(site.At, p) < site.Radius * site.Radius) return true;
         foreach (var (plan, line) in Roads) if (line.Near(p, 9) && line.Distance(p) < plan.Width / 2 + 2.2f) return true;
         foreach (var field in Fields) if (field.Near(p, 6) && field.Distance(p) < 5) return true;
+        foreach (var (_, yard) in Yards) if (yard.Near(p, 4) && yard.Distance(p) < 3) return true;
         return false;
     }
 

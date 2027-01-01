@@ -1,0 +1,17 @@
+model plough
+# A wooden plough with an iron share. It is pulled along +Z.
+material wood kind=wood color=#7a6044 rough=0.88 scale=7
+material iron kind=metal color=#4a4744 rough=0.45 scale=9
+part wood wood cell=0.028
+  union
+    box 0.10 0.11 2.3 at 0 0.55 0.55 rot -6 0 0
+    box 0.10 0.14 0.95 at 0 0.12 -0.25
+    box 0.09 0.60 0.10 at 0 0.34 0.02 rot 14 0 0
+    capsule 0.030 1.25 at 0.20 0.62 -0.85 rot 42 0 -8
+    capsule 0.030 1.25 at -0.20 0.62 -0.85 rot 42 0 8
+    capsule 0.022 0.48 at 0 0.66 -0.90 rot 0 0 90
+part iron iron cell=0.016
+  union
+    cone 0.14 0.015 0.44 at 0 0.10 0.36 rot 84 0 0
+    box 0.02 0.34 0.72 at 0.13 0.24 -0.05 rot 0 -16 -14
+    box 0.022 0.55 0.05 at 0 0.36 0.62 rot -16 0 0

@@ -84,8 +84,21 @@ public sealed partial class Pet
         return best;
     }
 
-    /// <summary>The nearest dry place with open water right in front of it.</summary>
+    /// <summary>Where it drank last time, and whether it knows that there is no water around its home.</summary>
+    private (Vector3 At, float Turn)? shore;
+    private bool dry;
+
+    /// <summary>The nearest dry place with open water right in front of it. Looking for it takes long, so the animal remembers.</summary>
     private (Vector3 At, float Turn)? AtTheWater(GameWorld world)
+    {
+        if (dry || shore is not null) return shore;
+        dry = true;
+        for (int z = -30; z <= 30 && dry; z += 3)
+            for (int x = -30; x <= 30 && dry; x += 3) dry = world.Terrain.WaterAt(home.X + x, home.Z + z) is null;
+        return dry ? null : shore = FindWater(world);
+    }
+
+    private (Vector3 At, float Turn)? FindWater(GameWorld world)
     {
         for (float far = 3; far < 30; far += 0.9f)
         {

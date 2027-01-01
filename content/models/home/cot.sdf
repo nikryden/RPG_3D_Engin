@@ -1,0 +1,21 @@
+model cot
+# A bed for a child, 1.45 m long. It lies with the head towards -Z.
+material wood  kind=wood color=#7a5c3a rough=0.8 scale=9
+material linen kind=cloth color=#c2b89c rough=0.95 scale=20
+material wool  kind=cloth color=#3f5568 rough=0.95 scale=24
+part frame wood cell=0.024
+  union
+    box 0.76 0.16 1.45 at 0 0.24 0
+    box 0.76 0.60 0.05 at 0 0.42 -0.72
+    box 0.76 0.40 0.05 at 0 0.32 0.72
+    row 2 0.74
+      box 0.06 0.30 0.06 at 0 0.15 -0.68
+      box 0.06 0.30 0.06 at 0 0.15 0.68
+      box 0.035 0.14 0.90 at 0 0.38 -0.24
+part linen linen cell=0.02
+  smooth 0.03
+    box 0.68 0.12 1.38 at 0 0.35 0 round 0.02
+    pebble 0.46 0.14 0.28 at 0 0.41 -0.52
+part quilt wool cell=0.024 solid=no
+  rough 0.010 6
+    box 0.72 0.09 0.95 at 0 0.405 0.20 round 0.025

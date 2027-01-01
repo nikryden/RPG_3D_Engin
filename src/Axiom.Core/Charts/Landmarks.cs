@@ -49,7 +49,7 @@ public sealed partial class Chart
                 all.Add((at, () => draw(at, size)));
                 taken.Add((at - new Vector2(0, 0.35f * size * unit), size));
             }
-        foreach (var thing in land.Things.Where(t => t.Model.EndsWith("-roof")))
+        foreach (var thing in land.Things.Where(t => t.Model.EndsWith("-roof") && !t.Model.StartsWith("town/church")))
         {
             const float size = 17;
             // Villages are drawn larger than they are, or their houses would lie on top of each other.

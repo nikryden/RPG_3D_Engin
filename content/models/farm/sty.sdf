@@ -1,0 +1,31 @@
+model sty
+# A low house for a sow and her piglets, 2.6 x 2.0 m, with straw in it. It is open along +Z.
+material boards kind=wood color=#6f5b43 rough=0.92 scale=7
+material roof   kind=wood color=#7c6c55 rough=0.95 scale=6
+material straw  kind=straw color=#a88c55 rough=0.95
+material loose  kind=foliage leaf=straw color=#b89a5e rough=0.8
+part walls boards cell=0.028
+  union
+    row 13 0.20
+      box 0.19 1.00 0.045 at 0 0.48 -0.95
+    row 10 0.20 rot 0 90 0
+      union
+        box 0.19 1.16 0.045 at 0 0.56 1.25
+        box 0.19 1.16 0.045 at 0 0.56 -1.25
+    both
+      union
+        box 0.62 0.20 0.05 at 0.95 0.18 0.97
+        box 0.62 0.20 0.05 at 0.95 0.41 0.97
+        box 0.10 1.30 0.10 at 0.66 0.60 0.97
+        box 0.10 1.30 0.10 at 1.25 0.60 0.97
+part roof roof cell=0.028
+  row 15 0.20 at 0 1.16 0.02 rot -8 0 0
+    box 0.19 0.035 2.45
+part cover straw cell=0.05
+  rough 0.03 3
+    box 2.9 0.10 2.35 at 0 1.23 0.0 round 0.03 rot -8 0 0
+part bed straw cell=0.045 solid=no
+  rough 0.03 3
+    box 2.3 0.22 1.55 at 0 0.03 -0.1 round 0.1
+grow thatch loose density=420 length=0.34 width=0.07 depth=0.04 patch=0.4 seed=5
+  box 2.9 0.10 2.35 at 0 1.23 0.0 round 0.03 rot -8 0 0

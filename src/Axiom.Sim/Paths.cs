@@ -30,15 +30,25 @@ public sealed class Paths
         var all = solids.Select(s => Box(s.Mesh, s.Place) is var box ? (s.Mesh, s.Place, box.Low, box.High) : default).ToList();
         var ways = (rises ?? []).Select(r => (Foot: Vector3.Transform(r.Rise.Foot, r.Place), Top: Vector3.Transform(r.Rise.Top, r.Place), r.Rise.Ladder)).ToList();
         floors.Add(new(terrain, min, max, all, null, climate));
-        // The floor that a way leads to reaches no further than its house.
-        const float house = 8;
-        floors.AddRange(ways.Select(w => new Floor(terrain, Flat(w.Top) - new Vector2(house), Flat(w.Top) + new Vector2(house), all, w.Top.Y)));
+        // The floor that a way leads to reaches no further than its house, and nothing next door belongs to it.
+        foreach (var (rise, place) in rises ?? [])
+        {
+            var house = all.Where(s => s.Place == place && s.Mesh is not null).OrderByDescending(s => (s.High - s.Low).Length()).FirstOrDefault();
+            if (house.Mesh is null || !Matrix4x4.Invert(place, out var back)) throw new ArgumentException("a way up needs a house");
+            var (low, high) = boxes[house.Mesh];
+            bool Inside((Mesh Mesh, Matrix4x4 Place, Vector3 Low, Vector3 High) s)
+            {
+                var p = Vector3.Transform((s.Low + s.High) / 2, back);
+                return s.Place == place || p.X > low.X && p.X < high.X && p.Z > low.Z && p.Z < high.Z;
+            }
+            floors.Add(new(terrain, Flat(house.Low), Flat(house.High), [.. all.Where(Inside)], Vector3.Transform(rise.Top, place).Y));
+        }
         for (int i = 0; i < ways.Count; i++)
         {
             var (foot, top, ladder) = ways[i];
             int low = 0, high = i + 1;
             var ahead = Vector3.Normalize((top - foot) with { Y = 0 });
-            int from = floors[low].NearestFree(Flat(foot - ahead * (ladder ? 0.45f : 0.15f))), to = floors[high].NearestFree(Flat(top + ahead * (ladder ? 0.4f : 0.1f)));
+            int from = floors[low].NearestWithRoom(Flat(foot - ahead * (ladder ? 0.45f : 0.15f))), to = floors[high].NearestWithRoom(Flat(top + ahead * (ladder ? 0.4f : 0.1f)));
             if (from < 0 || to < 0) continue;
             if (ladder) (foot, top) = (new Ladder(foot, top).At(0), new Ladder(foot, top).Landing);
             links.Add(new(Number(low, from), Number(high, to), foot, top, ladder));
@@ -84,6 +94,15 @@ public sealed class Paths
 
     /// <summary>How high feet stand at a place, on the floor that somebody is on.</summary>
     public float GroundAt(Vector3 p) => floors[FloorAt(p)].GroundAt(Flat(p));
+
+    /// <summary>True if there is a way from one place to another.</summary>
+    public bool Leads(Vector3 from, Vector3 to)
+    {
+        int here = FloorAt(from), there = FloorAt(to), start = floors[here].NearestFree(Flat(from)), goal = floors[there].NearestFree(Flat(to));
+        if (start < 0 || goal < 0) return false;
+        (start, goal) = (Number(here, start), Number(there, goal));
+        return start == goal || Search(start, goal, Flat(to)).ContainsKey(goal);
+    }
 
     /// <summary>The corners of the way from one place to another. The last one is always the goal, also when it is a bench or a bed.</summary>
     public List<Corner> Find(Vector3 from, Vector3 to)

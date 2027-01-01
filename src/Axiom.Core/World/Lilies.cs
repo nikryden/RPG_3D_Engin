@@ -35,14 +35,19 @@ public static class Lilies
     public static List<Lily> In(Terrain terrain, float fromX, float fromZ, float size)
     {
         var found = new List<Lily>();
+        // Most ground is dry, and asking every place for its leaf takes long.
+        bool wet = false;
+        for (float z = 0; z <= size && !wet; z += 1)
+            for (float x = 0; x <= size && !wet; x += 1) wet = terrain.WaterAt(fromX + x, fromZ + z) is not null;
+        if (!wet) return found;
         for (int z = (int)MathF.Ceiling(fromZ / Cell); z * Cell < fromZ + size; z++)
             for (int x = (int)MathF.Ceiling(fromX / Cell); x * Cell < fromX + size; x++)
             {
-                if (Candidate(x, z) is not { } own || !Wins(own, x, z)) continue;
+                if (Candidate(x, z) is not { } own) continue;
                 var (at, scale, _, flower) = own;
                 if (terrain.WaterAt(at.X, at.Y) is not { } water || water.Flow.LengthSquared() > 0.12f * 0.12f) continue;
                 float depth = water.Level - terrain.Height(at.X, at.Y);
-                if (depth is < Shallow or > Deep) continue;
+                if (depth is < Shallow or > Deep || !Wins(own, x, z)) continue;
                 var random = Chance.At(32, x, z);
                 found.Add(new(new(at.X, water.Level, at.Y), depth, random.NextSingle() * MathF.Tau, scale, random.NextSingle(), flower));
             }

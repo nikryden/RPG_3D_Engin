@@ -15,8 +15,8 @@ float3 FurColor(float3 at, int coat, float own)
 {
     float3 side = float3(abs(at.x), at.yz);
     float uneven = (Fbm(at * 14 + own * 9) - 0.5), fine = (ValueNoise(at * float3(160, 90, 60)) - 0.5);
-    static const float3 coats[] = { float3(0.155, 0.070, 0.030), float3(0.022, 0.020, 0.019), float3(0.260, 0.215, 0.165), float3(0.520, 0.225, 0.070), float3(0.020, 0.018, 0.018) };
-    float3 color = coats[coat] * (1 + 0.5 * uneven + 0.35 * fine);
+    static const float3 coats[] = { float3(0.155, 0.070, 0.030), float3(0.022, 0.020, 0.019), float3(0.260, 0.215, 0.165), float3(0.520, 0.225, 0.070), float3(0.020, 0.018, 0.018), float3(0.230, 0.066, 0.022), float3(0.018, 0.015, 0.014), float3(0.300, 0.165, 0.075), float3(0.60, 0.53, 0.40), float3(0.72, 0.66, 0.55) };
+    float3 color = coats[min(coat, 9)] * (1 + 0.5 * uneven + 0.35 * fine);
     if (coat <= 1) // dogs: 0.52 m high at the shoulder, nose at z = 0.62
     {
         float belly = smoothstep(0.30, 0.22, at.y + uneven * 0.10) * smoothstep(-0.32, -0.20, at.z);
@@ -28,6 +28,49 @@ float3 FurColor(float3 at, int coat, float own)
         float saddle = coat == 0 ? smoothstep(0.44, 0.53, at.y + uneven * 0.12) * smoothstep(0.34, 0.2, at.z) : 0;
         color = lerp(color, color * 0.30, saddle * 0.85);
         return lerp(color, (coat == 0 ? float3(0.52, 0.40, 0.26) : float3(0.66, 0.63, 0.58)) * (1 + 0.25 * fine), pale);
+    }
+    if (coat >= 13) // pigs: 0.8 m high, snout at z = 0.92; a piglet is made at 0.36 of the size
+    {
+        bool young = coat >= 15;
+        float3 q = young ? at / 0.36 : at;
+        float noise = (Fbm(q * 9 + own * 20) - 0.5), blush = smoothstep(0.55, 0.30, q.y) * 0.5 + smoothstep(0.66, 0.85, q.z) * 0.5 + smoothstep(0.075, 0.10, abs(q.x)) * step(0.70, q.y) * step(0.5, q.z);
+        color = lerp(float3(0.66, 0.42, 0.33), float3(0.60, 0.27, 0.20), saturate(blush)) * (1 + 0.16 * noise + 0.08 * fine);
+        if (coat % 2 == 0) // black, with a white saddle over the shoulders and white feet, and a pale snout
+        {
+            float edge = 0.10 * noise, saddle = smoothstep(0.17, 0.155, abs(q.z - 0.22) + edge), feet = smoothstep(0.22, 0.20, q.y + edge), snout = smoothstep(0.76, 0.78, q.z + edge) + smoothstep(0.032, 0.022, abs(q.x) + edge * 0.3) * step(0.66, q.z);
+            color = lerp(float3(0.022, 0.019, 0.018) * (1 + 0.4 * noise), color, saturate(saddle + feet + snout));
+        }
+        // Dry mud, most on the legs and the belly.
+        float mud = smoothstep(0.50, 0.62, Fbm(q * 6 + own * 70) + (young ? 0.06 : 0.17) * smoothstep(0.62, 0.15, q.y) + 0.10 * own);
+        return lerp(color, float3(0.155, 0.110, 0.070) * (1 + 0.4 * noise), mud * (young ? 0.55 : 0.85));
+    }
+    if (coat >= 8) // sheep: 0.78 m high, nose at z = 0.83; a lamb has the same shape at 0.643 of the size
+    {
+        float3 q = coat == 9 ? at / 0.643 : at;
+        float bare = saturate(smoothstep(0.615, 0.64, q.z + uneven * 0.02) * smoothstep(0.86, 0.82, q.y) + smoothstep(0.30, 0.20, q.y + uneven * 0.06) + smoothstep(0.065, 0.08, abs(q.x)) * step(0.52, q.z));
+        // The wool is clean above and stained below. Ears are pink inside.
+        color = coats[coat] * (1 + 0.30 * uneven + 0.12 * fine) * lerp(coat == 9 ? 0.9 : 0.62, 1, smoothstep(0.36, 0.62, q.y + uneven * 0.1));
+        float3 skin = (coat == 9 ? float3(0.74, 0.60, 0.52) : float3(0.66, 0.58, 0.49)) * (1 + 0.10 * uneven + 0.08 * fine);
+        skin = lerp(skin, skin * float3(0.5, 0.42, 0.36), smoothstep(0.20, 0.10, q.y + uneven * 0.1) * (coat == 9 ? 0.3 : 0.8));
+        return lerp(color, skin, bare);
+    }
+    if (coat >= 5) // cows: 1.36 m high at the shoulder, nose at z = 1.5
+    {
+        color = coats[coat] * (1 + 0.25 * uneven + 0.10 * fine);
+        float3 white = float3(0.70, 0.66, 0.58) * (1 + 0.06 * uneven + 0.06 * fine);
+        // Patches with ragged edges: none on the legs, the belly and the end of the tail. Knees are stained by the ground.
+        float patches = Fbm(at * float3(1.05, 1.25, 1.15) + own * 31 + 4) + 0.045 * uneven + 0.02 * (ValueNoise(at * 45) - 0.5)
+            - 0.10 * smoothstep(0.50, 0.75, at.z) * smoothstep(0.75, 0.95, at.y) + 0.06 * smoothstep(0.25, 0.10, abs(at.z - 0.28)); // the neck is mostly dark, with white behind the shoulder
+        float belly = smoothstep(0.73, 0.68, at.y + uneven * 0.06), face = smoothstep(1.03, 1.07, at.z + uneven * 0.05 + side.x * 0.3), head = smoothstep(1.00, 1.03, at.z + (at.y - 1.3) * 0.3);
+        float ears = smoothstep(0.100, 0.115, side.x) * step(1.38, at.y) * step(0.98, at.z);
+        float blaze = smoothstep(0.012, 0, side.x - 0.030 - 0.055 * smoothstep(1.24, 1.34, at.z) - 0.045 * smoothstep(1.40, 1.46, at.y) + uneven * 0.02) * step(1.0, at.z), tip = smoothstep(0.80, 0.72, at.y + uneven * 0.1) * smoothstep(-0.88, -0.93, at.z);
+        white = lerp(white, float3(0.30, 0.17, 0.08), 0.55 * smoothstep(0.085, 0.03, abs(at.y - 0.43) + uneven * 0.06) * smoothstep(0.45, 0.6, ValueNoise(at * 9 + own * 50)));
+        white = lerp(white, float3(0.62, 0.50, 0.30), tip * 0.7);
+        if (coat == 5) return lerp(color, white, saturate(max(max(face * (1 - ears), belly), tip)));
+        if (coat == 6) return lerp(color, white, saturate(max(max(smoothstep(0.473, 0.481, patches) * (1 - head), blaze * (1 - ears)), max(belly * (1 - head), tip))));
+        // The brown one is darker at head, legs and along the back, and pale around the muzzle.
+        color = lerp(color, color * 0.38, saturate(0.8 * smoothstep(0.85, 1.25, at.z) + smoothstep(0.55, 0.35, at.y) + 0.5 * smoothstep(1.28, 1.38, at.y)));
+        return lerp(color, white, smoothstep(1.36, 1.41, at.z) * 0.8);
     }
     // Cats: 0.27 m high at the shoulder, nose at z = 0.26.
     if (coat <= 3)
@@ -99,17 +142,22 @@ Material Hide(BeastVaryings i, float3 n, float distance, out float cover)
     if (kind == 24)
     {
         float shade;
-        if (coat > 1) { LegsBelow = 0.15; FineHair = 1.7; }
-        cover = Hairs(at, i.data.y, i.data.z, pixel, distance, shade);
+        bool sheep = coat == 8 || coat == 9;
+        if (sheep) { LegsBelow = -9; FineHair = coat == 9 ? 0.55 : 0.34; }
+        else if (coat >= 5) { LegsBelow = 0.75; FineHair = 0.8; }
+        else if (coat > 1) { LegsBelow = 0.15; FineHair = 1.7; }
+        cover = Hairs(sheep ? at / float3(1, 1, 0.45) : at, i.data.y, i.data.z, pixel, distance, shade);
+        if (coat >= 5) shade = lerp(shade, 1, sheep ? lerp(0.90, 0.35, smoothstep(0.15, 0.6, i.data.z)) : 0.88);
         m.color = FurColor(at, coat, own) * shade;
         m.soft = 0.45;
         m.through = m.color * 0.5 * i.data.y;
         m.open = lerp(lerp(0.95, 0.45, saturate(i.data.z * 32)), 1, i.data.y);
+        if (coat >= 5) m.open = lerp(m.open, 1, 0.65);
         if (distance > 9) m.open = max(m.open, smoothstep(9, 22, distance) * 0.9);
         m.color = lerp(m.color, float3(0.12, 0.09, 0.06), 0.35 * smoothstep(0.07, 0.0, i.data.w)); // dust on the paws
         // Hairs glisten along their length, not across.
         m.normal = normalize(n + (float3(Hash(floor(at * 700)), Hash(floor(at * 700) + 5), Hash(floor(at * 700) + 9)) - 0.5) * 0.7 * near);
-        m.roughness = 0.62;
+        m.roughness = sheep ? 0.9 : coat >= 5 ? 0.50 : 0.62; // short smooth hair shines
     }
     else if (kind == 25) // fish: dark above, silver on the sides, white below
     {

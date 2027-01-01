@@ -1,0 +1,27 @@
+model casks
+# Four casks of beer on a stand, 3.2 m long, with taps. Its back is at -Z.
+material oak  kind=wood color=#7b5a38 rough=0.75 scale=8
+material dark kind=wood color=#4a3626 rough=0.8 scale=7
+material iron kind=metal color=#2e2b28 rough=0.55 scale=9
+material brass kind=metal color=#b8934a rough=0.35 scale=9
+part casks oak cell=0.028
+  row 4 0.80
+    cask 0.35 0.80 0.06 16 at 0 0.86 0 rot 90 0 0
+part hoops iron cell=0.02 solid=no
+  row 4 0.80
+    union
+      torus 0.365 0.012 at 0 0.86 0.30 rot 90 0 0
+      torus 0.400 0.012 at 0 0.86 0.12 rot 90 0 0
+      torus 0.400 0.012 at 0 0.86 -0.12 rot 90 0 0
+part stand dark cell=0.03
+  union
+    box 3.26 0.10 0.12 at 0 0.42 0.26
+    box 3.26 0.10 0.12 at 0 0.42 -0.26
+    row 3 1.56
+      box 0.10 0.40 0.70 at 0 0.20 0
+part taps brass cell=0.012 solid=no
+  row 4 0.80
+    union
+      cylinder 0.018 0.15 at 0 0.66 0.46 rot 90 0 0
+      cylinder 0.016 0.08 at 0 0.63 0.52
+      box 0.07 0.014 0.014 at 0 0.70 0.49

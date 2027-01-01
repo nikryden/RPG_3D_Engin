@@ -1,0 +1,20 @@
+model font
+# A font hewn from one block of sandstone, with water in it. 1.0 m high.
+material stone kind=stone color=#b09a80 rough=0.9 scale=3
+material water kind=glass color=#4a5a58 rough=0.05
+part stone stone cell=0.028
+  subtract
+    smooth 0.03
+      box 0.66 0.16 0.66 at 0 0.08 0 round 0.02
+      cone 0.24 0.17 0.16 at 0 0.24 0
+      cylinder 0.15 0.30 at 0 0.42 0
+      torus 0.17 0.035 at 0 0.55 0
+      cone 0.20 0.42 0.20 at 0 0.66 0
+      cylinder 0.42 0.24 at 0 0.86 0
+      torus 0.40 0.030 at 0 0.95 0
+    pebble 0.70 0.50 0.70 at 0 1.00 0
+    # arches around the bowl
+    ring 10
+      capsule 0.05 0.19 at 0.445 0.84 0
+part water water cell=0.03 solid=no
+  cylinder 0.30 0.02 at 0 0.90 0

@@ -1,0 +1,12 @@
+model rail
+# A fence of split poles for cattle, 3.0 m along X and 1.25 m high. Put the next one 3.0 m further.
+material timber kind=wood color=#8a7a64 rough=0.92 scale=8
+part posts timber cell=0.03
+  crooked 0.03 0.6
+    capsule 0.065 1.9 at -1.45 0.42 0
+part rails timber cell=0.03
+  crooked 0.05 0.9
+    union
+      capsule 0.045 3.15 at 0 0.42 0.06 rot 0 0 90
+      capsule 0.045 3.15 at 0 0.78 -0.06 rot 0 0 90.6
+      capsule 0.045 3.15 at 0 1.13 0.06 rot 0 0 89.5

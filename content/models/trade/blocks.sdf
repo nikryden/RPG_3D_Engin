@@ -1,0 +1,30 @@
+model blocks
+# The yard of a mason: blocks of limestone, one half hewn on a trestle, with mallet and chisel.
+material lime kind=stone color=#a49c88 rough=0.9 scale=3
+material wood kind=wood color=#7c6244 rough=0.85 scale=7
+material iron kind=metal color=#5a5854 rough=0.4 scale=9
+part stones lime cell=0.04
+  chips 0.02 0.2
+    union
+      box 0.80 0.45 0.50 at -1.10 0.22 0 rot 0 5 0
+      box 0.75 0.45 0.50 at -1.95 0.22 0.05 rot 0 -4 0
+      box 0.80 0.42 0.48 at -1.50 0.66 0 rot 0 3 0
+      box 0.60 0.40 0.45 at 1.15 0.20 -0.35 rot 0 28 0
+part work lime cell=0.03
+  union
+    intersect
+      chips 0.03 0.12
+        box 0.95 0.40 0.50 at 0.05 0.83 0
+      box 2 2 2 at -0.95 0.8 0
+    box 0.50 0.37 0.46 at 0.26 0.83 0
+part trestle wood cell=0.03
+  union
+    boards 1.15 0.62 0.08 0.2 at 0.05 0.59 0 rot 90 0 0
+    row 2 0.85
+      union
+        box 0.10 0.56 0.10 at 0.05 0.28 0.22
+        box 0.10 0.56 0.10 at 0.05 0.28 -0.22
+    cylinder 0.055 0.12 at 0.36 1.075 0.05 rot 90 20 0
+    cylinder 0.014 0.22 at 0.30 1.075 0.20 rot 90 20 0
+part chisel iron cell=0.011 solid=no
+  cylinder 0.011 0.22 at 0.18 1.027 -0.10 rot 90 50 0

@@ -117,7 +117,8 @@ void Straws(inout Material m, float3 local, float4 data, float4 more, float dist
     m.through = m.color * float3(0.9, 0.75, 0.45) * 0.35;
 }
 
-/// Lime on a wall of clay and stones: put on by hand, washed again and again, stained by rain. Here and there it has come off.
+/// Lime on a wall of clay and stones: put on by hand, washed again and again, stained by rain. Here and there it has come off,
+/// unless its scale is below 0.7: such a wall is well kept.
 void Plastered(inout Material m, inout float height, inout float thirst, float3 local, float3 side, float distance, float pixel)
 {
     float2 wall = OnWall(local, side);
@@ -133,7 +134,7 @@ void Plastered(inout Material m, inout float height, inout float thirst, float3 
     color *= 1 - 0.40 * crack;
 
     // Where it has come off there are stones in clay. The edge of the plaster is thick, and broken.
-    float worn = Fbm(local * float3(0.85, 1.05, 0.85) + 33) + 0.10 * low + 0.07 * (Fbm2(wall * 9) - 0.5), off = smoothstep(0.618, 0.628 + pixel, worn);
+    float worn = Fbm(local * float3(0.85, 1.05, 0.85) + 33) + 0.10 * low + 0.07 * (Fbm2(wall * 9) - 0.5) - 0.16 * step(Look.z, 0.69), off = smoothstep(0.618, 0.628 + pixel, worn);
     [branch] if (worn > 0.57)
     {
         Layer under = Cobbled(wall * 1.35 + 11, near, pixel * 1.35);
@@ -186,6 +187,29 @@ void Floored(inout Material m, inout float height, inout float3 tilt, float3 loc
     // Every plank lies a hair higher or lower and is not quite level.
     tilt += (float3(0, 0, 1) * (other - 0.5) + float3(1, 0, 0) * (own - 0.5) * 0.4) * 0.030 * abs(side.y);
     height = (-0.006 * gap - 0.0035 * rounded) * saturate(1.3 - pixel * 170) + (strands * 0.0010 * coarse + fibers * 0.0005 * fine) + (own - 0.5) * 0.001;
+}
+
+/// Flat tiles of burnt clay with round ends. Each row lies over the one below it and is shifted by half a tile.
+void Tiled(inout Material m, inout float height, float3 local, float3 side, float pixel)
+{
+    const float2 size = float2(0.19, 0.27);
+    float flat_ = max(length(side.xz), 0.2);
+    float2 at = float2(dot(local.xz, float2(-side.z, side.x) / flat_), local.y / flat_);
+    at += (float2(ValueNoise(local * 3), ValueNoise(local * 3 + 9)) - 0.5) * 0.035;
+    float2 p = at / size;
+    float row = floor(p.y), x = frac(p.x + row * 0.5) * 2 - 1, up = p.y - row, round_ = 0.30 * x * x * x * x + 0.10 * x * x;
+    // Beside the round end one sees the row below.
+    float below = up - round_;
+    if (below < 0) { row -= 1; x = frac(p.x + row * 0.5) * 2 - 1; up += 1; }
+    float own = Hash2(float2(floor(p.x + row * 0.5), row) + 3.3), other = Hash2(float2(row, floor(p.x + row * 0.5)) + 17.9), grain = Fbm(local * 30), blur = pixel * 4;
+    float gap = 1 - smoothstep(0.035, 0.075 + blur, 1 - abs(x)), shade = below < 0 ? smoothstep(-0.16 - blur, 0, below) : 0;
+    float3 color = m.color * lerp(0.60, 1.30, own) * lerp(float3(0.92, 0.95, 1.05), float3(1.08, 1.0, 0.85), other) * lerp(0.75, 1.2, grain);
+    color = lerp(color, float3(0.09, 0.065, 0.055), 0.55 * step(0.90, other));
+    color = lerp(color, float3(0.16, 0.17, 0.09), 0.55 * smoothstep(0.56, 0.74, Fbm(local * 1.7 + 4) + 0.18 * (grain - 0.5)));
+    float dark = saturate(max(gap * 0.7, shade * 0.75)) * saturate(1.3 - pixel * 12);
+    m.color = color * (1 - 0.8 * dark);
+    m.open *= 1 - 0.4 * dark;
+    height = (0.016 * (1 - up) - 0.008 * gap) * saturate(1 - pixel * 25) + grain * 0.002;
 }
 
 /// Bricks burnt by hand, no two alike, in lime. Those near a fire are sooty (lower and in the middle).

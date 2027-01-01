@@ -1,0 +1,26 @@
+model herbs
+# A pole with bunches of herbs that hang down to dry, 2.2 m long. The origin is at the pole, which hangs on two cords.
+material pole kind=wood color=#7c6448 rough=0.9 scale=9
+material green kind=foliage leaf=lance autumn=green color=#5f7a42 rough=0.7
+material gray  kind=foliage leaf=lance autumn=green color=#7d8a68 rough=0.7
+material violet kind=petal color=#7f68bd rough=0.7
+material yellow kind=petal color=#d8b23c rough=0.7
+part pole pole cell=0.02 solid=no
+  union
+    cylinder 0.022 2.2 at 0 0 0 rot 0 0 90
+    row 2 1.9
+      cylinder 0.007 0.36 at 0 0.18 0
+    row 6 0.36
+      cylinder 0.024 0.05 at 0 -0.05 0
+grow sage gray density=1500 length=0.06 width=0.022 depth=0.07 patch=0.2 seed=3
+  row 3 0.72
+    cone 0.13 0.03 0.34 at -0.18 -0.24 0
+grow mint green density=1700 length=0.075 width=0.014 depth=0.07 patch=0.2 seed=4
+  row 3 0.72
+    cone 0.12 0.03 0.38 at 0.18 -0.26 0
+bloom lavender violet density=520 size=0.018 depth=0.05 cover=0.9 patch=0.2 seed=5
+  row 3 0.72
+    cone 0.13 0.07 0.14 at 0.18 -0.40 0
+bloom tansy yellow density=420 size=0.022 depth=0.05 cover=0.9 patch=0.2 seed=6
+  row 3 0.72
+    cone 0.13 0.08 0.12 at -0.18 -0.36 0

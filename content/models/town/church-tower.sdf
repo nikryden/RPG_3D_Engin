@@ -1,0 +1,103 @@
+model church-tower
+# The tower in the west of a church, 6.6 m wide. Its door looks along -X, and an arch leads on into the nave at +X.
+# Under the beams is a room of 4.4 x 4.4 m, far above it hangs the bell. Doors: church-left-door and church-right-door.
+material lime    kind=plaster color=#ded9cb rough=0.95 scale=0.6
+material footing kind=stone color=#8a8478 rough=0.92 scale=2.6
+material hewn    kind=stone color=#a8a294 rough=0.88 scale=2.2
+material slabs   kind=stone color=#8d887b rough=0.55 scale=1.6
+material timber  kind=wood color=#4a3826 rough=0.85 scale=7
+material bronze  kind=metal color=#7a6038 rough=0.45 scale=6
+material pane    kind=pane color=#ffd8a0 rough=0.1 scale=7 glow=0.7
+form door
+  union
+    box 1.8 2.1 2.0 at -2.75 1.05 0
+    intersect
+      cylinder 1.281 1.8 at -2.75 2.0 -0.281 rot 0 0 90
+      cylinder 1.281 1.8 at -2.75 2.0 0.281 rot 0 0 90
+      box 1.8 3 2.0 at -2.75 3.4 0
+form arch
+  union
+    box 1.6 2.3 2.5 at 2.8 1.15 0
+    intersect
+      cylinder 1.525 1.6 at 2.8 2.2 -0.275 rot 0 0 90
+      cylinder 1.525 1.6 at 2.8 2.2 0.275 rot 0 0 90
+      box 1.6 3 2.5 at 2.8 3.6 0
+# Openings for the sound of the bell, two on each side.
+form sound
+  union
+    box 0.75 2.0 9 at 0.75 14.0 0
+    cylinder 0.375 9 at 0.75 15.0 0 rot 90 0 0
+    box 0.75 2.0 9 at -0.75 14.0 0
+    cylinder 0.375 9 at -0.75 15.0 0 rot 90 0 0
+part walls lime cell=0.13
+  subtract
+    union
+      box 6.6 18.2 6.6 at 0 8.1 0
+      box 6.85 0.30 6.85 at 0 11.6 0
+    box 4.4 5.0 4.4 at 0 2.5 0
+    box 4.6 5.2 4.6 at 0 14.4 0
+    like door round 0.08
+    like arch
+    box 4.4 0.8 4.4 at 0 -0.2 0
+    box 6.4 0.8 2.0 at 0 -0.2 0
+    like sound
+    like sound rot 0 90 0
+    box 0.7 1.6 9 at 0 8.2 0
+    box 9 1.6 0.7 at 0 8.2 0
+part footing footing cell=0.10
+  subtract
+    fieldstone 0.5 0.08
+      union
+        box 6.9 1.9 6.9 at 0 -0.45 0
+        box 1.5 0.9 3.0 at -3.9 -0.43 0
+    box 4.5 4 4.5 at 0 1.9 0
+    box 1.9 4 2.0 at -2.8 2.05 0
+    box 2.0 6 2.5 at 2.8 3.05 0
+part frame hewn cell=0.065
+  union
+    subtract
+      intersect
+        box 0.5 7 5 at -3.2 3.5 0
+        like door round 0.30
+      like door
+      box 1 2 6 at -3.2 -0.96 0
+    subtract
+      box 1.0 0.5 0.5 at 0.75 12.75 3.05
+      box 2 0.4 1 at 0.75 12.95 3.5 rot 20 0 0
+part floor slabs cell=0.12
+  union
+    intersect
+      box 7.02 0.5 4.5 at 0.25 -0.21 0
+      row 11 0.8
+        union
+          box 0.8 0.5 0.8 at 0 -0.21 0
+          box 0.8 0.5 0.8 at 0 -0.21 0.8
+          box 0.8 0.5 0.8 at 0 -0.21 1.6
+          box 0.8 0.5 0.8 at 0 -0.21 2.4
+          box 0.8 0.5 0.8 at 0 -0.21 -0.8
+          box 0.8 0.5 0.8 at 0 -0.21 -1.6
+          box 0.8 0.5 0.8 at 0 -0.21 -2.4
+part beams timber cell=0.06
+  union
+    row 5 0.9
+      box 0.20 0.24 4.5 at 0 4.58 0
+    boards 4.5 4.5 0.06 0.24 at 0 4.73 0 rot 90 0 0
+part panes pane cell=0.06
+  union
+    box 0.74 1.64 0.05 at 0 8.2 3.05
+    box 0.74 1.64 0.05 at 0 8.2 -3.05
+    box 0.05 1.64 0.74 at -3.05 8.2 0
+# The bell on its beam, with a rope that hangs down through the ceiling.
+part bell bronze cell=0.045 solid=no
+  subtract
+    smooth 0.12
+      cone 0.72 0.50 0.5 at 0 13.35 0
+      cone 0.50 0.34 0.75 at 0 13.9 0
+      pebble 0.70 0.45 0.70 at 0 14.25 0
+    cone 0.64 0.28 1.3 at 0 13.55 0
+part yoke timber cell=0.06 solid=no
+  union
+    box 4.7 0.30 0.30 at 0 14.62 0
+    box 0.05 0.05 1.0 at 0 14.62 0.6
+    cylinder 0.020 3.6 at 1.35 2.95 1.35
+    sphere 0.05 at 1.35 1.15 1.35

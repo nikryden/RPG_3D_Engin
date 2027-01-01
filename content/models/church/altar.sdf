@@ -1,0 +1,60 @@
+model altar
+# A table of stone with a white cloth, and above it a cupboard of painted and gilded wood with three panels. It looks along +Z.
+material stone kind=stone color=#a8a294 rough=0.88 scale=2.2
+material linen kind=cloth color=#e6e0d0 rough=0.95 scale=20
+material lace  kind=cloth color=#8d2f2a rough=0.95 scale=20
+material blue  kind=wood color=#2d4a63 rough=0.6 scale=6
+material gilt  kind=metal color=#c8a04a rough=0.35
+material wax   kind=plain color=#ece3c8 rough=0.5
+part block stone cell=0.05
+  union
+    chips 0.01 0.2
+      box 2.10 0.95 0.90 at 0 0.46 0
+    box 2.34 0.10 1.06 at 0 0.96 0 round 0.02
+part cloth linen cell=0.022
+  union
+    box 2.38 0.025 1.10 at 0 1.03 0 round 0.01
+    rough 0.008 5
+      box 2.38 0.34 0.025 at 0 0.87 0.55
+part band lace cell=0.022
+  box 0.62 0.72 0.02 at 0 0.69 0.575
+part shrine blue cell=0.028
+  subtract
+    union
+      box 1.20 1.15 0.20 at 0 1.66 -0.30
+      intersect
+        cylinder 0.62 0.20 at 0 2.20 -0.30 rot 90 0 0
+        box 1.24 0.66 0.3 at 0 2.53 -0.30
+      box 0.58 1.05 0.06 at -0.88 1.66 -0.22 rot 0 24 0
+      box 0.58 1.05 0.06 at 0.88 1.66 -0.22 rot 0 -24 0
+    box 1.02 0.98 0.12 at 0 1.66 -0.18
+part gold gilt cell=0.018 solid=no
+  union
+    # a sun with rays above a tree: what people here thank for bread and light
+    sphere 0.115 at 0 1.93 -0.225
+    ring 12 at 0 1.93 -0.225 rot 90 0 0
+      box 0.16 0.022 0.02 at 0.22 0 0
+    capsule 0.028 0.55 at 0 1.45 -0.225
+    capsule 0.018 0.34 at 0.11 1.53 -0.225 rot 0 0 -48
+    capsule 0.018 0.34 at -0.11 1.53 -0.225 rot 0 0 48
+    capsule 0.016 0.26 at 0.09 1.38 -0.225 rot 0 0 -55
+    capsule 0.016 0.26 at -0.09 1.38 -0.225 rot 0 0 55
+    subtract
+      box 1.12 1.08 0.05 at 0 1.66 -0.19
+      box 1.00 0.96 0.2 at 0 1.66 -0.19
+    row 2 1.76
+      union
+        box 0.40 0.03 0.03 at 0 2.10 -0.20
+        box 0.40 0.03 0.03 at 0 1.22 -0.20
+        sphere 0.10 at 0 1.66 -0.20
+    row 2 1.5
+      union
+        cone 0.085 0.03 0.07 at 0 1.08 0.16
+        cylinder 0.018 0.24 at 0 1.20 0.16
+        cylinder 0.055 0.02 at 0 1.32 0.16
+part candles wax cell=0.014 solid=no
+  row 2 1.5
+    cylinder 0.024 0.30 at 0 1.47 0.16
+fire 0.75 1.65 0.16 0.02
+fire -0.75 1.65 0.16 0.02
+light 0 1.85 0.5 color=#ffb968 power=7

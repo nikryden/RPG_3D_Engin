@@ -1,0 +1,208 @@
+model inn
+# An inn with two full floors, 12.0 x 7.0 m inside. Below is the taproom with the hearth in the west and the stairs in the
+# east, above are four rooms for guests, side by side, and a passage along the back. The door side looks along +Z.
+# Roof: inn-roof, with the same form as below. Door: oak-door.
+material lime    kind=plaster color=#d6cab0 rough=0.95 scale=0.9
+material timber  kind=wood color=#4a3626 rough=0.85 scale=7
+material footing kind=stone color=#837c70 rough=0.9 scale=3
+material floor   kind=planks color=#74543a rough=0.5
+material board   kind=wood color=#7a5d3e rough=0.75 scale=6
+material iron    kind=metal color=#2c2a28 rough=0.62 scale=9
+material gilt    kind=metal color=#c8a04a rough=0.35
+smoke -6.95 12.2 -0.5
+light 0.98 1.84 4.18 color=#ffb060 power=6
+
+form under
+  thatch 16 4.3 9.2 12 1.08 at 0 5.30 0
+
+use house/doorway at 0 0 3.78
+use house/window-wide at -3.4 1.62 3.78
+use house/window-wide at 2.9 1.62 3.78
+use house/window at 5.3 1.62 3.78
+use house/window at -4.6 1.62 -3.78 rot 0 180 0
+use house/window at 6.28 1.62 -2.2 rot 0 90 0
+use house/window at -4.65 4.15 3.95
+use house/window at -2.05 4.15 3.95
+use house/window at 0.55 4.15 3.95
+use house/window at 3.15 4.15 3.95
+use house/window at 6.45 4.15 -1.6 rot 0 90 0
+use house/window at -3.3 4.15 -3.95 rot 0 180 0
+use house/window at 1.9 4.15 -3.95 rot 0 180 0
+use house/hearth at -6.0 0 -0.5 rot 0 90 0
+use house/stairs at 5.35 0.04 2.25
+stairs 5.35 0.04 2.25 5.35 2.85 -0.70 0.90
+use house/lamp at 0.98 2.03 3.84
+
+form holes
+  union
+    box 1.16 2.60 1.20 at 0 1.00 3.6
+    box 1.90 1.10 1.20 at -3.4 1.62 3.6
+    box 1.90 1.10 1.20 at 2.9 1.62 3.6
+    box 1.00 1.00 1.20 at 5.3 1.62 3.6
+    box 1.00 1.00 1.20 at -4.6 1.62 -3.6
+    box 1.20 1.00 1.00 at 6.1 1.62 -2.2
+    box 1.00 1.00 1.40 at -4.65 4.15 3.7
+    box 1.00 1.00 1.40 at -2.05 4.15 3.7
+    box 1.00 1.00 1.40 at 0.55 4.15 3.7
+    box 1.00 1.00 1.40 at 3.15 4.15 3.7
+    box 1.40 1.00 1.00 at 6.2 4.15 -1.6
+    box 1.00 1.00 1.40 at -3.3 4.15 -3.7
+    box 1.00 1.00 1.40 at 1.9 4.15 -3.7
+    box 1.40 1.05 1.10 at -6.25 0.60 -0.5
+
+part walls lime cell=0.10
+  subtract
+    crooked 0.04 1.6
+      union
+        box 12.56 3.3 7.56 at 0 1.25 0
+        # the upper floor stands out a little
+        intersect
+          box 12.90 9.0 7.90 at 0 7.25 0
+          like under
+    box 12.00 12.0 7.00 at 0 5.92 0
+    like holes
+
+part frame timber cell=0.07
+  crooked 0.045 1.1
+    union
+      # what the upper floor stands on, with the ends of the joists
+      box 13.00 0.26 0.24 at 0 2.86 3.92
+      box 13.00 0.26 0.24 at 0 2.86 -3.92
+      row 13 1.0
+        union
+          box 0.17 0.19 0.30 at 0 2.66 3.86
+          box 0.17 0.19 0.30 at 0 2.66 -3.86
+      box 13.00 0.22 0.20 at 0 5.22 3.94
+      box 13.00 0.22 0.20 at 0 5.22 -3.94
+      row 2 12.96
+        union
+          box 0.24 0.26 7.90 at 0 2.86 0
+          box 0.20 0.22 7.90 at 0 5.22 0
+          box 0.26 2.40 0.26 at 0 4.05 3.90
+          box 0.26 2.40 0.26 at 0 4.05 -3.90
+          box 0.18 2.20 0.18 at 0 4.05 -0.85
+          box 0.18 2.20 0.18 at 0 4.05 1.50
+          box 0.16 0.16 2.85 at 0 4.05 2.70 rot 50 0 0
+          box 0.16 0.16 2.55 at 0 4.05 -2.85 rot -52 0 0
+      # front: a post on each side of every window, and crosses between them
+      row 4 2.60
+        union
+          box 0.18 2.20 0.17 at -1.42 4.05 3.94
+          box 0.18 2.20 0.17 at -0.08 4.05 3.94
+          box 1.34 0.16 0.15 at -0.75 3.44 3.94
+      row 4 2.60
+        union
+          box 0.16 2.30 0.15 at 0.58 4.05 3.93 rot 0 0 28
+          box 0.16 2.30 0.15 at 0.58 4.05 3.93 rot 0 0 -28
+      # back
+      row 6 2.45
+        box 0.18 2.20 0.17 at 0 4.05 -3.94
+      box 2.30 0.16 0.15 at -5.5 4.05 -3.94 rot 0 0 56
+      box 2.30 0.16 0.15 at 5.5 4.05 -3.94 rot 0 0 -56
+      # gables
+      intersect
+        row 2 12.96
+          union
+            box 0.18 3.8 0.18 at 0 7.2 0
+            box 0.18 3.0 0.18 at 0 6.6 1.7
+            box 0.18 3.0 0.18 at 0 6.6 -1.7
+            box 0.18 0.18 7.9 at 0 7.0 0
+        like under
+
+# What carries the upper floor: two posts stand in the middle of the taproom.
+part inside timber cell=0.06
+  crooked 0.02 1.1
+    union
+      box 10.60 0.20 0.22 at -0.75 2.46 0.35
+      box 0.20 2.34 0.20 at -2.6 1.20 0.35
+      box 0.20 2.34 0.20 at 1.4 1.20 0.35
+      box 0.90 0.13 0.13 at -2.25 2.14 0.35 rot 0 0 45
+      box 0.90 0.13 0.13 at -2.95 2.14 0.35 rot 0 0 -45
+      box 0.90 0.13 0.13 at 1.75 2.14 0.35 rot 0 0 45
+      box 0.90 0.13 0.13 at 1.05 2.14 0.35 rot 0 0 -45
+      box 12.10 0.15 0.16 at 0 2.50 3.45
+      box 12.10 0.15 0.16 at 0 2.50 -3.45
+      row 11 1.0
+        box 0.15 0.18 7.10 at -0.45 2.66 0
+      box 1.45 0.18 0.15 at 5.42 2.66 -0.78
+      box 1.45 0.18 0.15 at 5.42 2.66 2.08
+      box 0.15 0.18 2.90 at 5.42 2.66 -2.23
+      box 0.15 0.18 1.60 at 5.42 2.66 2.88
+      # the ceiling above the rooms
+      row 12 1.05
+        box 0.14 0.16 7.10 at 0 5.28 0
+
+# The walls of the rooms, of boards between posts.
+part rooms board cell=0.05
+  subtract
+    union
+      boards 10.60 2.50 0.07 0.22 at -0.72 4.08 -2.05
+      boards 5.60 2.50 0.07 0.22 at 4.55 4.08 0.75 rot 0 90 0
+      row 3 2.62
+        boards 5.55 2.50 0.07 0.22 at -0.75 4.08 0.73 rot 0 90 0
+    row 4 2.62
+      box 0.92 2.05 0.6 at -0.75 3.85 -2.05
+part jambs timber cell=0.05
+  union
+    row 4 2.62
+      union
+        box 0.10 2.10 0.13 at -0.24 3.88 -2.05
+        box 0.10 2.10 0.13 at -1.26 3.88 -2.05
+        box 1.14 0.10 0.13 at -0.75 4.93 -2.05
+    box 0.13 2.45 0.13 at 4.55 4.06 -2.05
+
+part footing footing cell=0.065
+  subtract
+    fieldstone 0.42 0.10
+      crooked 0.05 0.9
+        union
+          box 12.86 1.17 7.86 at 0 0.085 0
+          box 2.60 0.52 1.20 at 0 -0.20 4.30
+    box 12.04 8.00 7.04 at 0 1.00 0
+    box 1.40 1.05 1.10 at -6.25 0.60 -0.5
+    box 1.16 3.00 2.00 at 0 1.50 3.7
+part chimney footing cell=0.07
+  subtract
+    fieldstone 0.36 0.08
+      crooked 0.06 1.2
+        smooth 0.40
+          box 1.00 5.2 2.00 at -6.76 1.8 -0.5
+          box 0.78 12.2 0.96 at -6.96 5.7 -0.5
+          box 1.04 0.22 1.22 at -6.96 11.5 -0.5
+    box 1.40 1.05 1.10 at -6.25 0.60 -0.5
+    box 2.00 11.0 4.00 at -5.12 5.00 -0.5
+part floor floor cell=0.16
+  box 12.10 0.40 7.10 at 0 -0.16 0
+part upstairs floor cell=0.09
+  subtract
+    box 12.10 0.10 7.10 at 0 2.80 0
+    box 1.35 1.00 2.70 at 5.475 2.80 0.65
+part ceiling board cell=0.07
+  boards 12.1 7.1 0.05 0.24 at 0 5.39 0 rot 90 0 0
+part rails timber cell=0.035
+  union
+    box 0.075 1.02 0.075 at 4.74 3.34 2.05
+    box 0.075 1.02 0.075 at 4.74 3.34 0.80
+    box 0.075 1.02 0.075 at 4.74 3.34 -0.45
+    box 0.06 0.07 2.58 at 4.74 3.84 0.80
+    box 0.05 0.06 2.50 at 4.74 3.38 0.80
+    box 1.31 0.07 0.06 at 5.395 3.84 2.05
+    box 1.31 0.06 0.05 at 5.395 3.38 2.05
+# The sign over the door: a mug of beer.
+part arm iron cell=0.016 solid=no
+  union
+    box 0.04 0.04 1.25 at -1.15 3.62 4.55
+    box 0.03 0.03 0.85 at -1.15 3.40 4.32 rot -38 0 0
+    cylinder 0.010 0.16 at -1.15 3.53 4.45
+    cylinder 0.010 0.16 at -1.15 3.53 4.98
+part sign board cell=0.022 solid=no
+  box 0.05 0.72 0.78 at -1.15 3.10 4.715 round 0.01
+part mug gilt cell=0.014 solid=no
+  intersect
+    box 0.085 1 1 at -1.15 3.1 4.715
+    union
+      box 0.3 0.34 0.27 at -1.15 3.05 4.68
+      torus 0.095 0.022 at -1.15 3.06 4.85 rot 0 0 90
+      sphere 0.070 at -1.15 3.24 4.60
+      sphere 0.080 at -1.15 3.26 4.69
+      sphere 0.065 at -1.15 3.24 4.78

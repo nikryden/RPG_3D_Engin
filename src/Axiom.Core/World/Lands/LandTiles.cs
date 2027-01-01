@@ -51,6 +51,14 @@ internal sealed class LandTiles(LandShape shape)
         foreach (var field in shape.Fields)
             if (field.Near(middle, corner))
                 Each((x, z, i) => PaintOver(tile ??= new(), i, Paint.Field, 1 - Terrain.Smooth(-1.5f, 0.5f, field.Distance(new(x, z)) + 0.8f * Noise.Gradient(new(x / 5f, 61.5f, z / 5f)))));
+        foreach (var (kind, yard) in shape.Yards)
+            if (yard.Near(middle, corner))
+                Each((x, z, i) =>
+                {
+                    float worn = 1 - Terrain.Smooth(-0.9f, 0.7f, yard.Distance(new(x, z)) + 0.9f * Noise.Gradient(new(x / 4f, 67.5f, z / 4f)));
+                    if (kind != Paint.Cobble) worn *= 0.92f + 0.45f * Noise.Gradient(new(x / 5f, 69.5f, z / 5f));
+                    PaintOver(tile ??= new(), i, kind, worn);
+                });
         foreach (var (plan, line) in shape.Roads)
         {
             if (!line.Near(middle, corner + plan.Width) || line.Distance(middle) > corner + plan.Width) continue;

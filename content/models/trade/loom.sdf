@@ -1,0 +1,45 @@
+model loom
+# The loom of a weaver, 1.7 m wide, with a half finished cloth. Who weaves sits at +Z.
+material wood  kind=wood color=#6f563b rough=0.8 scale=8
+material warp  kind=cloth color=#cfc4a4 rough=0.95 scale=30
+material cloth kind=cloth color=#5b3550 rough=0.95 scale=26
+material gold  kind=cloth color=#b8964a rough=0.95 scale=26
+part frame wood cell=0.03
+  union
+    row 2 1.56
+      union
+        box 0.10 1.75 0.12 at 0 0.87 -0.62
+        box 0.10 1.05 0.12 at 0 0.52 0.50
+        box 0.08 0.12 1.30 at 0 0.30 -0.06
+        box 0.08 0.12 1.30 at 0 0.92 -0.06
+        box 0.08 0.10 0.95 at 0 1.66 -0.20
+    cylinder 0.06 1.60 at 0 0.92 0.48 rot 0 0 90
+    cylinder 0.06 1.60 at 0 0.92 -0.62 rot 0 0 90
+    cylinder 0.06 1.60 at 0 0.36 0.42 rot 0 0 90
+    box 1.64 0.09 0.09 at 0 1.70 -0.20
+    box 1.40 0.07 0.05 at 0 1.10 0.02
+    box 1.40 0.07 0.05 at 0 0.82 0.02
+    row 2 1.20
+      box 0.04 0.90 0.03 at 0 1.25 0.02
+    box 1.30 0.05 0.26 at 0 0.44 0.92
+    row 2 1.14
+      box 0.05 0.44 0.24 at 0 0.21 0.92
+    row 4 0.16
+      box 0.07 0.03 0.62 at 0 0.12 0.10
+part warp warp cell=0.012 solid=no
+  row 46 0.028
+    capsule 0.007 0.62 at 0 0.985 -0.30 rot 90 0 0
+part comb wood cell=0.012 solid=no
+  row 44 0.029
+    box 0.006 0.28 0.02 at 0 0.96 0.02
+part cloth cloth cell=0.02 solid=no
+  union
+    box 1.28 0.03 0.44 at 0 0.975 0.24
+    cylinder 0.085 1.28 at 0 0.36 0.42 rot 0 0 90
+    box 1.28 0.60 0.03 at 0 0.68 0.535
+part bands gold cell=0.014 solid=no
+  union
+    box 1.285 0.018 0.03 at 0 0.987 0.20
+    box 1.285 0.018 0.03 at 0 0.987 0.32
+    box 1.285 0.04 0.03 at 0 0.80 0.545
+    box 1.285 0.04 0.03 at 0 0.62 0.545

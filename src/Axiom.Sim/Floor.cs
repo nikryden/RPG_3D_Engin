@@ -161,4 +161,25 @@ internal sealed class Floor
                     if (Open(x, z) && Vector2.DistanceSquared(Middle(x, z), p) is var far && far < least) (best, least) = (z * width + x, far);
         return best;
     }
+
+    /// <summary>The nearest free square from which one gets further, for the ends of stairs. Corners beside them are often free, but closed in.</summary>
+    public int NearestWithRoom(Vector2 p)
+    {
+        const int reach = 8, room = 50;
+        int cx = CellOf(p) % width, cz = CellOf(p) / width;
+        var closed = new HashSet<int>();
+        var near = from z in Enumerable.Range(cz - reach, 2 * reach + 1) from x in Enumerable.Range(cx - reach, 2 * reach + 1)
+                   where Open(x, z) orderby Vector2.DistanceSquared(Middle(x, z), p) select z * width + x;
+        foreach (int start in near)
+        {
+            if (closed.Contains(start)) continue;
+            var seen = new HashSet<int> { start };
+            var next = new Queue<int>([start]);
+            while (seen.Count < room && next.TryDequeue(out int at))
+                foreach (var (cell, _) in Around(at)) if (seen.Add(cell)) next.Enqueue(cell);
+            if (seen.Count >= room) return start;
+            closed.UnionWith(seen);
+        }
+        return NearestFree(p);
+    }
 }

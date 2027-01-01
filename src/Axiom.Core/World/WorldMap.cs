@@ -14,7 +14,10 @@ public sealed record Place(float X, float Z, float Turn = 0, float Above = 0);
 /// <summary>A dog or a cat, and where it sleeps.</summary>
 public sealed record Animal(Beasts.Coat Coat, float X, float Z, float Turn = 0);
 
-public enum NameKind { Town, Water, Wood, Hill, Land }
+/// <summary>A herd of cows, sheep or pigs, and the fenced ground it lives on: its middle, how wide and deep it is, and its turn.</summary>
+public sealed record Livestock(Beasts.Coat Coat, int Count, float X, float Z, float Width, float Depth, float Turn = 0);
+
+public enum NameKind { Town, Water, Wood, Hill, Land, Farm }
 
 /// <summary>A name that is written on the map of the world. Turn is in degrees.</summary>
 public sealed record PlaceName(string Text, float X, float Z, NameKind Kind = NameKind.Town, float Turn = 0);
@@ -48,6 +51,9 @@ public sealed class WorldMap
 
     /// <summary>The dogs and cats of the village, by name.</summary>
     public SortedDictionary<string, Animal> Animals { get; } = [];
+
+    /// <summary>The herds of the farms, by name.</summary>
+    public SortedDictionary<string, Livestock> Herds { get; } = [];
 
     /// <summary>Names of villages, lakes and woods, for the map.</summary>
     public SortedDictionary<int, PlaceName> Names { get; } = [];

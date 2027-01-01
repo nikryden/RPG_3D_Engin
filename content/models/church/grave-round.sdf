@@ -1,0 +1,17 @@
+model grave-round
+# A gravestone with moss on it. Its front looks along +Z, and the grave lies before it.
+material stone kind=stone color=#9a958a rough=0.92 scale=3
+material moss kind=foliage autumn=green color=#5d7a2c rough=0.6
+part stone stone cell=0.032
+  subtract
+    union
+      box 0.62 1.10 0.14 at 0 0.35 0 rot 3 0 -3
+      intersect
+        cylinder 0.31 0.14 at 0.045 0.90 0.045 rot 93 0 0
+        box 1 0.6 1 at 0 1.15 0
+    ring 8 at 0 0.86 0.10 rot 90 0 0
+      capsule 0.018 0.16 at 0.12 0 0 rot 0 0 90
+    box 0.40 0.03 0.06 at 0 0.55 0.10
+    box 0.40 0.03 0.06 at 0 0.45 0.10
+grow moss moss density=2400 length=0.024 width=0.016 depth=0.02 cover=0.35 patch=0.3 seed=3
+  box 0.64 0.5 0.19 at 0 0.16 0

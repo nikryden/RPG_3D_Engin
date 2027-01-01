@@ -1,0 +1,32 @@
+model pots
+# Shelves with what a potter has made, 1.6 m wide. The wall is at -Z.
+material wood  kind=wood color=#7c6448 rough=0.85 scale=8
+material red   kind=plain color=#96563a rough=0.55
+material brown kind=plain color=#5b3a28 rough=0.3
+material blue  kind=plain color=#3f5f78 rough=0.25
+part shelf wood cell=0.03
+  union
+    row 2 1.58
+      box 0.05 1.45 0.36 at 0 0.72 0.18
+    box 1.58 0.04 0.36 at 0 0.12 0.18
+    box 1.58 0.04 0.36 at 0 0.62 0.18
+    box 1.58 0.04 0.36 at 0 1.08 0.18
+part big red cell=0.018 solid=no
+  row 4 0.37
+    subtract
+      smooth 0.03
+        pebble 0.30 0.34 0.30 at 0 0.31 0.18
+        cylinder 0.08 0.10 at 0 0.49 0.18
+      cylinder 0.062 0.2 at 0 0.53 0.18
+part jugs brown cell=0.016 solid=no
+  row 5 0.30
+    union
+      smooth 0.03
+        pebble 0.19 0.25 0.19 at 0 0.76 0.18
+        cylinder 0.05 0.12 at 0 0.90 0.18
+      torus 0.05 0.011 at 0.10 0.82 0.18 rot 90 0 0
+part bowls blue cell=0.016 solid=no
+  row 5 0.29
+    subtract
+      cone 0.06 0.13 0.11 at 0 1.155 0.18
+      cone 0.045 0.115 0.10 at 0 1.175 0.18

@@ -89,7 +89,8 @@ public sealed unsafe class GpuModel : IDisposable
         (Center, Radius) = (Bounds.Center, Bounds.Size.Length() / 2);
         reach = model.Reach ?? (model.IsPlant
             ? [MathF.Max(6, Radius * 1.5f), MathF.Max(17, Radius * 5), MathF.Max(40, Radius * 15)]
-            : [MathF.Max(12, Radius * 9), MathF.Max(35, Radius * 34)]);
+            // Houses are made of large plain parts, which can be simpler sooner than small things with many edges.
+            : Radius > 4 ? [Radius * 4.5f, Radius * 15] : [MathF.Max(12, Radius * 9), MathF.Max(35, Radius * 34)]);
         leafy = model.Levels[0].All(p => p.Material.Kind is MaterialKind.Foliage or MaterialKind.Petal or MaterialKind.Bark);
         TriangleCount = model.Levels[0].Sum(p => p.Mesh.TriangleCount);
         Vertices = device.Upload<Vertex>([.. vertices], SDL_GPUBufferUsageFlags.SDL_GPU_BUFFERUSAGE_VERTEX);
@@ -122,7 +123,7 @@ public sealed unsafe class GpuModel : IDisposable
         int level = 0;
         while (level < reach.Length && distance >= reach[level]) level++;
         // A house with flowers: thinner leaves already in the nearest map, and simpler walls in the next ones.
-        int coarser = Levels.Count > 3 ? shadow + 1 : level == 0 && shadow == 1 && leafy ? 1 : Math.Max(shadow - 1, 0);
+        int coarser = Levels.Count > 3 || Radius > 4 && Levels.Count > 2 && !leafy && !IsBeast ? shadow + 1 : level == 0 && shadow == 1 && leafy ? 1 : Math.Max(shadow - 1, 0);
         return Math.Min(level + coarser, Levels.Count - 1);
     }
 

@@ -17,6 +17,9 @@ float4 PaneFragment(Varyings input) : SV_Target0
     float colored = 1;
     if (own > 0.980) tint = float3(1.0, 0.30, 0.18); else if (own > 0.960) tint = float3(0.40, 0.80, 0.42); else if (own > 0.92) tint = float3(1.0, 0.66, 0.22); else colored = 0;
 
+    // Painted glass, as in a church, has the color of its material. It is told by its roughness.
+    if (Look.y > 0.25) { tint = BaseColor.rgb * lerp(0.45, 1.5, own) * lerp(1, float3(1.2, 1, 0.85), other); colored = 1.5; }
+
     // Dirt gathers along the lead and runs down in streaks. A few panes are blown so unevenly that they look frosted.
     float cloud = Fbm2(wall * 3.1 + 7), corners = smoothstep(0.20, 0.46, edge + (Fbm2(wall * 26) - 0.5) * 0.25);
     float streaks = smoothstep(0.50, 0.80, Fbm2(float2(wall.x * 24, wall.y * 1.7))) * smoothstep(0.35, 0.65, cloud);

@@ -57,7 +57,8 @@ internal sealed class Landscape(GpuDevice device, WorldMap map, ModelLibrary mod
         if (grassLoading is not null || !grassOutdated && Grass is not null && Grass.Away(eye.X, eye.Z) < 12) return;
         grassOutdated = false;
         var trees = Shedding(eye);
-        grassLoading = Task.Run(() => GroundGrid.Around(map.Terrain, eye.X, eye.Z, trees));
+        var herds = map.Herds.Values.ToArray();
+        grassLoading = Task.Run(() => GroundGrid.Around(map.Terrain, eye.X, eye.Z, trees, herds));
         if (wait) UpdateGrass(eye, wait);
     }
 

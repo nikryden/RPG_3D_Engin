@@ -1,0 +1,23 @@
+model sign-baker
+# The sign of the baker: a loaf and a pretzel. It hangs on a post and is seen from both sides, along Z.
+material wood   kind=wood color=#57442f rough=0.85 scale=7
+material board  kind=wood color=#3a3a34 rough=0.75 scale=7
+material emblem kind=plain color=#b8843c rough=0.5
+material iron   kind=metal color=#2c2a28 rough=0.6 scale=9
+part post wood cell=0.028
+  union
+    box 0.12 2.9 0.12 at 0 1.25 0
+    box 0.95 0.09 0.08 at 0.42 2.58 0
+    box 0.07 0.55 0.06 at 0.20 2.38 0 rot 0 0 -45
+part board board cell=0.02 solid=no
+  box 0.68 0.68 0.04 at 0.52 2.06 0 round 0.02
+part rings iron cell=0.012 solid=no
+  row 2 0.46
+    cylinder 0.012 0.15 at 0.52 2.47 0
+part emblem emblem cell=0.013 solid=no
+  intersect
+    box 0.66 0.66 0.125 at 0.52 2.06 0
+    union at 0.52 2.05 0
+        pebble 0.44 0.24 1 at 0 -0.10 0
+        torus 0.085 0.026 at 0.09 0.15 0 rot 90 0 0
+        torus 0.085 0.026 at -0.09 0.15 0 rot 90 0 0

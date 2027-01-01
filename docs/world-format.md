@@ -23,9 +23,10 @@ The editor (F1 in the game) writes it. You can also edit it by hand or let an AI
 | `thing MODEL at X ABOVE Z turn DEGREES scale S loose/fixed` | A model from `content/models`. `ABOVE` is the height of its origin over the ground, so it follows the ground. Loose things can be pushed and carried |
 | `mud NUMBER` | How muddy lakes and rivers are, from 0 (a clear mountain lake) to 1. 0.85 when left out |
 | `place NAME at X ABOVE Z turn DEGREES` | A spot where people do something, and which way they face there |
-| `name KIND at X Z turn DEGREES TEXT` | A name on the map. The kind is town, water, wood, hill or land, and says how it is written. The text may have spaces |
+| `name KIND at X Z turn DEGREES TEXT` | A name on the map. The kind is town, farm, water, wood, hill or land, and says how it is written. The text may have spaces |
 | `person NAME` | Somebody from `content/people` lives here. See [person-format.md](person-format.md) |
 | `animal NAME COAT at X Z turn DEGREES` | A dog (browndog, blackdog) or cat (graytabby, redtabby, blackcat) and where it sleeps. In a barn or out of doors, never in the room of a house. Fish, frogs, water lilies and butterflies come by themselves where water and flowers suit them |
+| `herd NAME COAT COUNT at X Z size WIDTH DEPTH turn DEGREES` | Cows (redcow, piedcow, browncow), sheep or pigs (pinkpig, saddlepig) and the ground they live on, which should have a fence. Every fourth cow is a calf. Sheep have lambs, and after each sow come six piglets. Grass is short there |
 | `land ...` | A whole land in a few lines, see below. Without them the land is endless hills |
 | `cleared X Z` | The tree or rock that grows by itself in this 8 m cell is removed. Stones along water and on cliffs have 2 m cells, with 16777216 added to X |
 | `ground X Z` | Starts the changes to one 64 m chunk |
@@ -58,7 +59,9 @@ All places are pairs of X and Z in meters. Outlines are rounded off by themselve
 | `land peak X Z HEIGHT RADIUS` | A mountain. Those that stand close together become a range |
 | `land wood THICK NEEDLES X Z...` | A forest: how thick it is and how many of its trees are pines, both 0 to 1 |
 | `land field X Z...` | Ploughed land |
+| `land yard KIND X Z...` | Worn or paved ground: earth, cobble, mud or meadow |
 | `land road earth WIDTH X Z...` | A road, also `cobble`. Trees keep away. It stops at water, where a bridge must be placed |
+| `land plot X Z WIDTH DEPTH TURN` | Ground leveled for one building, as high as the land there is on average |
 | `land site X Z RADIUS LIFT` | Level ground without trees for a village. LIFT makes a hill for a castle |
 
 ## Maps

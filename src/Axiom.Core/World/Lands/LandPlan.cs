@@ -12,6 +12,10 @@ public sealed record PeakPlan(Vector2 At, float Height, float Radius);
 /// <summary>A forest. Thick is 0 to 1, and Needles the share of pines.</summary>
 public sealed record WoodPlan(float Thick, float Needles, Vector2[] Edge);
 public sealed record FieldPlan(Vector2[] Edge);
+/// <summary>Ground that is worn or paved: a market square, a farm yard, the mud of a pig pen.</summary>
+public sealed record YardPlan(Paint Kind, Vector2[] Edge);
+/// <summary>A rectangle of level ground for one building. Its depth runs along the way the building looks.</summary>
+public sealed record PlotPlan(Vector2 At, Vector2 Size, float Turn);
 /// <summary>A road, of beaten earth or of cobble.</summary>
 public sealed record RoadPlan(bool Cobble, float Width, Vector2[] Line);
 /// <summary>Level ground without trees, for a village or a castle. Lift raises it above the land around, as a hill for a castle.</summary>
@@ -28,6 +32,8 @@ public sealed class LandPlan
     public List<PeakPlan> Peaks { get; } = [];
     public List<WoodPlan> Woods { get; } = [];
     public List<FieldPlan> Fields { get; } = [];
+    public List<YardPlan> Yards { get; } = [];
+    public List<PlotPlan> Plots { get; } = [];
     public List<RoadPlan> Roads { get; } = [];
     public List<SitePlan> Sites { get; } = [];
     /// <summary>Land in the middle of water: where, and how far to its shore.</summary>
@@ -57,6 +63,8 @@ public sealed class LandPlan
             case "peak": Peaks.Add(new(new(N(2), N(3)), N(4), N(5) is > 1 and var radius ? radius : throw new FormatException("the radius is too small"))); break;
             case "wood": Woods.Add(new(N(2), N(3), Points(4, 3))); break;
             case "field": Fields.Add(new(Points(2, 3))); break;
+            case "yard": Yards.Add(new(w[2] switch { "earth" => Paint.Earth, "cobble" => Paint.Cobble, "mud" => Paint.Mud, "meadow" => Paint.Meadow, _ => throw new FormatException($"unknown yard '{w[2]}'") }, Points(3, 3))); break;
+            case "plot": Plots.Add(new(new(N(2), N(3)), N(4) > 0 && N(5) > 0 ? new(N(4), N(5)) : throw new FormatException("a plot needs a size"), N(6))); break;
             case "road": Roads.Add(new(w[2] == "cobble" || (w[2] == "earth" ? false : throw new FormatException($"unknown road '{w[2]}'")), N(3), Points(4, 2))); break;
             case "site": Sites.Add(new(new(N(2), N(3)), N(4), w.Length > 5 ? N(5) : 0)); break;
             default: throw new FormatException($"unknown word '{w[1]}'");
@@ -76,6 +84,8 @@ public sealed class LandPlan
         foreach (var a in Peaks) yield return L($"peak {a.At.X:0.#} {a.At.Y:0.#} {a.Height:0.#} {a.Radius:0.#}");
         foreach (var a in Woods) yield return L($"wood {a.Thick:0.##} {a.Needles:0.##} {P(a.Edge)}");
         foreach (var a in Fields) yield return L($"field {P(a.Edge)}");
+        foreach (var a in Yards) yield return L($"yard {a.Kind.ToString().ToLowerInvariant()} {P(a.Edge)}");
+        foreach (var a in Plots) yield return L($"plot {a.At.X:0.#} {a.At.Y:0.#} {a.Size.X:0.#} {a.Size.Y:0.#} {a.Turn:0.#}");
         foreach (var a in Roads) yield return L($"road {(a.Cobble ? "cobble" : "earth")} {a.Width:0.##} {P(a.Line)}");
         foreach (var a in Sites) yield return L($"site {a.At.X:0.#} {a.At.Y:0.#} {a.Radius:0.#} {a.Lift:0.#}");
     }

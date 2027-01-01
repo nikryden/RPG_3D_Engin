@@ -9,11 +9,11 @@ namespace Axiom.Sim;
 /// <summary>Everybody who lives in a world, the ways between their places, and the talk with the player.</summary>
 public sealed class Village(GameWorld world, IReadOnlyDictionary<string, PersonCard> cards)
 {
-    private const float TalkDistance = 2.3f, TooFar = 3.6f, Margin = 14, Largest = 260;
+    private const float TalkDistance = 2.3f, TooFar = 3.6f;
 
     private readonly List<Villager> people = [];
     private readonly List<SoundEvent> sounds = [];
-    private Task<Paths>? paths;
+    private Quarters? quarters;
     private List<Woodcutter> woodcutters = [];
 
     public IReadOnlyList<Villager> People => people;
@@ -22,7 +22,9 @@ public sealed class Village(GameWorld world, IReadOnlyDictionary<string, PersonC
     public Villager? Near { get; private set; }
     public Conversation? Talk { get; private set; }
     /// <summary>The ways between houses, once they are known. Animals use them too.</summary>
-    public Paths? Ways => paths?.GetAwaiter().GetResult();
+    public Paths? Ways => quarters?.First;
+    /// <summary>The ways of every village and farm.</summary>
+    public Quarters? Quarters => quarters;
     internal bool UseWasTaken { get; private set; }
     internal IReadOnlyList<SoundEvent> Sounds => sounds;
 
@@ -31,24 +33,19 @@ public sealed class Village(GameWorld world, IReadOnlyDictionary<string, PersonC
     {
         people.Clear();
         sounds.Clear();
-        (Near, Talk, paths) = (null, null, null);
+        (Near, Talk, quarters) = (null, null, null);
         var map = world.Map;
         foreach (string key in map.People)
             if (cards.TryGetValue(key, out var card)) people.Add(new(key, card, world.Physics.AddPerson(new(map.Start.X, -50, map.Start.Y)), map, world.Hour));
         woodcutters = Woodcutter.Of(map, people, models, world.Hour);
-        if (people.Count + map.Animals.Count > 0) paths = PreparePaths(map, models);
+        var places = people.Select(p => new Vector2(p.Position.X, p.Position.Z))
+            .Concat(people.SelectMany(p => p.Card.Day).Where(d => map.Places.ContainsKey(d.Place)).Select(d => new Vector2(map.Places[d.Place].X, map.Places[d.Place].Z)));
+        if (people.Count + map.Animals.Count > 0) quarters = new(places, map.Animals, (min, max) => PreparePaths(map, models, min, max));
     }
 
     /// <summary>The map is read here, the slow work runs elsewhere.</summary>
-    private Task<Paths> PreparePaths(WorldMap map, IReadOnlyDictionary<string, BakedModel> models)
+    private Task<Paths> PreparePaths(WorldMap map, IReadOnlyDictionary<string, BakedModel> models, Vector2 min, Vector2 max)
     {
-        Vector2 min = new(float.MaxValue), max = new(float.MinValue);
-        foreach (var p in people.Select(p => new Vector2(p.Position.X, p.Position.Z))
-            .Concat(people.SelectMany(p => p.Card.Day).Where(d => map.Places.ContainsKey(d.Place)).Select(d => new Vector2(map.Places[d.Place].X, map.Places[d.Place].Z))))
-            (min, max) = (Vector2.Min(min, p), Vector2.Max(max, p));
-        foreach (var animal in map.Animals.Values) (min, max) = (Vector2.Min(min, new(animal.X, animal.Z)), Vector2.Max(max, new(animal.X, animal.Z)));
-        (min, max) = (min - new Vector2(Margin), Vector2.Min(max + new Vector2(Margin), min + new Vector2(Largest)));
-
         var solids = new List<(Mesh, Matrix4x4)>();
         // What belongs to other villages is not in the way.
         var around = map.Things.Values.Where(t => !t.Loose && t.X > min.X - 20 && t.Z > min.Y - 20 && t.X < max.X + 20 && t.Z < max.Y + 20).ToList();
@@ -67,8 +64,9 @@ public sealed class Village(GameWorld world, IReadOnlyDictionary<string, PersonC
     {
         sounds.Clear();
         UseWasTaken = false;
-        if (paths is null) return;
-        var ways = paths.GetAwaiter().GetResult();
+        if (quarters is null) return;
+        quarters.Approach(new(world.Player.Position.X, world.Player.Position.Z));
+        var ways = quarters.First!;
         foreach (var person in people)
         {
             float before = person.ActTime;

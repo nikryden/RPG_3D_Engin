@@ -1,0 +1,17 @@
+model haystack
+# Hay around a pole, 2.7 m high.
+material straw kind=straw color=#a08a52 rough=0.98
+material stalks kind=foliage leaf=straw color=#b9a25e rough=0.8
+material pole  kind=wood color=#7c6448 rough=0.9 scale=9
+form stack
+  rough 0.07 1.6
+    smooth 0.35
+      cone 1.35 1.25 1.0 at 0 0.5 0
+      cone 1.28 0.25 1.5 at 0 1.65 0
+part hay straw cell=0.09
+  like stack
+part pole pole cell=0.04 solid=no
+  capsule 0.05 3.3 at 0 1.5 0 rot 2 0 1
+grow loose stalks density=330 length=0.36 width=0.07 depth=0.05 patch=0.4 seed=3
+  like stack
+  box 4 4 4 at 0 2.0 0

@@ -1,0 +1,39 @@
+model crown
+# A crown of brass with ten candles on a long rod. The origin is where it hangs, 4.3 m above the lowest ball.
+material brass kind=metal color=#c29a48 rough=0.28 scale=6
+material wax   kind=plain color=#ece3c8 rough=0.5
+material iron  kind=metal color=#3a3632 rough=0.5 scale=8
+light 0 -3.3 0 color=#ffbe70 power=15
+part rod iron cell=0.014 solid=no
+  union
+    cylinder 0.014 3.0 at 0 -1.5 0
+    sphere 0.05 at 0 -0.9 0
+    sphere 0.05 at 0 -1.8 0
+part brass brass cell=0.014 solid=no
+  union
+    smooth 0.03
+      sphere 0.20 at 0 -4.05 0
+      cylinder 0.045 1.1 at 0 -3.55 0
+      pebble 0.20 0.14 0.20 at 0 -3.70 0
+      pebble 0.17 0.12 0.17 at 0 -3.35 0
+      cone 0.10 0.04 0.12 at 0 -3.05 0
+    sphere 0.05 at 0 -4.28 0
+    ring 10
+      union
+        torus 0.13 0.016 at 0.30 -3.80 0 rot 90 0 0 scale 1
+        capsule 0.014 0.36 at 0.44 -3.70 0 rot 0 0 -62
+        cylinder 0.060 0.014 at 0.60 -3.60 0
+        cylinder 0.024 0.07 at 0.60 -3.57 0
+part candles wax cell=0.014 solid=no
+  ring 10
+    cylinder 0.018 0.20 at 0.60 -3.45 0
+fire 0.600 -3.33 0.000 0.018
+fire 0.485 -3.33 0.353 0.018
+fire 0.185 -3.33 0.571 0.018
+fire -0.185 -3.33 0.571 0.018
+fire -0.485 -3.33 0.353 0.018
+fire -0.600 -3.33 0.000 0.018
+fire -0.485 -3.33 -0.353 0.018
+fire -0.185 -3.33 -0.571 0.018
+fire 0.185 -3.33 -0.571 0.018
+fire 0.485 -3.33 -0.353 0.018

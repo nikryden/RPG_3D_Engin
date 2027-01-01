@@ -65,13 +65,15 @@ public sealed class Cask(float radius, float height, float bulge, int staves) : 
 public sealed class Row(int count, float step, SdfNode part) : SdfNode
 {
     private readonly float first = -(count - 1) * step / 2;
+    /// <summary>A part need not be made around the origin.</summary>
+    private readonly float middle = part.Bounds.Center.X;
     public override Bounds Bounds => new(part.Bounds.Min + new Vector3(first, 0, 0), part.Bounds.Max - new Vector3(first, 0, 0));
     public override float Slope => part.Slope;
 
     private (float Far, int Copy) Nearest(Vector3 p)
     {
         // A part may be wider than a step, so its neighbors count too.
-        int reach = 1 + (int)(part.Bounds.Size.X / 2 / step), near = Math.Clamp((int)MathF.Round((p.X - first) / step), 0, count - 1);
+        int reach = 1 + (int)(part.Bounds.Size.X / 2 / step), near = Math.Clamp((int)MathF.Round((p.X - first - middle) / step), 0, count - 1);
         var best = (Far: float.MaxValue, Copy: near);
         for (int i = Math.Max(near - reach, 0); i <= Math.Min(near + reach, count - 1); i++)
             if (part.Distance(p - new Vector3(first + i * step, 0, 0)) is var d && d < best.Far) best = (d, i);

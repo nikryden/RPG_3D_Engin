@@ -1,0 +1,29 @@
+model hides
+# A hide stretched in a frame to dry, as a tanner does it. It looks along +Z.
+material wood kind=wood color=#6e5a42 rough=0.9 scale=8
+material hide kind=leather color=#a5764a rough=0.75 scale=3
+material cord kind=cloth color=#b5a582 rough=0.95 scale=20
+part frame wood cell=0.028
+  union
+    row 2 1.9
+      union
+        capsule 0.045 2.1 at 0 0.95 0 rot -6 0 0
+        capsule 0.035 1.5 at 0 0.66 -0.38 rot 24 0 0
+    capsule 0.04 2.1 at 0 1.85 -0.10 rot 0 0 90
+    capsule 0.04 2.1 at 0 0.24 0.07 rot 0 0 90
+part hide hide cell=0.03 solid=no
+  intersect
+    crooked 0.02 0.8
+      box 2 2 0.045 at 0 1.05 -0.015 rot -6 0 0
+    smooth 0.16
+      pebble 0.95 1.35 0.5 at 0 1.05 0
+      capsule 0.11 1.5 at 0 1.05 0 rot 0 0 48
+      capsule 0.11 1.5 at 0 1.05 0 rot 0 0 -48
+part cords cord cell=0.01 solid=no
+  union
+    capsule 0.006 0.50 at 0.76 1.62 -0.07 rot 0 0 -50
+    capsule 0.006 0.50 at -0.76 1.62 -0.07 rot 0 0 50
+    capsule 0.006 0.50 at 0.76 0.48 0.04 rot 0 0 50
+    capsule 0.006 0.50 at -0.76 0.48 0.04 rot 0 0 -50
+    capsule 0.006 0.30 at 0 1.77 -0.09
+    capsule 0.006 0.30 at 0 0.33 0.06

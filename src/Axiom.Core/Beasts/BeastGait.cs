@@ -40,6 +40,7 @@ public static class BeastGait
         float height = body.Height, pace = Pace(speed, height), trot = Smooth(0.45f, 0.75f, pace), gallop = Gallop(pace);
         float share = Smooth(0, 0.25f, pace), duty = Duty(speed, height, prowl), travel = StrideLength(speed, height, prowl) * duty;
         var beats = Beats(speed, height);
+        float most = body.Hoofed ? 0.30f : 0.75f;
         ReadOnlySpan<float> starts = [beats.FrontLeft, beats.FrontRight, beats.HindLeft, beats.HindRight];
         float lift = height * float.Lerp(float.Lerp(0.13f, 0.24f, trot), 0.30f, gallop) * (1 - 0.35f * prowl);
         for (int i = 0; i < 4; i++)
@@ -51,14 +52,14 @@ public static class BeastGait
             {
                 float t = at / duty;
                 ahead = 0.5f - t;
-                bend = 0.75f * Smooth(0.70f, 1, t);
+                bend = most * Smooth(0.70f, 1, t);
             }
             else
             {
                 float t = (at - duty) / (1 - duty), eased = t * t * (3 - 2 * t);
                 ahead = eased * 1.06f - 0.5f - 0.06f * Smooth(0.75f, 1, t); // reaches a little too far, then pulls back
                 up = lift * MathF.Sin(MathF.PI * MathF.Pow(t, 0.8f)) * share;
-                bend = float.Lerp(0.75f + 0.75f * MathF.Sin(MathF.PI * MathF.Min(t * 1.4f, 1)), -0.12f, Smooth(0.35f, 0.95f, t)) * (1 - Smooth(0.95f, 1, t));
+                bend = float.Lerp(most + 0.75f * MathF.Sin(MathF.PI * MathF.Min(t * 1.4f, 1)), -0.12f, Smooth(0.35f, 0.95f, t)) * (1 - Smooth(0.95f, 1, t));
             }
             var paw = s.Paws[i];
             // The faster, the closer all paws come to one line below the body.

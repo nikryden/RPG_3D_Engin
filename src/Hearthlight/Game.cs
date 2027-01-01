@@ -61,6 +61,7 @@ internal sealed class Game : IDisposable
         KeepCameraInRoom();
         KeepCameraAboveGround();
         Scene.WaterTime = World.Time + between * Physics.Step;
+        sails = (sails + seconds * (0.22f + 0.75f * World.Wind)) % MathF.Tau;
 
         Begin(player, World.Hour, seconds, wait);
         foreach (var (id, thing) in near)
@@ -161,6 +162,10 @@ internal sealed class Game : IDisposable
         Camera.Distance = MathF.Max(free, 0.3f);
     }
 
+    /// <summary>The sails of a mill turn with the wind.</summary>
+    private Matrix4x4 Turned(string model, float door) => model.EndsWith("-sails") ? Matrix4x4.CreateRotationZ(-sails) : Matrix4x4.CreateRotationY(door);
+    private float sails;
+
     /// <summary>Doors are turned around their hinges, and chests are open by an angle.</summary>
     private void Draw(Thing thing, float turned = 0, float open = 0)
     {
@@ -168,7 +173,7 @@ internal sealed class Game : IDisposable
         // Crops grow from spring to summer, and are gone after the harvest.
         float grown = thing.Model.StartsWith("field/") && (Models.Baked[thing.Model].IsPlant || thing.Model.EndsWith("pumpkin")) ? Year.Crops(World.Climate.Time) : 1;
         if (grown < 0.05f) return;
-        Scene.Add(Models[thing.Model], Matrix4x4.CreateScale(0.5f + 0.5f * grown, grown, 0.5f + 0.5f * grown) * Matrix4x4.CreateRotationY(turned) * Map.PlaceOf(thing));
+        Scene.Add(Models[thing.Model], Matrix4x4.CreateScale(0.5f + 0.5f * grown, grown, 0.5f + 0.5f * grown) * Turned(thing.Model, turned) * Map.PlaceOf(thing));
         if (Models.Baked[thing.Model].Lid is { } lid && Models.Has(lid.Model)) Scene.Add(Models[lid.Model], lid.At(open) * Map.PlaceOf(thing));
     }
 

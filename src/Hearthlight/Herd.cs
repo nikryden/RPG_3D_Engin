@@ -26,6 +26,7 @@ internal sealed class Herd(ModelLibrary models, GpuDevice device) : IDisposable
     {
         foreach (var fish in world.Wildlife.Water.Fish) AddFish(scene, fish, eye, between);
         foreach (var pet in world.Wildlife.Pets) AddPet(scene, world, pet, eye, between, seconds);
+        foreach (var cow in world.Wildlife.Pastures.SelectMany(p => p.Animals)) AddCow(scene, world, cow, eye, between, seconds);
         foreach (var lily in world.Wildlife.Shore.Lilies) AddLily(scene, world, lily, eye);
         foreach (var frog in world.Wildlife.Shore.Frogs) AddFrog(scene, world, frog, eye, between);
         foreach (var butterfly in world.Wildlife.Shore.Butterflies) AddButterfly(scene, butterfly, eye, between);
@@ -50,6 +51,28 @@ internal sealed class Herd(ModelLibrary models, GpuDevice device) : IDisposable
         var (place, head) = (Place(at, pet.FacingAt(between)), rig["head"]);
         scene.Breaths.Add(new(Vector3.Transform(pose.End(head), place), Vector3.TransformNormal(Vector3.Normalize(pose.End(head) - pose.At(head).Translation), place), pet.Speed, 1.9f, pet.Own));
         scene.Add(models[pet.Model], place, pose, pet.Coat, pet.Own, layers, world.Terrain.WaterAt(at.X, at.Z)?.Level);
+    }
+
+    private readonly Dictionary<Grazer, BeastMover> cattle = [];
+
+    private void AddCow(Scene scene, GameWorld world, Grazer cow, Vector3 eye, float between, float seconds)
+    {
+        var at = cow.PositionAt(between);
+        float far = Vector3.Distance(at, eye), size = cow.Size;
+        if (far > (cow.Mother is not null ? 70 : cow.Woolly || cow.Pig ? 110 : 150) || !models.Has(cow.Model) || models[cow.Model].Rig is not { } rig) { cattle.Remove(cow); return; }
+        if (!cattle.TryGetValue(cow, out var mover) || mover.Body.Rig != rig) cattle[cow] = mover = new(new(rig), false, cow.Own);
+        // A calf is a small cow: it is posed as a grown one, in a world that is larger.
+        var pose = mover.Update(new(at / size, cow.FacingAt(between))
+        {
+            Stride = cow.StrideAt(between), Speed = cow.Speed / size, Act = cow.Act, ActTime = cow.ActTime + between * Physics.Step, LookAt = cow.LookAt / size, Flies = cow.Flies,
+            Ground = far > 40 || cow.Act == BeastAct.Flop ? null : (x, z) => world.Terrain.Height(x * size, z * size) / size,
+        }, seconds);
+        // Calves have neither horns nor an udder, and the black and white cows no horns.
+        if (!cow.Woolly && !cow.Pig && (size < 0.8f || cow.Coat == Coat.PiedCow)) foreach (string horn in (ReadOnlySpan<string>)["hornL", "hornR"]) pose.Size(horn, 0.05f);
+        if (size < 0.8f) pose.Size("udder", 0.05f);
+        var (place, head) = (mover.Lay() * Matrix4x4.CreateScale(size) * Place(at, cow.FacingAt(between)), rig["head"]);
+        if (far < 30) scene.Breaths.Add(new(Vector3.Transform(pose.End(head), place), Vector3.TransformNormal(Vector3.Normalize(pose.End(head) - pose.At(head).Translation), place), cow.Speed, 2.6f, cow.Own));
+        scene.Add(models[cow.Model], place, pose, cow.Coat, cow.Own, cow.Woolly ? far < 5 ? 14 : far < 12 ? 9 : far < 30 ? 5 : far < 50 ? 3 : 0 : far < 5 ? 10 : far < 12 ? 6 : far < 24 ? 3 : 0, world.Terrain.WaterAt(at.X, at.Z)?.Level);
     }
 
     /// <summary>Lily pads lie on the waves and follow their slope. Flowers open in the morning and close in the evening.</summary>
@@ -100,6 +123,7 @@ internal sealed class Herd(ModelLibrary models, GpuDevice device) : IDisposable
         if (sort == "lily") return world.Wildlife.Shore.Lilies.Select(l => (Vector3?)l.Position).MinBy(p => Vector3.DistanceSquared(p!.Value, world.Player.Position));
         IEnumerable<Creature> all = sort switch
         {
+            "cow" or "sheep" or "lamb" or "pig" or "piglet" => world.Wildlife.Pastures.SelectMany(p => p.Animals).Where(a => a.Model.EndsWith(sort)),
             "frog" => world.Wildlife.Shore.Frogs,
             "dog" => world.Wildlife.Pets.Where(p => !p.Cat),
             "cat" => world.Wildlife.Pets.Where(p => p.Cat),
@@ -107,7 +131,7 @@ internal sealed class Herd(ModelLibrary models, GpuDevice device) : IDisposable
             "butterfly" => world.Wildlife.Shore.Butterflies,
             _ => world.Wildlife.Water.Fish.Where(f => f.Kind.Model.EndsWith(sort) || sort == "fish"),
         };
-        return all.MinBy(c => Vector3.DistanceSquared(c.Position, world.Player.Position))?.PositionAt(1);
+        return all.MinBy(c => Vector3.DistanceSquared(c.Position, world.Player.Position))?.PositionAt(1) + new Vector3(0, sort switch { "cow" => 0.9f, "sheep" or "lamb" or "pig" => 0.4f, "piglet" => 0.15f, _ => 0 }, 0);
     }
 
     private void AddFish(Scene scene, Fish fish, Vector3 eye, float between)

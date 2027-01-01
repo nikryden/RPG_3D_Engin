@@ -1,0 +1,85 @@
+model piglet
+coat pinkpiglet
+# A piglet, 0.29 m high.
+# Parts and bones that end in L are repeated on the other side by 'mirror'. See docs/sdf-format.md, Animals.
+material coat   kind=fur color=#d99c86 rough=0.6 fur=0.0025
+material snout  kind=plain color=#b07062 rough=0.42
+material hoof   kind=plain color=#4a3a30 rough=0.55
+material iris   kind=plain color=#4a3420 rough=0.1
+material pupil  kind=plain color=#0c0806 rough=0.06
+
+bone hips   -      0.0000 0.2448 -0.1440  0.0000 0.2520 -0.0468 fur=1 thick=0.0864
+bone loin   hips   0.0000 0.2520 -0.0468  0.0000 0.2448 0.0468 fur=1 thick=0.0900
+bone chest  loin   0.0000 0.2448 0.0468  0.0000 0.2304 0.1440 fur=1 thick=0.0864
+bone neck   chest  0.0000 0.2016 0.1440  0.0000 0.2160 0.2160 fur=1 thick=0.0576
+bone head   neck   0.0000 0.2160 0.2160  0.0000 0.1549 0.3076 fur=0.5 thick=0.0396
+bone jaw    head   0.0000 0.1740 0.2282  0.0000 0.1435 0.2862 fur=0.3 thick=0.0180
+bone tail1  hips   0.0000 0.2574 -0.1962  0.0014 0.2466 -0.2196 fur=0.3 thick=0.0072
+bone tail2  tail1  0.0014 0.2466 -0.2196  0.0122 0.2340 -0.2268 fur=0.3 thick=0.0072
+bone tail3  tail2  0.0122 0.2340 -0.2268  0.0014 0.2214 -0.2304 fur=0.3 thick=0.0072
+bone tail4  tail3  0.0014 0.2214 -0.2304  -0.0108 0.2304 -0.2358 fur=0.3 thick=0.0072
+bone earL   head   0.0305 0.2542 0.2160  0.0553 0.3114 0.2236 fur=0.3 thick=0.0144
+bone eyeL   head   0.0298 0.2267 0.2465  0.0321 0.2267 0.2481 fur=0 thick=0.0001
+bone bladeL chest  0.0360 0.2376 0.1008  0.0450 0.1728 0.1440 fur=1 thick=0.0468
+bone armL   bladeL 0.0450 0.1728 0.1440  0.0450 0.1332 0.1044 fur=0.8 thick=0.0306
+bone foreL  armL   0.0450 0.1332 0.1044  0.0414 0.0720 0.1188 fur=0.5 thick=0.0162
+bone handL  foreL  0.0414 0.0720 0.1188  0.0396 0.0054 0.1278 fur=0.3 thick=0.0130
+bone thighL hips   0.0360 0.2232 -0.1296  0.0504 0.1584 -0.0900 fur=1 thick=0.0432
+bone shinL  thighL 0.0504 0.1584 -0.0900  0.0432 0.0972 -0.1620 fur=0.7 thick=0.0198
+bone heelL  shinL  0.0432 0.0972 -0.1620  0.0414 0.0234 -0.1512 fur=0.4 thick=0.0130
+bone footL  heelL  0.0414 0.0234 -0.1512  0.0414 0.0054 -0.1368 fur=0.3 thick=0.0130
+
+part skin coat cell=0.0062
+  smooth 0.0216
+    pebble 0.1440 0.1498 0.3960 at 0.0000 0.1908 0.0000
+    pebble 0.1354 0.1498 0.1872 at 0.0000 0.1908 0.0972
+    pebble 0.1382 0.1498 0.1800 at 0.0000 0.1962 -0.1152
+    limb 0.0000 0.2016 0.1368 0.0547  0.0000 0.2142 0.2070 0.0403
+    smooth 0.0134
+      pebble 0.1011 0.1011 0.0954 at 0.0000 0.2122 0.2236
+      limb 0.0000 0.1950 0.2465 0.0343  0.0000 0.1626 0.2938 0.0210
+      pebble 0.0820 0.0649 0.0840 at 0.0000 0.1740 0.2282
+    limb 0.0000 0.2574 -0.1962 0.0108  0.0014 0.2466 -0.2196 0.0058
+    both
+      smooth 0.0126
+        limb 0.0378 0.2160 0.1116 0.0360  0.0450 0.1620 0.1260 0.0245
+        limb 0.0450 0.1656 0.1188 0.0216  0.0418 0.0756 0.1181 0.0151
+        limb 0.0418 0.0774 0.1188 0.0144  0.0396 0.0180 0.1242 0.0115
+        limb 0.0396 0.2088 -0.1224 0.0432  0.0486 0.1548 -0.1044 0.0288
+        limb 0.0486 0.1584 -0.1080 0.0245  0.0432 0.1008 -0.1548 0.0155
+        limb 0.0432 0.1026 -0.1577 0.0144  0.0414 0.0216 -0.1476 0.0108
+part curl coat cell=0.0026 bone=tail2
+  smooth 0.0022
+    limb 0.0014 0.2466 -0.2196 0.0056  0.0122 0.2340 -0.2268 0.0047
+    limb 0.0122 0.2340 -0.2268 0.0047  0.0014 0.2214 -0.2304 0.0040
+    limb 0.0014 0.2214 -0.2304 0.0040  -0.0108 0.2304 -0.2358 0.0029
+part chin coat cell=0.0032 bone=jaw
+  limb 0.0000 0.1683 0.2389 0.0191  0.0000 0.1465 0.2816 0.0122
+part disc snout cell=0.0023 bone=head
+  subtract
+    cylinder 0.0191 0.0099 at 0.0000 0.1603 0.3067 rot 72 0 0 round 0.0046
+    both
+      pebble 0.0076 0.0107 0.0191 at 0.0069 0.1614 0.3122
+part ear_L coat cell=0.0027 bone=earL
+  subtract
+    smooth 0.0043
+      limb 0.0286 0.2503 0.2160 0.0114  0.0412 0.2771 0.2175 0.0183
+      limb 0.0412 0.2771 0.2175 0.0183  0.0572 0.3152 0.2267 0.0038
+    pebble 0.0229 0.0591 0.0191 at 0.0431 0.2790 0.2313
+part eye_L iris cell=0.0016 bone=eyeL
+  sphere 0.0059 at 0.0282 0.2267 0.2465
+part pupil_L pupil cell=0.0012 bone=eyeL
+  sphere 0.0036 at 0.0313 0.2271 0.2479
+part hoof_L hoof cell=0.0029 bone=handL
+  subtract
+    intersect
+      cone 0.0144 0.0119 0.0216 at 0.0396 0.0101 0.1267 rot -10 0 0
+      box 0.0504 0.0216 0.0504 at 0.0396 0.0108 0.1267
+    box 0.0032 0.0504 0.0216 at 0.0396 0.0108 0.1429
+part claw_L hoof cell=0.0029 bone=footL
+  subtract
+    intersect
+      cone 0.0144 0.0119 0.0216 at 0.0414 0.0101 -0.1433 rot -10 0 0
+      box 0.0504 0.0216 0.0504 at 0.0414 0.0108 -0.1433
+    box 0.0032 0.0504 0.0216 at 0.0414 0.0108 -0.1271
+mirror

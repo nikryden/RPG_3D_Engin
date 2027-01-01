@@ -1,0 +1,19 @@
+model staves
+# A cask in the making: its staves stand in one hoop and lean outwards, and more staves are stacked beside it.
+material oak  kind=wood color=#a07c50 rough=0.8 scale=8
+material iron kind=metal color=#34302c rough=0.55 scale=9
+part staves oak cell=0.022
+  union
+    ring 18
+      box 0.03 0.95 0.105 at 0.34 0.47 0 rot 0 0 -7
+    row 6 0.13
+      box 0.10 0.04 0.95 at 1.05 0.05 0
+    row 2 0.55
+      box 0.12 0.04 0.9 at 1.05 0.09 0 rot 0 90 0
+    row 5 0.14
+      box 0.10 0.04 0.95 at 1.05 0.13 0 rot 0 3 0
+part hoops iron cell=0.018
+  union
+    torus 0.325 0.013 at 0 0.16 0
+    torus 0.345 0.013 at 0 0.34 0
+    torus 0.34 0.013 at 1.02 0.165 0.02

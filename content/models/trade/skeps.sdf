@@ -1,0 +1,19 @@
+model skeps
+# Three beehives of braided straw on a bench.
+material straw kind=straw color=#a8894e rough=0.95
+material wood  kind=wood color=#7c6448 rough=0.9 scale=8
+material dark  kind=plain color=#1c140c rough=1
+part bench wood cell=0.03
+  union
+    box 2.1 0.06 0.50 at 0 0.50 0
+    row 2 1.6
+      box 0.08 0.50 0.42 at 0 0.24 0
+part hives straw cell=0.028
+  row 3 0.68
+    layers 0.022 0.05
+      smooth 0.06
+        cylinder 0.235 0.24 at 0 0.65 0
+        pebble 0.47 0.48 0.47 at 0 0.77 0
+part doors dark cell=0.016 solid=no
+  row 3 0.68
+    pebble 0.08 0.07 0.05 at 0 0.60 0.235

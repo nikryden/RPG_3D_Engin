@@ -208,10 +208,16 @@ public sealed partial class Pet
         pace = Math.Clamp((player.Velocity with { Y = 0 }).Length() + (far - 1.8f) * 0.9f, 0.8f, 6.2f);
     }
 
-    /// <summary>One of the places of the people, out of doors and not too far from home.</summary>
+    /// <summary>One of the places of the people, out of doors and not too far from home. Where nobody has places, anywhere around the house.</summary>
     private Vector3? SomePlace(GameWorld world)
     {
         var open = world.Map.Places.Values.Select(world.Map.PositionOf).Where(p => Vector3.Distance(p, home) < 26 && Vector3.Distance(p, Position) > 4 && Outside(world, p)).ToList();
+        for (int i = 0; open.Count == 0 && i < 12; i++)
+        {
+            var at = home + Way(random.NextSingle() * MathF.Tau) * (5 + 15 * random.NextSingle());
+            at.Y = world.Terrain.Height(at.X, at.Z);
+            if (paths!.IsFree(at) && Outside(world, at) && Vector3.Distance(at, Position) > 4) return at;
+        }
         return open.Count == 0 ? null : open[random.Next(open.Count)] + new Vector3(random.NextSingle() - 0.5f, 0, random.NextSingle() - 0.5f) * 2.4f;
     }
 

@@ -1,0 +1,31 @@
+model rack
+# A rack with hay for sheep, 2.0 m along X: they pull it out between the rungs.
+material wood  kind=wood color=#7a6248 rough=0.9 scale=8
+material hay   kind=straw color=#9a8a4a rough=0.95
+material loose kind=foliage leaf=straw color=#b3a35c rough=0.8
+part frame wood cell=0.022
+  union
+    both
+      union
+        capsule 0.038 1.10 at 0.95 0.50 0 rot 36 0 0
+        capsule 0.038 1.10 at 0.95 0.50 0 rot -36 0 0
+    capsule 0.032 1.95 at 0 0.93 0.33 rot 0 0 90
+    capsule 0.032 1.95 at 0 0.93 -0.33 rot 0 0 90
+    capsule 0.032 1.95 at 0 0.42 0.04 rot 0 0 90
+    capsule 0.032 1.95 at 0 0.42 -0.04 rot 0 0 90
+    row 12 0.16
+      union
+        capsule 0.014 0.58 at 0 0.675 0.19 rot 29 0 0
+        capsule 0.014 0.58 at 0 0.675 -0.19 rot -29 0 0
+form load
+  rough 0.03 3
+    intersect
+      box 1.8 0.60 2 at 0 0.75 0
+      union
+        box 1.8 0.50 0.50 at 0 0.86 0 rot 45 0 0
+        pebble 1.8 0.36 0.66 at 0 0.95 0
+part hay hay cell=0.03 solid=no
+  like load
+grow loose loose density=700 length=0.24 width=0.03 depth=0.05 seed=4
+  like load
+  box 2 1 2 at 0 0.9 0

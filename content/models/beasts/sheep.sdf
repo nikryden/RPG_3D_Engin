@@ -1,0 +1,92 @@
+model sheep
+coat sheep
+# A sheep, 0.78 m high at the shoulder with its wool, facing +Z, on the skeleton of the cow.
+# Parts and bones that end in L are repeated on the other side by 'mirror'. See docs/sdf-format.md, Animals.
+material coat   kind=fur color=#cfc4ac rough=0.9 fur=0.036
+material muzzle kind=plain color=#8a7068 rough=0.45
+material hoof   kind=plain color=#3a322a rough=0.55
+material iris   kind=plain color=#7a5a24 rough=0.1
+material pupil  kind=plain color=#0c0806 rough=0.06
+
+bone hips   -      0.0000 0.6720 -0.3696  0.0000 0.6832 -0.1232 fur=1 thick=0.1848
+bone loin   hips   0.0000 0.6832 -0.1232  0.0000 0.6720 0.1120 fur=1 thick=0.2016
+bone chest  loin   0.0000 0.6720 0.1120  0.0000 0.6608 0.3472 fur=1 thick=0.1904
+bone neck   chest  0.0000 0.6552 0.3360  0.0000 0.7728 0.6104 fur=1 thick=0.1120
+bone head   neck   0.0000 0.7728 0.6103  0.0000 0.6365 0.7985 fur=0.05 thick=0.0728
+bone cap    head   0.0000 0.8300 0.5600  0.0000 0.8400 0.6000 fur=0.75 thick=0.0001
+bone jaw    head   0.0000 0.7005 0.6244  0.0000 0.6168 0.7521 fur=0.05 thick=0.0280
+bone tail1  hips   0.0000 0.7350 -0.4750  0.0000 0.6730 -0.4870 fur=0.7 thick=0.0300
+bone tail2  tail1  0.0000 0.6730 -0.4870  0.0000 0.6110 -0.4990 fur=0.7 thick=0.0300
+bone tail3  tail2  0.0000 0.6110 -0.4990  0.0000 0.5490 -0.5110 fur=0.6 thick=0.0300
+bone tail4  tail3  0.0000 0.5490 -0.5110  0.0000 0.4870 -0.5230 fur=0.5 thick=0.0300
+bone earL   head   0.0580 0.8000 0.5850  0.1892 0.7810 0.5710 fur=0.1 thick=0.0280
+bone eyeL   head   0.0500 0.7755 0.6502  0.0560 0.7759 0.6547 fur=0 thick=0.0001
+bone bladeL chest  0.0728 0.6944 0.2352  0.1064 0.5376 0.3584 fur=0.95 thick=0.0952
+bone armL   bladeL 0.1064 0.5376 0.3584  0.1036 0.4256 0.2576 fur=0.7 thick=0.0672
+bone foreL  armL   0.1036 0.4256 0.2576  0.0924 0.2296 0.2912 fur=0.16 thick=0.0364
+bone handL  foreL  0.0924 0.2296 0.2912  0.0896 0.0168 0.3192 fur=0.06 thick=0.0280
+bone thighL hips   0.0784 0.6328 -0.3360  0.1204 0.4480 -0.2240 fur=0.95 thick=0.0756
+bone shinL  thighL 0.1204 0.4480 -0.2240  0.0952 0.2968 -0.4312 fur=0.35 thick=0.0336
+bone heelL  shinL  0.0952 0.2968 -0.4312  0.0896 0.0728 -0.4032 fur=0.06 thick=0.0280
+bone footL  heelL  0.0896 0.0728 -0.4032  0.0896 0.0168 -0.3584 fur=0.05 thick=0.0280
+
+part skin coat cell=0.014
+  rough 0.014 13
+    smooth 0.0500
+      pebble 0.4000 0.4200 0.8000 at 0.0000 0.5650 -0.0200
+      pebble 0.3440 0.4032 0.4000 at 0.0000 0.5750 0.2200
+      pebble 0.3760 0.4032 0.4000 at 0.0000 0.5800 -0.2700
+      limb 0.0000 0.6900 0.2200 0.0850  0.0000 0.6900 -0.3600 0.0900
+      limb 0.0000 0.5900 0.3000 0.1250  0.0000 0.7550 0.5700 0.0800
+      limb 0.0000 0.7200 -0.4550 0.0360  0.0000 0.5000 -0.5150 0.0220
+      both
+        smooth 0.0300
+          limb 0.0850 0.6200 0.2700 0.0950  0.1040 0.4500 0.3000 0.0620
+          limb 0.1040 0.4500 0.2900 0.0550  0.0930 0.2500 0.2900 0.0300
+          limb 0.0930 0.2500 0.2920 0.0300  0.0900 0.0450 0.3120 0.0225
+          limb 0.0900 0.6000 -0.3100 0.1150  0.1150 0.4400 -0.2450 0.0750
+          limb 0.1000 0.5600 -0.3800 0.0850  0.1050 0.3600 -0.3800 0.0450
+          limb 0.1120 0.4500 -0.2600 0.0650  0.0960 0.3000 -0.4180 0.0300
+          limb 0.0960 0.3020 -0.4250 0.0270  0.0900 0.0750 -0.4030 0.0210
+          limb 0.0900 0.0750 -0.4030 0.0210  0.0900 0.0450 -0.3880 0.0220
+part face coat cell=0.0080 bone=head
+  smooth 0.0200
+    pebble 0.1250 0.1400 0.1500 at 0.0000 0.7700 0.6050
+    limb 0.0000 0.7558 0.6397 0.0500  0.0000 0.6713 0.7485 0.0340
+    both
+      pebble 0.0400 0.0850 0.0900 at 0.0340 0.7263 0.6240
+    both
+      pebble 0.0400 0.0320 0.0550 at 0.0420 0.7964 0.6430
+part chin coat cell=0.0060 bone=jaw
+  limb 0.0000 0.7027 0.6444 0.0300  0.0000 0.6442 0.7286 0.0220
+part cap coat cell=0.0090 bone=cap
+  rough 0.0050 20
+    pebble 0.1550 0.1100 0.1500 at 0.0000 0.8250 0.5720
+part nose muzzle cell=0.0050 bone=head
+  subtract
+    pebble 0.0520 0.0400 0.0300 at 0.0000 0.6762 0.7738
+    both
+      pebble 0.0130 0.0160 0.0300 at 0.0140 0.6821 0.7876
+part ear_L coat cell=0.0060 bone=earL
+  subtract
+    smooth 0.0100
+      limb 0.0520 0.7950 0.5850 0.0170  0.1192 0.7950 0.5752 0.0320
+      limb 0.1192 0.7950 0.5752 0.0320  0.1962 0.7712 0.5668 0.0120
+    pebble 0.1150 0.0420 0.0280 at 0.1304 0.7908 0.6046
+part eye_L iris cell=0.0034 bone=eyeL
+  sphere 0.0140 at 0.0475 0.7756 0.6511
+part pupil_L pupil cell=0.0026 bone=eyeL
+  pebble 0.0160 0.0110 0.0200 at 0.0530 0.7768 0.6543
+part hoof_L hoof cell=0.0070 bone=handL
+  subtract
+    intersect
+      cone 0.0290 0.0230 0.0500 at 0.0900 0.0240 0.3130 rot -10 0 0
+      box 0.1200 0.0500 0.1200 at 0.0900 0.0250 0.3130
+    box 0.0070 0.1200 0.0500 at 0.0900 0.0300 0.3490
+part claw_L hoof cell=0.0070 bone=footL
+  subtract
+    intersect
+      cone 0.0290 0.0230 0.0500 at 0.0900 0.0240 -0.3880 rot -10 0 0
+      box 0.1200 0.0500 0.1200 at 0.0900 0.0250 -0.3880
+    box 0.0070 0.1200 0.0500 at 0.0900 0.0300 -0.3520
+mirror

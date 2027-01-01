@@ -1,0 +1,16 @@
+model timber
+# Trunks from the forest, 4.5 m long, between four stakes.
+material bark kind=bark color=#5f4a38 rough=0.95 scale=2
+part logs bark cell=0.05
+  rough 0.02 3
+    union
+      row 5 0.50
+        capsule 0.235 4.1 at 0 0.24 0 rot 90 0 0
+      row 4 0.51
+        capsule 0.225 4.2 at 0 0.66 0.05 rot 90 0 0
+      row 3 0.50
+        capsule 0.215 4.0 at 0 1.07 -0.05 rot 90 0 0
+      row 2 2.72
+        union
+          capsule 0.06 1.6 at 0 0.6 1.3
+          capsule 0.06 1.6 at 0 0.6 -1.3

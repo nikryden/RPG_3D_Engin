@@ -1,0 +1,114 @@
+model hall
+# The hall of the elders, 12.0 x 7.0 m inside and open up to the rafters. Here they sit together and decide what happens in
+# the village. Staves stand side by side on a wall of field stones. The door side looks along +Z. Roof: hall-roof, with the
+# same form as below. Door: oak-door.
+material stave   kind=wood color=#4a3122 rough=0.85 scale=6
+material timber  kind=wood color=#6b4a30 rough=0.8 scale=7
+material footing kind=stone color=#847d71 rough=0.9 scale=3
+material lime    kind=plaster color=#d8ccb2 rough=0.95 scale=0.6
+material floor   kind=planks color=#74543a rough=0.5
+material red     kind=wood color=#7d2b1e rough=0.8 scale=7
+smoke -6.95 10.6 -0.5
+light 0.98 1.84 4.02 color=#ffb060 power=6
+
+form under
+  thatch 16 4.6 9.0 12 1.08 at 0 3.50 0
+
+use house/doorway at 0 0 3.64
+use house/window-wide at -3.5 1.72 3.64
+use house/window-wide at 3.5 1.72 3.64
+use house/window-wide at -3.2 1.72 -3.64 rot 0 180 0
+use house/window-wide at 0 1.72 -3.64 rot 0 180 0
+use house/window-wide at 3.2 1.72 -3.64 rot 0 180 0
+use house/window at 6.14 1.72 -1.5 rot 0 90 0
+use house/window at 6.14 1.72 1.5 rot 0 90 0
+use house/window at 6.14 4.60 0 rot 0 90 0
+use house/hearth at -6.0 0 -0.5 rot 0 90 0
+use house/lamp at 0.98 2.03 3.68
+
+form holes
+  union
+    box 1.16 2.60 1.20 at 0 1.00 3.6
+    box 1.90 1.10 1.20 at -3.5 1.72 3.6
+    box 1.90 1.10 1.20 at 3.5 1.72 3.6
+    box 1.90 1.10 1.20 at -3.2 1.72 -3.6
+    box 1.90 1.10 1.20 at 0 1.72 -3.6
+    box 1.90 1.10 1.20 at 3.2 1.72 -3.6
+    box 1.20 1.00 1.00 at 6.1 1.72 -1.5
+    box 1.20 1.00 1.00 at 6.1 1.72 1.5
+    box 1.20 1.00 1.00 at 6.1 4.60 0
+    box 1.40 1.05 1.10 at -6.25 0.60 -0.5
+part walls stave cell=0.055
+  subtract
+    intersect
+      union
+        boards 4.40 12.56 0.14 0.24 at 0 2.55 3.60 rot 0 0 90
+        boards 4.40 12.56 0.14 0.24 at 0 2.55 -3.60 rot 0 0 90
+        union rot 0 90 0
+          boards 8.00 7.26 0.14 0.24 at 0 4.40 6.16 rot 0 0 90
+          boards 8.00 7.26 0.14 0.24 at 0 4.40 -6.16 rot 0 0 90
+      like under
+    like holes
+part lining lime cell=0.10
+  subtract
+    intersect
+      box 12.20 12 7.20 at 0 5.0 0
+      like under
+    box 12.00 14.0 7.00 at 0 6.9 0
+    like holes
+part frame timber cell=0.06
+  subtract
+    intersect
+      crooked 0.02 1.1
+        union
+          box 12.90 0.22 0.20 at 0 2.62 3.68
+          box 12.90 0.22 0.20 at 0 2.62 -3.68
+          row 2 12.48
+            union
+              box 0.24 5.0 0.24 at 0 2.5 3.64
+              box 0.24 5.0 0.24 at 0 2.5 -3.64
+              box 0.18 0.22 7.30 at 0 3.70 0
+              box 0.18 4.4 0.20 at 0 5.90 0
+              box 0.16 0.18 3.4 at 0 4.75 1.35 rot 38 0 0
+              box 0.16 0.18 3.4 at 0 4.75 -1.35 rot -38 0 0
+      like under
+    like holes
+part trim red cell=0.045
+  union
+    both
+      union
+        box 0.13 2.62 0.10 at 0.72 1.15 3.76
+        box 0.10 0.10 0.12 at 0.72 2.52 3.78
+    box 1.90 0.16 0.12 at 0 2.48 3.77
+# Posts along the walls carry the rafters.
+part inside timber cell=0.055
+  crooked 0.02 1.1
+    union
+      row 5 2.4
+        union
+          box 0.20 4.0 0.18 at 0.6 2.0 3.40
+          box 0.20 4.0 0.18 at 0.6 2.0 -3.40
+      box 12.0 0.18 0.18 at 0 3.72 3.38
+      box 12.0 0.18 0.18 at 0 3.72 -3.38
+part footing footing cell=0.065
+  subtract
+    fieldstone 0.42 0.10
+      crooked 0.05 0.9
+        union
+          box 12.86 1.37 7.86 at 0 0.185 0
+          box 2.90 0.52 1.50 at 0 -0.20 4.40
+    box 12.04 8.00 7.04 at 0 1.00 0
+    box 1.40 1.05 1.10 at -6.25 0.60 -0.5
+    box 1.16 3.00 2.00 at 0 1.50 3.7
+part chimney footing cell=0.07
+  subtract
+    fieldstone 0.36 0.08
+      crooked 0.06 1.2
+        smooth 0.40
+          box 1.00 4.6 2.00 at -6.76 1.5 -0.5
+          box 0.78 10.6 0.96 at -6.96 4.9 -0.5
+          box 1.04 0.22 1.22 at -6.96 9.9 -0.5
+    box 1.40 1.05 1.10 at -6.25 0.60 -0.5
+    box 2.00 11.0 4.00 at -5.12 5.00 -0.5
+part floor floor cell=0.16
+  box 12.10 0.40 7.10 at 0 -0.16 0

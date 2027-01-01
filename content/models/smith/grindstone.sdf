@@ -1,0 +1,22 @@
+model grindstone
+# A wheel of sandstone in a frame, with a crank and a trough of water.
+material stone kind=stone color=#a08c70 rough=0.9 scale=5
+material wood  kind=wood color=#6a5138 rough=0.85 scale=7
+material iron  kind=metal color=#3a3836 rough=0.5 scale=10
+part wheel stone cell=0.028
+  cylinder 0.34 0.11 at 0 0.72 0 rot 0 0 90 round 0.008
+part frame wood cell=0.028
+  union
+    row 2 0.34
+      union
+        box 0.07 0.80 0.08 at 0 0.38 0.26 rot 18 0 0
+        box 0.07 0.80 0.08 at 0 0.38 -0.26 rot -18 0 0
+        box 0.07 0.09 0.95 at 0 0.72 0
+    subtract
+      box 0.26 0.20 0.72 at 0 0.40 0
+      box 0.19 0.20 0.64 at 0 0.45 0
+part crank iron cell=0.014 solid=no
+  union
+    cylinder 0.018 0.62 at 0.05 0.72 0 rot 0 0 90
+    box 0.022 0.24 0.03 at 0.35 0.62 0
+    cylinder 0.016 0.14 at 0.42 0.51 0 rot 0 0 90

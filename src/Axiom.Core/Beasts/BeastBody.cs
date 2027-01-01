@@ -2,7 +2,7 @@ using System.Numerics;
 
 namespace Axiom.Core.Beasts;
 
-/// <summary>Knows the bones of a dog or a cat, and bends them to fit a stance.</summary>
+/// <summary>Knows the bones of a dog, a cat or a cow, and bends them to fit a stance.</summary>
 public sealed class BeastBody
 {
     private static readonly Vector3 Right = Vector3.UnitX;
@@ -25,7 +25,15 @@ public sealed class BeastBody
         Rest = [.. hand.Take(2).Concat(foot).Select(b => rig[b].To with { Y = 0 })];
         Height = rig[hips].From.Y;
         Pose = new(rig);
+        // A tail that was made hanging swings to the side around Z, one that points back around Y.
+        var root = rig.Way(tail[0]);
+        side = MathF.Abs(root.Y) > MathF.Abs(root.Z) ? Vector3.UnitZ : Vector3.UnitY;
     }
+
+    private readonly Vector3 side;
+    /// <summary>Cattle, sheep and pigs stand on hooves: they roll over them less than an animal with paws.</summary>
+    public bool Hoofed => rig.Coat is Coat.RedCow or Coat.PiedCow or Coat.BrownCow or Coat.Sheep or Coat.Lamb || Pig;
+    public bool Pig => rig.Coat is >= Coat.PinkPig and <= Coat.SaddlePiglet;
 
     /// <summary>Where the paws are while standing.</summary>
     public Vector3[] Rest { get; }
@@ -57,7 +65,7 @@ public sealed class BeastBody
         {
             // Each piece follows the one before a little later, so a wave runs out to the tip.
             float wag = s.Wag * (0.40f + 0.36f * i) * MathF.Sin(s.WagPhase - 0.50f * i);
-            Turn(tail[i], hips, Look(s.TailTurn * (i + 1) + s.TailSwing * (0.4f + 0.35f * i) + wag + s.Curl * -0.2f) * Nod(s.TailUp + s.TailCurl * i));
+            Turn(tail[i], hips, Quaternion.CreateFromAxisAngle(side, s.TailTurn * (i + 1) + s.TailSwing * (0.4f + 0.35f * i) + wag + s.Curl * -0.2f) * Nod(s.TailUp + s.TailCurl * i));
         }
 
         for (int i = 0; i < 4; i++)

@@ -1,0 +1,23 @@
+model pew
+# A bench of a church, 2.9 m long with room for five. They sit 0.45 m high and look along -Z. The ends are carved.
+material pine kind=wood color=#6c5238 rough=0.7 scale=7
+material dark kind=wood color=#33463f rough=0.75 scale=6
+part wood pine cell=0.03
+  union
+    box 2.84 0.045 0.38 at 0 0.43 0.02 round 0.008
+    box 2.84 0.60 0.04 at 0 0.70 0.24 rot -7 0 0
+    box 2.84 0.05 0.14 at 0 0.92 0.335 rot -7 0 0
+    box 2.84 0.09 0.03 at 0 0.34 -0.12
+    box 0.05 0.40 0.34 at 0 0.21 0.02
+part ends dark cell=0.022
+  subtract
+    row 2 2.84
+      union
+        box 0.07 0.92 0.50 at 0 0.48 0.06
+        intersect
+          cylinder 0.25 0.07 at 0 0.94 0.06 rot 0 0 90
+          box 0.2 0.5 0.6 at 0 1.19 0.06
+        cylinder 0.085 0.085 at 0 1.24 0.06 rot 0 0 90
+    # a panel sunk into each side
+    row 2 2.94
+      box 0.03 0.50 0.30 at 0 0.56 0.06

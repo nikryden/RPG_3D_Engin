@@ -142,7 +142,7 @@ Material Evaluate(float3 p, float3 local, float3 n, float3 v, float distance, fl
     float height = 0, water = 0, thirst = 0.45; // thirst: how much darker it gets when wet
     float3 q = local * Look.z;
     int kind = (int)Look.x;
-    if (Here > 0 && (kind == 8 || kind == 11 || kind == 9 && Look.w != LeafStraw)) discard; // branches of a tree close to a house stay outside
+    if (Here > 0 && (kind == 8 || kind == 11 || kind == 9 && Look.w != LeafStraw && Look.w != LeafLance)) discard; // branches of a tree close to a house stay outside, but herbs hang there to dry
     // Houses and furniture are turned; their patterns need the side of the model, not that of the world.
     float3 side = cross(ddx(local), ddy(local));
     side /= max(length(side), 1e-12);
@@ -156,6 +156,7 @@ Material Evaluate(float3 p, float3 local, float3 n, float3 v, float distance, fl
     else if (kind == 2) Timber(m, height, thirst, local, n, side, data, more.x, pixel);
     else if (kind == 23) Logged(m, height, thirst, local, side, data, (more.yz - 0.5) * 2.5, pixel);
     else if (kind == 3) Masonry(m, height, local, n, data, more.x, pixel);
+    else if (kind == 22 && abs(abs(side.y) - 0.57) < 0.27) Tiled(m, height, local, side, pixel);
     else if (kind == 22) Bricked(m, height, local, side, pixel);
     else if (kind == 21) Floored(m, height, tilt, local, side, pixel);
     else if (kind == 4) // lit glass: brightest where we look past it at the lamp

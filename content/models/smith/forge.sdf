@@ -1,0 +1,54 @@
+model forge
+# The hearth of a smith: coals on a table of stones, a hood above, and bellows at its side. Its back is at -Z.
+material masonry kind=stone color=#6f695e rough=0.9 scale=3
+material soot    kind=brick color=#2a211c rough=0.95
+material timber  kind=wood color=#5a4430 rough=0.8 scale=7
+material hide    kind=leather color=#5b3a24 rough=0.7 scale=5
+material iron    kind=metal color=#2a2725 rough=0.55 scale=11
+material embers  kind=ember color=#1a1310 rough=0.95 scale=11 glow=3
+fire 0 0.98 0.02 0.34
+light 0 1.35 0.25 color=#ff9a50 power=18
+part table masonry cell=0.05
+  subtract
+    fieldstone 0.30 0.05
+      box 1.55 0.95 1.10 at 0 0.45 0
+    box 0.95 0.30 0.65 at 0 0.98 0.05
+    cylinder 0.34 1 at 0 0.22 0.45 rot 90 0 0
+part hood soot cell=0.06
+  subtract
+    intersect
+      cone 1.15 0.30 1.9 at 0 2.75 -0.30
+      box 1.5 3 0.95 at 0 2.7 -0.20
+    cone 1.02 0.20 1.9 at 0 2.66 -0.28
+part posts iron cell=0.022
+  row 2 1.36
+    cylinder 0.022 0.95 at 0 1.38 0.22
+part embers embers cell=0.022 solid=no
+  union
+    pebble 0.85 0.16 0.56 at 0 0.88 0.05
+    rubble 0.14 0.10 0.12 3 at 0.20 0.96 0.12
+    rubble 0.13 0.10 0.11 5 at -0.18 0.96 0.10
+    rubble 0.13 0.11 0.12 7 at 0.02 0.97 -0.06
+    rubble 0.12 0.10 0.11 9 at 0.30 0.94 -0.08
+part work iron cell=0.014 solid=no
+  union
+    box 0.035 0.02 0.80 at 0.12 0.98 0.48 rot 6 12 0
+    cylinder 0.012 0.70 at -0.25 0.97 0.52 rot 84 -14 0
+part bellows timber cell=0.028
+  union
+    intersect
+      union
+        box 0.60 0.05 1.20 at -1.25 1.15 0.05 rot 8 0 0
+        box 0.60 0.05 1.20 at -1.25 0.82 0.05 rot -6 0 0
+      cylinder 0.62 2 at -1.25 1 0.10
+    box 0.08 1.9 0.08 at -1.62 0.94 0.30
+    box 0.08 1.9 0.08 at -0.90 0.94 0.58
+    box 0.95 0.08 0.08 at -1.25 1.86 0.42
+    box 0.06 0.06 1.30 at -1.25 1.72 0.50 rot 12 0 0
+part leather hide cell=0.03
+  intersect
+    rough 0.02 9
+      box 0.52 0.34 1.06 at -1.25 0.985 0.05
+    cylinder 0.56 2 at -1.25 1 0.10
+part pipe iron cell=0.02 solid=no
+  cone 0.05 0.025 0.55 at -0.78 0.93 -0.30 rot 0 0 -90

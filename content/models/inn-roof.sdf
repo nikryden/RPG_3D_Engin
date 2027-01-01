@@ -1,0 +1,17 @@
+model inn-roof
+# Shingles over the whole length, with a hip at no end. Nobody gets up there: the ceiling closes the rooms.
+material shingle kind=wood color=#5a4536 rough=0.92 scale=6
+material timber  kind=wood color=#4a3626 rough=0.85 scale=7
+room 12.3 7.3 5.3 5.45
+part shingles shingle cell=0.09
+  layers 0.045 0.27
+    sag 0.14 13.6
+      thatch 13.9 4.3 9.6 0.32 1.08 at 0 5.38 0
+part boards timber cell=0.06
+  union
+    box 13.9 0.05 0.36 at 0 9.72 0.14 rot 42 0 0
+    box 13.9 0.05 0.36 at 0 9.72 -0.14 rot -42 0 0
+    row 2 13.86
+      subtract
+        thatch 0.08 4.3 9.6 0.52 1.08 at 0 5.34 0
+        box 1 1 20 at 0 4.2 0

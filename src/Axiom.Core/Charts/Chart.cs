@@ -154,10 +154,10 @@ public sealed partial class Chart
     {
         foreach (var thing in land.Things)
         {
-            bool wall = thing.Model is "garden/wall", hedge = thing.Model is "garden/hedge";
-            if (!wall && !hedge && thing.Model is not ("garden/wattle" or "fence")) continue;
+            bool wall = thing.Model is "garden/wall", hedge = thing.Model is "garden/hedge", rail = thing.Model is "farm/rail";
+            if (!wall && !hedge && !rail && thing.Model is not ("garden/wattle" or "fence")) continue;
             float turn = thing.Turn * MathF.PI / 180;
-            var half = new Vector2(MathF.Cos(turn), -MathF.Sin(turn)) * thing.Scale / land.Meters;
+            var half = new Vector2(MathF.Cos(turn), -MathF.Sin(turn)) * thing.Scale * (rail ? 1.5f : 1) / land.Meters;
             var at = land.Pixel(new(thing.X, thing.Z));
             pen.Line(at - half, at + half, (wall ? 2.4f : 1.2f) * unit, (wall ? 2.4f : 1.2f) * unit, Ink, 0.8f);
             if (!wall && !hedge) pen.Line(at - new Vector2(0, 2) * unit, at + new Vector2(0, 1.6f) * unit, 1.3f * unit, 1.3f * unit, Ink, 0.8f);
@@ -173,7 +173,7 @@ public sealed partial class Chart
     private void Standing()
     {
         var all = new List<(Vector2 Foot, Action Draw)>();
-        var houses = land.Things.Where(t => t.Model.EndsWith("-roof")).Select(t => (Thing: t, At: land.Pixel(new(t.X, t.Z)))).ToList();
+        var houses = land.Things.Where(t => t.Model.EndsWith("-roof") && !t.Model.StartsWith("town/church")).Select(t => (Thing: t, At: land.Pixel(new(t.X, t.Z)))).ToList();
         // On a sheet of many kilometers a house is still large enough to be seen.
         float House(Thing t) => MathF.Max((t.Model.Contains("barn") ? 12.5f : 9.5f) * t.Scale / land.Meters / unit, t.Model.Contains("barn") ? 28 : 22);
         // For building it matters where the walls are.
@@ -183,6 +183,8 @@ public sealed partial class Chart
         else if (plans) foreach (var room in land.Rooms) symbols.Plan(Corners(room), Corners(room with { Size = room.Size with { Y = 0 } }));
         else foreach (var (t, at) in houses)
             all.Add((at + new Vector2(0, 0.4f * House(t) * unit), () => symbols.House(at, House(t), MathF.Abs(MathF.Sin(t.Turn * MathF.PI / 180)) > 0.7f, t.Model.Contains("barn"))));
+        if (!Far && !plans)
+            foreach (var t in land.Things.Where(t => t.Model == "town/church")) all.Add((land.Pixel(new(t.X, t.Z)), () => symbols.Church(land.Pixel(new(t.X, t.Z)), MathF.Max(26 / land.Meters / unit, 34))));
         foreach (var t in land.Things.Where(t => t.Model == "well" && !Far)) all.Add((land.Pixel(new(t.X, t.Z)), () => symbols.Well(land.Pixel(new(t.X, t.Z)))));
 
         bool Free(Vector2 at, float far) => Far ? !Kept(at, far) && towns.All(t => Vector2.Distance(t.At, at) > (far + t.Size * 0.55f) * unit) : !Kept(at, far) && houses.All(h => Vector2.Distance(h.At, at) > (far + House(h.Thing) * 0.55f) * unit);
@@ -262,11 +264,11 @@ public sealed partial class Chart
             var (size, ink, lean, space) = name.Kind switch
             {
                 NameKind.Water => (15f, Blue, 0.22f, 1.25f), NameKind.Wood => (15f, new Vector3(0.20f, 0.29f, 0.15f), 0.1f, 1.3f),
-                NameKind.Hill => (15f, Ink, 0f, 1.2f), NameKind.Land => (25f, Red, 0f, 3.2f), _ => (21f, Ink, 0f, 1.1f),
+                NameKind.Hill => (15f, Ink, 0f, 1.2f), NameKind.Land => (25f, Red, 0f, 3.2f), NameKind.Farm => (12.5f, new Vector3(0.36f, 0.22f, 0.10f), 0.08f, 1.15f), _ => (21f, Ink, 0f, 1.1f),
             };
             var strokes = Letters.Lay(name.Text, land.Pixel(new(name.X, name.Z)) + new Vector2(0, size / 2 * unit), size * unit, -name.Turn * MathF.PI / 180, lean, space, Old ? 0.05f : 0);
-            // From far away only villages and whole lands have names.
-            if (strokes.Count == 0 || land.Area.High > 900 && name.Kind is not (NameKind.Town or NameKind.Land)) continue;
+            // From far away only villages, farms and whole lands have names.
+            if (strokes.Count == 0 || land.Area.High > 900 && name.Kind is not (NameKind.Town or NameKind.Land or NameKind.Farm)) continue;
             names.Add((strokes, size, ink, name.Kind == NameKind.Land ? 0.35f : 0.8f));
             // The names of whole lands are wide, and trees may stand in between.
             if (name.Kind == NameKind.Land) continue;

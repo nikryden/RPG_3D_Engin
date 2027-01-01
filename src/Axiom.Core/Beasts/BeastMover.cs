@@ -16,6 +16,8 @@ public readonly record struct BeastMotion(Vector3 Position, float Facing)
     public float Prowl { get; init; }
     public bool Sniffing { get; init; }
     public bool Panting { get; init; }
+    /// <summary>Flies bother it, so that a cow swings its tail.</summary>
+    public bool Flies { get; init; }
     public float? Air { get; init; }
     public Vector3? LookAt { get; init; }
     public Func<float, float, float>? Ground { get; init; }
@@ -29,13 +31,22 @@ public sealed class BeastMover(BeastBody body, bool cat, float own)
     private float? front, hind;
 
     public BeastBody Body => body;
+    /// <summary>How far it lies flat on its side, 0 to 1.</summary>
+    public float Flopped { get; private set; }
+
+    /// <summary>Turns a standing animal over onto its side.</summary>
+    public Matrix4x4 Lay()
+    {
+        float angle = Flopped * 1.5f, h = body.Height;
+        return Matrix4x4.CreateRotationZ(-angle) * Matrix4x4.CreateTranslation(-0.75f * h * MathF.Sin(angle), 0.34f * h * MathF.Sin(angle), 0);
+    }
 
     public RigPose Update(in BeastMotion m, float seconds)
     {
         time += seconds;
-        var wanted = m.Air is { } air ? InAir(air) : BeastActs.At(body, m.Speed > 0.05f ? BeastAct.Stand : m.Act, m.ActTime, cat);
-        // Leaps are quick, lying down takes its time.
-        float haste = m.Air is not null || m.Act is BeastAct.Leap or BeastAct.Crouch ? 16 : m.Act is BeastAct.Lie or BeastAct.Curl ? 3 : 5;
+        var wanted = m.Air is { } air ? InAir(air) : BeastActs.At(body, m.Speed > 0.05f && m.Act != BeastAct.Graze ? BeastAct.Stand : m.Act, m.ActTime, cat);
+        // Leaps are quick, lying down takes its time, and cattle are never in a hurry.
+        float haste = body.Hoofed ? 1.6f : m.Air is not null || m.Act is BeastAct.Leap or BeastAct.Crouch ? 16 : m.Act is BeastAct.Lie or BeastAct.Curl ? 3 : 5;
         if (held is null) held = wanted;
         else held.Blend(wanted, m.Speed > 1 ? 1 - MathF.Exp(-seconds * 12) : 1 - MathF.Exp(-seconds * haste));
         var s = new BeastStance();
@@ -46,13 +57,15 @@ public sealed class BeastMover(BeastBody body, bool cat, float own)
         if (cat && m.Air is null && m.Speed > 0.05f) Slink(s, prowl);
         BeastGait.Walk(s, body, m.Stride, m.Speed, cat ? prowl : 0);
         if (m.Sniffing && m.Speed > 0.05f) BeastActs.Smell(s, time, body.Height);
-        if (m.Act != BeastAct.Curl) Look(s, m, seconds);
+        if (body.Hoofed && m.Act == BeastAct.Graze) s.Ears += 0.5f * MathF.Pow(MathF.Max(MathF.Sin(time * 1.3f + own * 9), 0), 40);
+        else if (m.Act is not (BeastAct.Curl or BeastAct.Flop)) Look(s, m, seconds);
         Tail(s, m);
         if (m.Panting) (s.Jaw, s.Neck) = (0.62f + 0.12f * MathF.Sin(time * 26), s.Neck + 0.008f * MathF.Sin(time * 26));
         if (m.Air is null && m.Ground is not null) Settle(s, m, seconds);
         else (front, hind) = (null, null);
 
-        float breath = MathF.Sin(time * (m.Panting ? 26 : m.Act == BeastAct.Curl ? 2.2f : 3.4f));
+        Flopped += ((m.Act == BeastAct.Flop && m.Speed < 0.05f ? 1 : 0) - Flopped) * (1 - MathF.Exp(-seconds * 1.8f));
+        float breath = MathF.Sin(time * (m.Panting ? 26 : m.Act == BeastAct.Curl || body.Hoofed ? 2.2f : 3.4f));
         body.Take(s, breath);
         return body.Pose;
     }
@@ -101,6 +114,16 @@ public sealed class BeastMover(BeastBody body, bool cat, float own)
 
     private void Tail(BeastStance s, in BeastMotion m)
     {
+        if (body.Pig)
+        {
+            s.TailSwing += 0.25f * MathF.Sin(time * 5.1f + own * 9) * MathF.Max(MathF.Sin(time * 0.7f + own * 5), 0);
+            return;
+        }
+        if (body.Hoofed)
+        {
+            CattleActs.Tail(s, time, own, m.Flies);
+            return;
+        }
         if (cat)
         {
             // Only the tip moves, slowly. Somebody it likes is greeted with the tail straight up.

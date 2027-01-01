@@ -1,0 +1,16 @@
+model mill-sails
+# Four sails of cloth on lattices, 12 m across. They turn around Z, faster when the wind blows.
+material timber kind=wood color=#6e5a42 rough=0.85 scale=7
+material cloth  kind=cloth color=#c9bda0 rough=0.95 scale=9
+part frame timber cell=0.05 solid=no
+  union
+    cylinder 0.28 0.35 at 0 0 0 rot 90 0 0
+    ring 4 at 0 0 0 rot 90 0 0
+      union
+        box 6.0 0.14 0.14 at 3.0 0 0
+        box 4.4 0.06 0.06 at 3.75 0.02 1.15 rot 12 0 0
+        row 8 0.62 at 3.75 0 0.55 rot 12 0 0
+          box 0.06 0.06 1.25
+part cloth cloth cell=0.06 solid=no
+  ring 4 at 0 0 0 rot 90 0 0
+    box 4.3 0.05 1.05 at 3.75 0.05 0.60 rot 12 0 0

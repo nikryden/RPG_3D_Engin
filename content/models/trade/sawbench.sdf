@@ -1,0 +1,38 @@
+model sawbench
+# Where a carpenter works: a bench with a vice and tools, 2.2 m long, and a beam on two trestles before it, along +Z.
+material wood  kind=wood color=#7c6244 rough=0.85 scale=7
+material fresh kind=wood color=#b08c58 rough=0.75 scale=8
+material iron  kind=metal color=#74726e rough=0.35 scale=9
+part bench wood cell=0.032
+  union
+    boards 2.20 0.70 0.10 0.23 at 0 0.82 0 rot 90 0 0
+    row 2 1.80
+      union
+        box 0.11 0.78 0.11 at 0 0.39 0.25
+        box 0.11 0.78 0.11 at 0 0.39 -0.25
+        box 0.07 0.10 0.60 at 0 0.20 0
+    box 0.34 0.20 0.08 at 0.86 0.78 0.42
+    cylinder 0.02 0.30 at 0.86 0.78 0.55 rot 90 0 0
+    row 2 1.50
+      union
+        box 0.10 0.10 0.85 at 0 0.62 1.30
+        box 0.07 0.68 0.07 at 0 0.31 1.05 rot -16 0 0
+        box 0.07 0.68 0.07 at 0 0.31 1.55 rot 16 0 0
+part beam fresh cell=0.03
+  union
+    box 2.9 0.17 0.19 at 0.1 0.755 1.30
+    box 1.5 0.035 0.20 at -0.2 0.89 -0.10 rot 0 4 0
+    box 1.4 0.035 0.18 at -0.1 0.925 -0.12 rot 0 -3 0
+part tools iron cell=0.012 solid=no
+  union
+    box 0.55 0.10 0.008 at 0.30 0.90 1.30 rot 0 90 14
+    box 0.05 0.03 0.13 at 0.50 0.895 0.10 rot 0 30 0
+    row 3 0.07
+      box 0.022 0.008 0.16 at 0.75 0.878 0.05
+part handles wood cell=0.012 solid=no
+  union
+    box 0.035 0.13 0.10 at 0.30 0.98 1.60
+    cylinder 0.013 0.26 at 0.43 0.895 0.21 rot 90 30 0
+    row 3 0.07
+      cylinder 0.014 0.11 at 0.75 0.885 0.18 rot 90 0 0
+    box 0.07 0.08 0.24 at 0.20 0.91 0.16 rot 0 70 0

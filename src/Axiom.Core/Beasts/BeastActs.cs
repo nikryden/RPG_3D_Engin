@@ -2,8 +2,8 @@ using System.Numerics;
 
 namespace Axiom.Core.Beasts;
 
-/// <summary>What a dog or a cat does.</summary>
-public enum BeastAct { Stand, Sit, Lie, Curl, Sniff, Groom, Crouch, Leap, Land }
+/// <summary>What an animal does.</summary>
+public enum BeastAct { Stand, Sit, Lie, Curl, Sniff, Groom, Crouch, Leap, Land, Graze, Flop }
 
 /// <summary>The stance of each act. All lengths follow the height of the hips, so they fit animals of any size.</summary>
 public static class BeastActs
@@ -11,6 +11,7 @@ public static class BeastActs
     /// <summary>Time is in seconds since the act began.</summary>
     public static BeastStance At(BeastBody body, BeastAct act, float time, bool cat)
     {
+        if (body.Hoofed) return CattleActs.At(body, act, time);
         var s = Standing(body, time, cat);
         float h = body.Height;
         void Front(float x, float y, float z, float bend = 0) { for (int i = 0; i < 2; i++) s.Paws[i] = new(new(body.Rest[i].X + (i == 0 ? x : -x) * h, y * h, body.Rest[i].Z + z * h), bend); }

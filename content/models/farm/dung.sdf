@@ -1,0 +1,19 @@
+model dung
+# What the cows leave, with straw in it and a fork. It goes onto the fields in spring.
+material dung kind=plain color=#3b2b1a rough=0.95
+material stalks kind=foliage leaf=straw color=#96824e rough=0.8
+material wood kind=wood color=#7c6448 rough=0.9 scale=9
+material iron kind=metal color=#3a3836 rough=0.5 scale=10
+form heap
+  rough 0.09 2.2
+    pebble 2.8 1.7 2.2 at 0 0.05 0
+part heap dung cell=0.08
+  like heap
+part fork wood cell=0.018 solid=no
+  cylinder 0.018 1.5 at 0.35 1.35 0.25 rot 14 0 -12
+part prongs iron cell=0.012 solid=no
+  row 3 0.09
+    cylinder 0.009 0.36 at 0.17 0.52 0.03 rot 14 0 -12
+grow straw stalks density=170 length=0.30 width=0.06 depth=0.05 patch=0.4 seed=3
+  like heap
+  box 4 2 4 at 0 1.15 0

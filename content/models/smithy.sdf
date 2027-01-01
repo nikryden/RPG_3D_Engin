@@ -1,0 +1,60 @@
+model smithy
+# An open workshop of field stones, 6.4 x 5.0 m inside. The whole front is open, along +Z. Roof: smithy-roof.
+material masonry kind=stone color=#7d776b rough=0.9 scale=3
+material timber  kind=wood color=#4e3c2b rough=0.85 scale=7
+material soil    kind=stone color=#4a443c rough=0.95 scale=2
+material board   kind=wood color=#6b543b rough=0.85 scale=6
+material iron    kind=metal color=#2c2a28 rough=0.55 scale=9
+smoke -1.2 6.0 -2.2
+form under
+  thatch 12 2.5 7.4 8 1.05 at 0 2.45 0
+part walls masonry cell=0.065
+  subtract
+    fieldstone 0.40 0.09
+      crooked 0.05 1.0
+        union
+          box 7.10 3.10 0.42 at 0 0.95 -2.70
+          box 0.42 3.10 5.20 at 3.35 0.95 -0.30
+          box 0.42 3.10 5.20 at -3.35 0.95 -0.30
+          box 1.30 6.4 0.95 at -1.2 2.6 -2.95
+    box 1.10 0.80 1.2 at 1.7 1.75 -2.7
+    box 1.2 0.80 1.10 at 3.3 1.75 -0.6
+    box 0.55 4.0 0.35 at -1.2 4.3 -2.85
+part gables board cell=0.05
+  intersect
+    row 2 6.70
+      boards 5.9 2.6 0.05 0.22 at 0 3.4 0 rot 90 0 90
+    like under
+part frame timber cell=0.055
+  crooked 0.03 1.0
+    union
+      row 4 2.12
+        box 0.22 2.60 0.22 at 0 1.20 2.55
+      box 7.20 0.24 0.24 at 0 2.50 2.55
+      box 7.20 0.18 0.20 at 0 2.50 -2.62
+      row 2 2.12
+        union
+          box 0.95 0.13 0.13 at 1.35 2.15 2.55 rot 0 0 -45
+          box 0.95 0.13 0.13 at -1.35 2.15 2.55 rot 0 0 45
+      row 5 1.62
+        box 0.15 0.17 5.5 at 0 2.66 0
+      # a shelf for the window
+      box 1.5 0.07 0.55 at 1.7 1.33 -2.60
+part floor soil cell=0.16
+  box 6.6 0.50 5.5 at 0 -0.21 0
+# The sign: an anvil.
+part arm iron cell=0.016 solid=no
+  union
+    box 0.04 0.04 1.05 at 3.18 2.78 3.10
+    cylinder 0.010 0.14 at 3.18 2.70 2.95
+    cylinder 0.010 0.14 at 3.18 2.70 3.45
+part plate board cell=0.022 solid=no
+  box 0.05 0.56 0.72 at 3.18 2.36 3.20 round 0.01
+part anvil iron cell=0.014 solid=no
+  intersect
+    box 0.09 1 1 at 3.18 2.3 3.2
+    union
+      box 0.2 0.10 0.36 at 3.18 2.45 3.18
+      cone 0.055 0.012 0.18 at 3.18 2.46 3.44 rot 90 0 0
+      box 0.2 0.12 0.12 at 3.18 2.35 3.18
+      box 0.2 0.07 0.28 at 3.18 2.26 3.18
