@@ -1,10 +1,10 @@
 model church-tower-roof
 # A tall spire with eight sides, covered with the same shingles as the church. The vane is 31 m above the ground.
-material shingle kind=wood color=#3e3129 rough=0.9 scale=6
+material shingle kind=shingle color=#3e3129 rough=0.9 scale=6
 material gilt    kind=metal color=#c09a45 rough=0.35
 room 4.7 4.6 4.6 4.7
 part spire shingle cell=0.11
-  layers 0.05 0.30
+  union
     union
       box 7.3 0.30 7.3 at 0 17.25 0
       intersect

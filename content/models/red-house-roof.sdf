@@ -1,6 +1,6 @@
 model red-house-roof
 # Shingles of split pine, gray from the weather.
-material shingle kind=wood color=#5d4c3e rough=0.92 scale=6
+material shingle kind=shingle color=#5d4c3e rough=0.92 scale=6
 material timber  kind=wood color=#57442f rough=0.85 scale=7
 room 8.3 6.9 3.5 7.4
 form main
@@ -13,7 +13,7 @@ form hollow
       thatch 13 4.75 8.8 12 1.12 at 0 2.50 0
 part shingles shingle cell=0.075
   subtract
-    layers 0.045 0.26
+    union
       like main
     like hollow
 part ridge timber cell=0.06

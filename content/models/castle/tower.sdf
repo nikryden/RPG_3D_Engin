@@ -2,7 +2,7 @@ model tower
 # A round tower for a castle wall, with a pointed roof. 18 m high. The door side looks along +Z.
 material stone  kind=stone color=#8c867a rough=0.92 scale=2.2
 material trim   kind=stone color=#a39c8c rough=0.9 scale=3
-material slate  kind=stone color=#4d5054 rough=0.75 scale=5
+material slate  kind=shingle color=#4d5054 rough=0.75 scale=5
 material timber kind=wood color=#4a3826 rough=0.85 scale=7
 material pane   kind=pane color=#ffcf94 rough=0.1 scale=7 glow=0.6
 material iron   kind=metal color=#3a3835 rough=0.6
@@ -31,7 +31,7 @@ part crown trim cell=0.10
 part top stone cell=0.13
   cylinder 2.75 2.6 at 0 12.6 0
 part roof slate cell=0.11
-  layers 0.05 0.34
+  union
     union
       cone 3.35 0.10 5.6 at 0 16.5 0
       cone 3.62 3.20 0.5 at 0 13.75 0

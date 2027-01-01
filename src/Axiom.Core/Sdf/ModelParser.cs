@@ -29,6 +29,7 @@ public static partial class ModelParser
         string name = "unnamed";
         var growths = new List<Growth>();
         var smokes = new List<Vector3>();
+        var sheets = new List<World.Sheet>();
         PointLight? light = null;
         var fires = new List<Vector4>();
         Plant? plant = null;
@@ -36,6 +37,7 @@ public static partial class ModelParser
         var rises = new List<Rise>();
         Lid? lid = null;
         Vector3? grip = null;
+        Vector2? pit = null;
         var used = new Dictionary<string, Model>();
         var bones = new List<Beasts.Bone>();
         var coat = Beasts.Coat.BrownDog;
@@ -55,6 +57,7 @@ public static partial class ModelParser
                 case "light": light = ReadLight(line); break;
                 case "fire": fires.Add(new(Number(line, Word(line, 1, "x y z size")), Number(line, Word(line, 2, "x y z size")), Number(line, Word(line, 3, "x y z size")), Positive(line, Word(line, 4, "x y z size")))); break;
                 case "smoke": smokes.Add(new(Number(line, Word(line, 1, "x y z")), Number(line, Word(line, 2, "x y z")), Number(line, Word(line, 3, "x y z")))); break;
+                case "cloth": sheets.Add(ReadSheet(line, materials)); break;
                 case "grow" or "bloom": growths.Add(ReadGrowth(lines, ref i, line, materials)); break;
                 case "part": parts.Add(ReadPart(lines, ref i, line, materials)); break;
                 case "form": lines.Forms[Word(line, 1, "a name")] = Combine(ReadChildren(lines, ref i, line)); break;
@@ -63,16 +66,17 @@ public static partial class ModelParser
                 case "stairs" or "ladder": rises.Add(new(new(At(1), At(2), At(3)), new(At(4), At(5), At(6)), line.Words[0] == "ladder" ? 0.5f : Positive(line, Word(line, 7, "a width")), line.Words[0] == "ladder")); break;
                 case "lid": lid = new(Word(line, 1, "the name of a model"), new(At(2), At(3), At(4))); break;
                 case "grip": grip = new(At(1), At(2), At(3)); break;
+                case "pit": pit = new(Positive(line, Word(line, 1, "a radius")), Positive(line, Word(line, 2, "a depth"))); break;
                 case "bone": bones.Add(ReadBone(line, bones)); break;
                 case "coat": coat = Enum.TryParse<Beasts.Coat>(Word(line, 1, "a coat"), true, out var c) ? c : throw new ModelException(line.Number, $"unknown coat '{line.Words[1]}', expected {string.Join(", ", Enum.GetNames<Beasts.Coat>()).ToLowerInvariant()}"); break;
                 case "mirror": Mirror(bones, parts); break;
                 case "plant": plant = ReadPlant(lines, ref i, line, materials); break;
                 default: throw new ModelException(line.Number,
-                    $"unknown '{line.Words[0]}', expected model, material, light, smoke, fire, room, stairs, ladder, lid, grip, bone, coat, mirror, form, use, part, grow, bloom or plant");
+                    $"unknown '{line.Words[0]}', expected model, material, light, smoke, fire, cloth, room, stairs, ladder, lid, grip, pit, bone, coat, mirror, form, use, part, grow, bloom or plant");
             }
         }
         if (parts.Count + growths.Count == 0 == plant is null) throw new ModelException(1, "a model needs either parts or a plant");
-        return new(name, parts, light, plant) { Growths = growths, Smokes = smokes, Fires = fires, Room = room, Rises = rises, Lid = lid, Grip = grip, Rig = bones.Count > 0 ? new(bones, coat) : null };
+        return new(name, parts, light, plant) { Growths = growths, Smokes = smokes, Sheets = sheets, Fires = fires, Room = room, Rises = rises, Lid = lid, Grip = grip, Pit = pit, Rig = bones.Count > 0 ? new(bones, coat) : null };
     }
 
     private static Source Split(string text)

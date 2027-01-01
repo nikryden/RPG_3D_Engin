@@ -99,7 +99,7 @@ void Play(float bench)
         // Between two frames, so that the picture is the one on the screen.
         if (window.WasPressed(Key.Snapshot) && saving is null) saving = Snapshots.Take(renderer, game.Scene, camera, width, height);
         if (saving is { IsCompleted: true }) (news, saving) = ((saving.Result, now + 5), null);
-        board.Update(camera.Position, game.FromCamera(1, 0), camera.Target.Y, game.Scene.Light, map.Terrain, game.World.Wind, game.World.Climate.Temperature, game.Scene.Falls);
+        board.Update(camera.Position, game.FromCamera(1, 0), camera.Target.Y, game.Scene.Light, map.Terrain, game.World.Wind, game.World.Climate.Temperature, game.Scene.Falls, game.Scene.Air(game.World.Player.Position + new Vector3(0, 1.6f, 0)).Length());
         if (!window.Present(renderer, game.Scene, camera)) { Thread.Sleep(50); continue; }
 
         frames++;

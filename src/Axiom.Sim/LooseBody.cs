@@ -45,6 +45,13 @@ public sealed class LooseBody
         internal set { Bodies.ActivateBody(Id); Bodies.SetLinearVelocity(Id, value); }
     }
 
+    /// <summary>Puts it somewhere else at once.</summary>
+    internal void MoveTo(Vector3 position)
+    {
+        Bodies.SetPosition(Id, position, Activation.Activate);
+        (Position, before) = (position, position);
+    }
+
     public Vector3 Spin
     {
         get => Bodies.GetAngularVelocity(Id);

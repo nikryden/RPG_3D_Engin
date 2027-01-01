@@ -1,8 +1,8 @@
 model basket
 # A harvest basket with turnips and a cabbage.
 material wicker kind=straw color=#a07c4a rough=0.9
-material root kind=plain color=#d8c3c6 rough=0.55
-material crown kind=plain color=#8f5f80 rough=0.55
+material root kind=fruit color=#d8c3c6 scale=2 rough=0.55
+material crown kind=fruit color=#8f5f80 scale=2 rough=0.55
 material green kind=foliage color=#5f8f3a rough=0.5
 part basket wicker cell=0.012
   union

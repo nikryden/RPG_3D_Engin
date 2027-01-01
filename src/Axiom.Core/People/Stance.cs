@@ -22,12 +22,14 @@ public struct SideStance
     public float Wrist;
     /// <summary>1: the palm looks down and the fingers forward, whatever the arm does. They point up by Raised, in radians.</summary>
     public float Flat, Raised;
+    /// <summary>1: the hand closes around something upright, with the thumb on top.</summary>
+    public float Post;
 
     public static SideStance Mix(in SideStance a, in SideStance b, float t) => new()
     {
         Foot = Vector3.Lerp(a.Foot, b.Foot, t), FootPitch = float.Lerp(a.FootPitch, b.FootPitch, t), Toes = float.Lerp(a.Toes, b.Toes, t),
         Knee = Vector3.Lerp(a.Knee, b.Knee, t), Hand = Vector3.Lerp(a.Hand, b.Hand, t), Elbow = Vector3.Lerp(a.Elbow, b.Elbow, t), Curl = float.Lerp(a.Curl, b.Curl, t),
-        Shoulder = Vector2.Lerp(a.Shoulder, b.Shoulder, t), Wrist = float.Lerp(a.Wrist, b.Wrist, t), Flat = float.Lerp(a.Flat, b.Flat, t), Raised = float.Lerp(a.Raised, b.Raised, t),
+        Shoulder = Vector2.Lerp(a.Shoulder, b.Shoulder, t), Wrist = float.Lerp(a.Wrist, b.Wrist, t), Flat = float.Lerp(a.Flat, b.Flat, t), Post = float.Lerp(a.Post, b.Post, t), Raised = float.Lerp(a.Raised, b.Raised, t),
     };
 }
 
@@ -126,6 +128,11 @@ public struct Stance
             var fingers = Vector3.Normalize(new(-0.22f * side, MathF.Sin(plan.Raised), MathF.Cos(plan.Raised)));
             var turn = Quaternion.Conjugate(pose.Total(J(Joint.LeftElbow))) * s.HandTowards(side, fingers, -Vector3.UnitY);
             pose[J(Joint.LeftHand)] = Quaternion.Slerp(pose[J(Joint.LeftHand)], turn, plan.Flat);
+        }
+        if (plan.Post > 0)
+        {
+            var turn = Quaternion.Conjugate(pose.Total(J(Joint.LeftElbow))) * s.HandTowards(side, Vector3.UnitZ, new(-side, 0, 0));
+            pose[J(Joint.LeftHand)] = Quaternion.Slerp(pose[J(Joint.LeftHand)], turn, plan.Post);
         }
         pose.Curl(side, plan.Curl);
     }

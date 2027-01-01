@@ -1,6 +1,6 @@
 model pumpkin
 # Three pumpkins between their own big leaves.
-material skin kind=plain color=#d9771f rough=0.5
+material skin kind=fruit color=#d9771f scale=2 rough=0.5
 material stalk kind=wood color=#7c8748 rough=0.8 scale=20
 material leaf kind=foliage leaf=ivy color=#527f33 rough=0.6
 material flower kind=petal color=#f0a81e rough=0.5

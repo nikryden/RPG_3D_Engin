@@ -42,11 +42,16 @@ part walls stave cell=0.055
   subtract
     intersect
       union
-        boards 4.40 12.56 0.14 0.24 at 0 2.55 3.60 rot 0 0 90
-        boards 4.40 12.56 0.14 0.24 at 0 2.55 -3.60 rot 0 0 90
+        boards 4.40 12.66 0.13 0.24 at 0 2.55 3.67 rot 0 0 90
+        boards 4.40 12.66 0.13 0.24 at 0 2.55 -3.67 rot 0 0 90
         union rot 0 90 0
-          boards 8.00 7.26 0.14 0.24 at 0 4.40 6.16 rot 0 0 90
-          boards 8.00 7.26 0.14 0.24 at 0 4.40 -6.16 rot 0 0 90
+          boards 8.00 7.40 0.13 0.24 at 0 4.40 6.23 rot 0 0 90
+          boards 8.00 7.40 0.13 0.24 at 0 4.40 -6.23 rot 0 0 90
+        # Dark wood behind the boards, or the lime of the room shines through the gaps.
+        box 12.54 4.40 0.07 at 0 2.55 3.64
+        box 12.54 4.40 0.07 at 0 2.55 -3.64
+        box 0.07 8.00 7.30 at 6.20 4.40 0
+        box 0.07 8.00 7.30 at -6.20 4.40 0
       like under
     like holes
 part lining lime cell=0.10

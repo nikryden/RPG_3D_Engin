@@ -113,7 +113,15 @@ static void Render(string path, Dictionary<string, string> options)
     var scene = new Scene();
     var held = new List<GpuModel>();
     if (model.Rig is { } rig) { Film(rig); return; }
-    if (body is null) scene.Add(model, Matrix4x4.Identity);
+    using var flags = new Flags(device);
+    if (body is null)
+    {
+        scene.Add(model, Matrix4x4.Identity);
+        float blows = float.Parse(options.GetValueOrDefault("wind", "0.6"), CultureInfo.InvariantCulture);
+        (scene.Time, scene.Weather) = (7, scene.Weather with { Wind = blows });
+        scene.Air = at => Airflow.At(at, 7, blows);
+        flags.AddTo(scene, 0, ModelParser.Load(path).Sheets, Matrix4x4.Identity, default);
+    }
     else
     {
         (scene.Light, scene.Sky) = (Daylight.At(15), true);
@@ -211,7 +219,7 @@ static void Render(string path, Dictionary<string, string> options)
 
 static Dictionary<string, string> ReadOptions(string[] words)
 {
-    string[] known = ["out", "size", "views", "yaw", "pitch", "part", "move", "time", "coat", "act", "frames", "style", "x", "z", "meters"];
+    string[] known = ["out", "size", "views", "yaw", "pitch", "part", "move", "time", "coat", "act", "frames", "style", "x", "z", "meters", "wind"];
     var options = new Dictionary<string, string>();
     for (int i = 0; i < words.Length; i += 2)
     {

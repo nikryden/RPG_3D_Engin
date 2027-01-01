@@ -13,6 +13,9 @@ public sealed class Pose(Skeleton skeleton)
 
     public Skeleton Skeleton => skeleton;
 
+    /// <summary>How far the tips of long hair are from where they hang, in meters. See <see cref="Tresses"/>.</summary>
+    public Vector3 Hair { get; set; }
+
     /// <summary>How far the hips are from where they were made, in meters.</summary>
     public Vector3 Shift { get; set; }
 

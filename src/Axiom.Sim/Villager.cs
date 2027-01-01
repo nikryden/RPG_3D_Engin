@@ -6,7 +6,7 @@ using JoltPhysicsSharp;
 namespace Axiom.Sim;
 
 /// <summary>Something to do outside the daily plan: go there, turn that way and do this.</summary>
-internal sealed record Errand(Vector3 At, float Turn, Act Act);
+internal sealed record Errand(Vector3 At, float Turn, Act Act, float Haste = 1);
 
 /// <summary>Somebody who lives in the world and follows a daily plan. Position is between the feet.</summary>
 public sealed class Villager
@@ -55,7 +55,7 @@ public sealed class Villager
     private int Lag => Key.Sum(c => c) % 31 * 3;
     private int waiting;
     /// <summary>Children have short legs, and whoever goes from lamp to lamp is in a hurry.</summary>
-    private float Pace => (1.18f + 0.08f * (Key.Sum(c => c) % 5)) * Manner.Pace * MathF.Sqrt(Size) * (Errand?.Act == Act.Kindle ? 1.9f : 1);
+    private float Pace => (1.18f + 0.08f * (Key.Sum(c => c) % 5)) * Manner.Pace * MathF.Sqrt(Size) * (Errand?.Act == Act.Kindle ? 1.9f : Errand?.Haste ?? 1);
 
     internal Villager(string key, PersonCard card, BodyID body, WorldMap map, float hour)
     {
@@ -322,11 +322,11 @@ public sealed class Conversation
     public IReadOnlySet<string> Asked => asked;
     private readonly HashSet<string> asked = [];
 
-    internal Conversation(Villager with, float hour)
+    internal Conversation(Villager with, float hour, string? about = null)
     {
         With = with;
         With.Listening = true;
-        Line = With.Say(With.Card.AnswerTo(With.Act == Act.Sleep ? PersonCard.Asleep : PersonCard.Hello, hour) ?? "...");
+        Line = With.Say(With.Card.AnswerTo(about ?? (With.Act == Act.Sleep ? PersonCard.Asleep : PersonCard.Hello), hour) ?? "...");
     }
 
     internal void Ask(string topic, float hour)

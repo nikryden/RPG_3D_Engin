@@ -1,6 +1,6 @@
 // Fires. The gas of a large one is worked out cell by cell (Blaze.cs), and here we look through it. Candles are tongues
 // made from rising noise. Uses the lists of mist.hlsl: Feet holds the place and the width of a fire, Ways.x a number of
-// its own, and Ways.y is 1 where the wind reaches it.
+// its own, Ways.y is 1 outdoors, and Ways.zw how the air moves there.
 static const float FireThinnest = 0.05, FireAcross = 2.6, FireUp = 2.6 * 52 / 32; // as in FireLayer.cs and Blaze.cs
 struct FlameVaryings
 {
@@ -26,7 +26,9 @@ FlameVaryings FlameVertex(uint id : SV_VertexID, uint instance : SV_InstanceID)
     FlameVaryings o;
     bool large = size >= FireThinnest;
     o.foot = foot;
-    o.lean = float4(Wind.xy * Wind.z * Ways[instance / FlameParts].y * 0.5, sin(seed), cos(seed));
+    float2 air = Ways[instance / FlameParts].zw;
+    bool open = Ways[instance / FlameParts].y > 0.5;
+    o.lean = float4(air * 1.25 / (length(air) + 4), sin(seed), cos(seed)); // more wind bends it less and less
     o.at = 0;
     if (large && part == 0)
     {
@@ -48,7 +50,7 @@ FlameVaryings FlameVertex(uint id : SV_VertexID, uint instance : SV_InstanceID)
         high *= 1 + 0.16 * sin(Eye.w * (5 + part) + a) + 0.10 * sin(Eye.w * 13.7 + a * 3);
         p.xz += float2(cos(a), sin(a)) * away * size;
         p += right * corner.x * size * (part == 0 ? 0.62 : 0.36) + float3(0, corner.y * high, 0);
-        p.xz += Wind.xy * Wind.z * corner.y * corner.y * high * 0.55;
+        p.xz += o.lean.xy * corner.y * corner.y * high * 1.1;
         o.look = float4(1, 0, a + seed * 7, length(p - Eye.xyz));
         o.uv = corner;
     }
@@ -57,8 +59,17 @@ FlameVaryings FlameVertex(uint id : SV_VertexID, uint instance : SV_InstanceID)
         float life = 0.9 + 1.5 * Roll(state), turn = Eye.w / life + Roll(state), age = frac(turn);
         state = Scramble(state + (uint)floor(turn) * 17u);
         float a = Roll(state) * 6.28, b = Roll(state), c = Roll(state);
-        p += float3(cos(a) * 0.28 * size * b, size * (0.35 + 1.1 * c) + age * life * (0.7 + 0.9 * b), sin(a) * 0.28 * size * b);
-        p.xz += float2(sin(Eye.w * 3 + a * 5), cos(Eye.w * 2.6 + a * 3)) * age * 0.16 + Wind.xy * Wind.z * age * age * 1.6;
+        // Sparks are light: they go where the hot gas and then the wind carry them, and indoors up the chimney.
+        float seconds = age * life, since = Eye.w - seconds;
+        p += float3(cos(a) * 0.28 * size * b, size * (0.35 + 1.1 * c), sin(a) * 0.28 * size * b);
+        for (int k = 0; k < 4; k++)
+        {
+            float t = (k + 0.5) * seconds / 4, mixed = open ? 1 - exp(-t * 2.5) : 0.35 * exp(-t * 2);
+            float3 flow = float3(air.x, 0, air.y) * mixed + Eddies(p * 2.6 + float3(a, since * 0.8, 0)) * (open ? 0.35 : 0.16);
+            flow.y += (0.7 + 0.9 * b) * (open ? exp(-t * 0.6) : 1 + t);
+            if (!open) flow.xz -= (p.xz - foot.xz) * 1.6;
+            p += flow * seconds / 4;
+        }
         float distance = length(p - Eye.xyz), wide = max(0.0035 + 0.004 * c, distance * 0.0008);
         p += (right * corner.x + normalize(RayUp.xyz) * (corner.y * 2 - 1)) * wide;
         o.look = float4(large && Roll(state) < 0.55 ? saturate((1 - age) * 3) : 0, 1, a, distance);

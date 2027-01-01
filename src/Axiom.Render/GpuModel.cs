@@ -34,6 +34,7 @@ public sealed unsafe class GpuModel : IDisposable
     private readonly bool leafy;
     public Bounds Bounds { get; }
     public PointLight? Light { get; }
+    internal Vector2? Pit { get; }
     public IReadOnlyList<Vector3> Smokes { get; }
     public IReadOnlyList<Vector4> Fires { get; }
     internal bool Bends { get; }
@@ -58,6 +59,7 @@ public sealed unsafe class GpuModel : IDisposable
         Places = lit.Places;
         Levels = [.. lit.Levels.Select(l => l.Select(p => p with { Material = Out(p.Material) }).ToArray())];
         Visible = [.. lit.Levels.Select(_ => new List<Matrix4x4>())];
+        Pit = lit.Pit;
         (Light, Bends, IsPlant, Rig, Smokes, Fires) = (null, lit.Bends, lit.IsPlant, lit.Rig, lit.Smokes, []);
         (Bounds, Give, Center, Radius, TriangleCount) = (lit.Bounds, lit.Give, lit.Center, lit.Radius, lit.TriangleCount);
 
@@ -104,7 +106,7 @@ public sealed unsafe class GpuModel : IDisposable
         (Levels, Panes) = (levels, panes);
         Visible = [.. levels.Select(_ => new List<Matrix4x4>())];
         (Light, Bends, IsPlant, Rig, Smokes, Fires) = (model.Light, model.Bends, model.IsPlant, model.Rig, model.Smokes, model.Fires);
-        Bounds = model.Bounds;
+        (Bounds, Pit) = (model.Bounds, model.Pit);
         Give = model.IsPlant ? model.Blocks ? -1 : 1 : model.Blocks ? 0.3f : 1;
         (Center, Radius) = (Bounds.Center, Bounds.Size.Length() / 2);
         reach = model.Reach ?? (model.IsPlant
@@ -116,6 +118,30 @@ public sealed unsafe class GpuModel : IDisposable
         Vertices = device.Upload<Vertex>([.. vertices], SDL_GPUBufferUsageFlags.SDL_GPU_BUFFERUSAGE_VERTEX);
         if (places.Count > 0) Places = device.Upload<Vector2>([.. places], SDL_GPUBufferUsageFlags.SDL_GPU_BUFFERUSAGE_VERTEX);
         Indices = device.Upload<uint>([.. indices], SDL_GPUBufferUsageFlags.SDL_GPU_BUFFERUSAGE_INDEX);
+    }
+
+    private Vertex[]? fresh;
+    private SDL_GPUTransferBuffer* transfer;
+
+    /// <summary>Moves the vertices of a model that has one mesh, from the next picture on.</summary>
+    internal void Reshape(Vertex[] vertices) => fresh = vertices;
+
+    /// <summary>Copies new vertices to the graphics card. Must be called outside a render pass.</summary>
+    internal void Refresh(SDL_GPUCommandBuffer* commands)
+    {
+        if (fresh is null) return;
+        int size = fresh.Length * sizeof(Vertex);
+        if (transfer == null) transfer = device.CreateTransfer(size, SDL_GPUTransferBufferUsage.SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD);
+        var mapped = (void*)SDL_MapGPUTransferBuffer(device.Handle, transfer, true);
+        GpuDevice.Check(mapped != null);
+        fresh.CopyTo(new Span<Vertex>(mapped, fresh.Length));
+        SDL_UnmapGPUTransferBuffer(device.Handle, transfer);
+        var pass = SDL_BeginGPUCopyPass(commands);
+        var from = new SDL_GPUTransferBufferLocation { transfer_buffer = transfer };
+        var to = new SDL_GPUBufferRegion { buffer = Vertices, size = (uint)size };
+        SDL_UploadToGPUBuffer(pass, &from, &to, true);
+        SDL_EndGPUCopyPass(pass);
+        fresh = null;
     }
 
     /// <summary>Stores a mesh so that the triangles of each connected piece follow each other.</summary>
@@ -150,6 +176,7 @@ public sealed unsafe class GpuModel : IDisposable
     public void Dispose()
     {
         if (borrowed) return;
+        if (transfer != null) SDL_ReleaseGPUTransferBuffer(device.Handle, transfer);
         SDL_ReleaseGPUBuffer(device.Handle, Vertices);
         SDL_ReleaseGPUBuffer(device.Handle, Indices);
         if (Places != null) SDL_ReleaseGPUBuffer(device.Handle, Places);

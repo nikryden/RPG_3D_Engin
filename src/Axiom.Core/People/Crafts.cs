@@ -40,6 +40,7 @@ public static class Crafts
             case Act.Write: yield return ("quill", Quill(time)); break;
             case Act.Whet: yield return ("sword", Sword(time)); break;
             case Act.Kindle: yield return ("lighter", Gatherings.Pole(time)); break;
+            case Act.Patrol: yield return ("spear", Gatherings.Spear); break;
             case Act.Drink: yield return ("mug", Mug(s, time)); break;
         }
     }

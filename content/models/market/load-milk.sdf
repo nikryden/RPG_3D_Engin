@@ -2,7 +2,7 @@ model load-milk
 # A wooden churn with a lid, full of milk, and a cheese tied on top.
 material staves kind=wood  color=#a58a62 rough=0.75 scale=10
 material hoop   kind=metal color=#55534f rough=0.5 scale=20
-material cheese kind=plain color=#d3a548 rough=0.55
+material cheese kind=cheese color=#d3a548 scale=2 rough=0.55
 part churn staves cell=0.016
   union
     cask 0.165 0.36 0.01 14 at 0 0.18 0

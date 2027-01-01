@@ -69,7 +69,27 @@ Material Dress(PersonVaryings i, float3 n, float distance, float4 drawn)
     }
     else if (kind == 13) // hair: the picture has the strands, the material the color
     {
-        m.color *= dot(drawn.rgb, float3(0.3, 0.55, 0.15)) + 0.01;
+        m.open = max(m.open, 0.45); // light comes through between the strands, also where a lock turns inwards
+        // Pictures of hair on the head hold the strands in red, and in green and blue the way they run. They have a roughness of 0.6, or 0.9 when it is curly: then no glint runs along.
+        bool combed = abs(Look.y - 0.75) > 0.1;
+        float strands = combed ? drawn.r : dot(drawn.rgb, float3(0.3, 0.55, 0.15));
+        m.color *= strands + 0.01;
+        // Where the strands run in the world follows from how the picture lies on the card. Without a direction they run down.
+        float2 twice = combed ? pow(max(drawn.gb, 0), 1 / 2.2) * 2 - 1 : float2(-1, 0), run;
+        sincos(atan2(twice.y, twice.x) * 0.5, run.y, run.x);
+        float3 px = ddx(i.position), py = ddy(i.position);
+        float2 ux = ddx(i.place), uy = ddy(i.place);
+        float3 way = ((px * uy.y - py * ux.y) * run.x + (py * ux.x - px * uy.x) * run.y) * (ux.x * uy.y - ux.y * uy.x > 0 ? 1 : -1);
+        if (way.y > 0) way = -way; // from the root to the tip
+        way -= n * dot(way, n);
+        float tone = ValueNoise(at * float3(75, 9, 75));
+        // Hair near the head is in the shade of the hair above it, and roots are a little darker than tips.
+        m.color *= lerp(0.82, 1.12, tone) * lerp(0.72, 1, smoothstep(0.15, 0.9, m.open)) * lerp(0.90, 1.10, i.more.x);
+        if (dot(way, way) > 1e-14 && Look.y < 0.85)
+        {
+            Strand = normalize(way);
+            StrandShift = float2((strands - 0.25) * 0.55 + (tone - 0.5) * 0.20, saturate(0.15 + 3.2 * strands));
+        }
         m.soft = 0.35;
         m.through = m.color * 0.45 * m.open;
         thirst = 0.4;
@@ -100,6 +120,7 @@ Material Dress(PersonVaryings i, float3 n, float distance, float4 drawn)
     float wet = max(Weather.x * 0.8 * (Here == 0), smoothstep(0.10, 0, i.data.x));
     m.color *= 1 - thirst * wet;
     m.roughness *= lerp(1, 0.55, wet);
+    StrandShift.y *= 1 + 1.2 * wet * (Here == 0);
     // Snow settles on shoulders and heads.
     float snow = (Here == 0) * Weather.y * smoothstep(0.55, 0.95, n.y + (Fbm(at * 30) - 0.5) * 0.5) * (kind == 12 || kind == 14 ? 0 : 0.75);
     m.color = lerp(m.color, float3(0.78, 0.82, 0.88), snow);

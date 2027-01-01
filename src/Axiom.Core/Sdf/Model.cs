@@ -2,7 +2,7 @@ using System.Numerics;
 
 namespace Axiom.Core.Sdf;
 
-public enum MaterialKind { Plain, Metal, Wood, Stone, Glass, Ground, Leaf, Cloth, Bark, Foliage, Rock, Grass, Skin, Hair, Eye, Leather, Straw, Petal, Plaster, Ember, Pane, Planks, Brick, Log, Fur, Scales, Fin, Slick, Wing, Lily, Canopy }
+public enum MaterialKind { Plain, Metal, Wood, Stone, Glass, Ground, Leaf, Cloth, Bark, Foliage, Rock, Grass, Skin, Hair, Eye, Leather, Straw, Petal, Plaster, Ember, Pane, Planks, Brick, Log, Fur, Scales, Fin, Slick, Wing, Lily, Canopy, Shingle, Bread, Meat, Fruit, Cheese, Wool, Flag, Well }
 
 /// <summary>Beech: oval with small teeth. Oak: round lobes. Lance: long and narrow. Ivy: three points. Needle: not cut out. Straw: a few stalks that lie down a roof. The numbers are used in leaf.hlsl.</summary>
 public enum LeafShape { Beech, Oak, Lance, Ivy, Needle, Straw }
@@ -48,6 +48,10 @@ public sealed record Model(string Name, IReadOnlyList<ModelPart> Parts, PointLig
     public Beasts.Rig? Rig { get; init; }
     /// <summary>Where smoke rises.</summary>
     public IReadOnlyList<Vector3> Smokes { get; init; } = [];
+    /// <summary>For wells: the radius of the shaft, and how far the water is below the ground.</summary>
+    public Vector2? Pit { get; init; }
+    /// <summary>Cloth that hangs or flies.</summary>
+    public IReadOnlyList<World.Sheet> Sheets { get; init; } = [];
     /// <summary>Where flames burn, and how wide the fire is there.</summary>
     public IReadOnlyList<Vector4> Fires { get; init; } = [];
 }

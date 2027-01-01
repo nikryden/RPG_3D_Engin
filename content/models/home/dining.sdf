@@ -7,7 +7,7 @@ material wax    kind=plain color=#d9cba4 rough=0.5
 material flame  kind=glass color=#ffc070 rough=0.2 glow=1.6
 material iron   kind=metal color=#2a2725 rough=0.55 scale=11
 
-material crust  kind=plain color=#8a5a2c rough=0.85
+material crust  kind=bread color=#8a5a2c scale=1 rough=0.85
 light 0.05 1.12 0 color=#ffb668 power=5
 part table oak cell=0.028
   union

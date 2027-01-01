@@ -1,10 +1,10 @@
 model mill-roof
 # The cap of the windmill, with the axle of the sails.
-material shingle kind=wood color=#4c4038 rough=0.92 scale=6
+material shingle kind=shingle color=#4c4038 rough=0.92 scale=6
 material timber  kind=wood color=#57442f rough=0.85 scale=7
 room 5.2 5.2 3.3 3.5
 part cap shingle cell=0.08
-  layers 0.045 0.27
+  union
     smooth 0.3
       cone 2.95 0.25 2.9 at 0 9.95 0
       box 1.5 1.5 3.2 at 0 9.25 0.9

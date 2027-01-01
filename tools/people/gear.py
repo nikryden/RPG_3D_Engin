@@ -1,4 +1,4 @@
-"""Leather and metal worn over the clothes: straps, bracers, a shoulder guard, a sword on the back, a pouch."""
+"""Leather and metal worn over the clothes: straps, bracers, a shoulder guard, a sword on the back, a pouch, a helmet."""
 import math
 import bpy, bmesh
 from mathutils import Matrix, Vector
@@ -157,6 +157,49 @@ def sword(fit, source):
         loft(bm, across, [(-0.082, 0.006, 0.006), (-0.074, 0.0125, 0.0105), (-0.064, 0.009, 0.0085), (-0.03, 0.0095, 0.009), (0, 0.0135, 0.0135), (0.03, 0.0095, 0.009), (0.064, 0.009, 0.0085), (0.074, 0.0125, 0.0105), (0.082, 0.006, 0.006)], 10)
         loft(bm, frame, [(-0.160 - 0.021 + 0.021 * math.cos(a), max(0.021 * math.sin(a), 0.002), max(0.016 * math.sin(a), 0.002)) for a in (math.pi * i / 8 for i in range(9))], 12)
     return solid("scabbard", leather), solid("hilt", metal)
+
+
+def helmet(fit):
+    """An iron hat with a brim, as the guards of towns wore. It sits above the brows and is riveted from four plates."""
+    head = [v.co for v in fit.body.data.vertices if v.co.z > fit.neck.z + 0.02]
+    top = max(c.z for c in head)
+    low = top - 0.066
+    around = [c for c in head if c.z > low - 0.01]
+    wide, front, back = max(abs(c.x) for c in around) + 0.013, min(c.y for c in around) - 0.013, max(c.y for c in around) + 0.013
+    middle, deep = (front + back) / 2, (back - front) / 2
+    frame, high = Matrix.Translation((0, middle, low)), top + 0.016 - low
+
+    def build(bm):
+        # Up the outside from the edge of the brim, over the top.
+        rings = [(-0.022, wide + 0.034, deep + 0.034), (-0.018, wide + 0.037, deep + 0.037), (-0.014, wide + 0.034, deep + 0.034), (-0.004, wide + 0.010, deep + 0.010), (0.002, wide + 0.004, deep + 0.004),
+                 (0.004, wide + 0.006, deep + 0.006), (0.020, wide + 0.006, deep + 0.006), (0.022, wide + 0.002, deep + 0.002)]
+        for i in range(1, 12):
+            a = i / 12 * math.pi / 2
+            rings.append((0.022 + (high - 0.022) * math.sin(a), max((wide + 0.002) * math.cos(a) ** 0.85, 0.004), max((deep + 0.002) * math.cos(a) ** 0.85, 0.004)))
+        loft(bm, frame, rings, 40)
+        # The ridge that holds the plates, and rivets.
+        for i in range(24):
+            a = math.tau * i / 24
+            at = frame @ Vector((math.cos(a) * (wide + 0.007), math.sin(a) * (deep + 0.007), 0.012))
+            loft(bm, Matrix.Translation(at), [(-0.0025, 0.0012, 0.0012), (0, 0.0028, 0.0028), (0.0025, 0.0012, 0.0012)], 6)
+    return solid("helmet", build)
+
+
+def flatten(hair, hat):
+    """Hair below a hat lies flat: it is pulled in until the hat is over it."""
+    low = min(v.co.z for v in hat.data.vertices)
+    top = max(v.co.z for v in hat.data.vertices)
+    xs, ys = [v.co.x for v in hat.data.vertices], [v.co.y for v in hat.data.vertices]
+    middle, wide, deep = (max(ys) + min(ys)) / 2, max(xs) - 0.041, (max(ys) - min(ys)) / 2 - 0.041
+    for v in hair.data.vertices:
+        h = (v.co.z - low - 0.018) / (top - low - 0.018)
+        if h < 0: continue
+        r = math.cos(min(h, 1) * math.pi / 2) ** 0.85 * 0.97
+        x, y = v.co.x / wide, (v.co.y - middle) / deep
+        out = math.hypot(x, y)
+        if h > 0.94: v.co.z = low + 0.018 + 0.94 * (top - low - 0.018)
+        if out > r: v.co.x, v.co.y = v.co.x * r / out, middle + (v.co.y - middle) * r / out
+    hair.data.update()
 
 
 def belongings(fit, belt):

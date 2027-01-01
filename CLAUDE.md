@@ -39,7 +39,7 @@ The game is original: no names, characters, maps, text, art or music from other 
 - Under a roof, keep 0.35 m free between railing and thatch, or nobody gets past the stairs. A place on an upper floor has its height in `above`.
 - Furniture is in `content/models/home`, one thing each, and stands 0.10 above the ground in houses. A model has at most one `light`.
 - A model with a `lid` line is a chest (`Chests` in Axiom.Sim): the lid is a model of its own, turned around its hinge. Leave 0.3 m behind it.
-- A model with a `grip` line hangs from the closed hand (`Pose.Palm`, `Folk.Hang`), everything else is carried in front.
+- A model with a `grip` line hangs from the closed hand (`Pose.Palm`, `Folk.Hang`), everything else is carried in front. `SideStance.Post` closes a hand around something upright, and `Motion.Upright` carries a pole that way.
 - Animals: `axiom render content/models/beasts/dog.sdf --act trot --frames 6`. Paws on the ground move back as fast as the body goes ahead (BeastTests). Fur is drawn in layers by beast.hlsl; colors belong to the `Coat`.
 - Wild animals follow from the place alone (`Chance.At`, never `HashCode`), live only near the player and are not saved. Dogs and cats are `animal` lines and walk by the same `Paths` as people.
 - A door model may reach along -X: the other leaf of a double door. `Doors.Between` keeps the camera on the side of the player.
@@ -93,5 +93,10 @@ The game is original: no names, characters, maps, text, art or music from other 
 - Herds (`herd` lines, `Grazer` and `Pasture` in Sim/Wild) graze, rest and keep apart inside their rectangle, without `Paths`. The young stay near their mother. Pigs root (`BeastActs`, `CattleActs`) and wallow when it is warm.
 - Castles and towns are pieces in `content/models/castle` and `content/models/town`, each below 25 m: physics loads a thing with the chunk of its middle. The height of a bridge follows the banks, not the river bed. LandTests walks over every bridge and through every gate.
 - On a map of kilometers `Landmarks` draws castles, roads and forests from the plan instead of single trees.
+- One wind for everything: `Airflow` (Core/World) and `GustAt`, `WayAt`, `AirAt` in vertex.hlsl must match. Ask `Hearths.AirAt` for the air at a place: indoors it comes through open doors. Only waves keep the mean wind.
+- `Cloth` is simulated threads (`cloth` lines, `Flags` draws them, all at once in `Flags.Work`). `Hearths.Heat` is how hot the fire of a house is, and how much its chimney smokes. Firelight takes color and place from `Blaze.Kelvin` and `Shift`.
+- Food, wool and leather are in food.hlsl, cloth in cloth.hlsl. A `pit` line (well.sdf) opens the ground: up to 4 `Pits` in `FrameUniforms`; `Wells` (Sim) lets things fall in.
+- `Watch` decides what is a `Deed`, `Guard` is the state machine (Patrol, Notice, Search, Chase, Confront, Escort). They know only what `Sees` and `Hears` tell. A new deed needs a `say caught ...` in every guard's card. GuardTests.
+- Faces come from `tools/people/genes.py` (`child of`). Hair pictures hold strands in red and their direction in green and blue (`combed` in make.py); `ShadeHair` in light.hlsl makes the glints, `Tresses` the swing (one more matrix after the `Joints` of a pose, 48 as in `Skeleton.Count`).
 - Files under about 300 lines. Warnings are errors. Tool output stays short.
 - Look at a render before calling a visual change done. Water too: from below a slope, and after `--seconds 300`. Pictures go in `out/` (ignored by git).

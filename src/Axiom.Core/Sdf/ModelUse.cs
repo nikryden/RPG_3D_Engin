@@ -29,6 +29,16 @@ public static partial class ModelParser
     /// <summary>Everything that decides how a model looks: its own text and that of the models it uses.</summary>
     internal static string TextOf(string path) => string.Join('\n', UsedBy(path).Prepend(path).Select(File.ReadAllText));
 
+    /// <summary>cloth MATERIAL hangs|flies X Y Z LENGTH HEIGHT: a cloth that hangs from its upper edge along X, or flies from a pole. X Y Z is its upper left corner.</summary>
+    private static World.Sheet ReadSheet(Line line, Dictionary<string, Material> materials)
+    {
+        string name = Word(line, 1, "a material"), how = Word(line, 2, "hangs or flies");
+        if (!materials.TryGetValue(name, out var material)) throw new ModelException(line.Number, $"unknown material '{name}'");
+        if (how is not ("hangs" or "flies")) throw new ModelException(line.Number, "expected hangs or flies");
+        float At(int k) => Number(line, Word(line, k, "x y z length height"));
+        return new(new(At(3), At(4), At(5)), Positive(line, Word(line, 6, "a length")), Positive(line, Word(line, 7, "a height")), how == "flies" ? 1 : 0, material.Color, material.Scale);
+    }
+
     /// <summary>
     /// use NAME at X Y Z rot X Y Z scale S: puts another model into this one, such as a window into a house.
     /// Parts of all used models that share a name and a material become one part.

@@ -184,7 +184,7 @@ public sealed class Walker : IDisposable
     /// <summary>Something heavy pushes the body away a little.</summary>
     internal void Shove(Vector3 by) => body.Position += by;
 
-    internal void MoveTo(Vector3 position)
+    public void MoveTo(Vector3 position)
     {
         body.Position = before = position;
         (Depth, Swimming) = (0, false);

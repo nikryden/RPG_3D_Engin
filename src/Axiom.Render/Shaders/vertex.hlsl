@@ -36,11 +36,40 @@ struct Varyings
     float4 more : TEXCOORD4;     // ground: mud, water nearby, cobble, field. Plants and grass: along, across, swing, flutter
 };
 
-/// How hard the wind blows at a place right now: gusts travel over the land.
-float Gust(float2 xz)
+/// How hard the wind blows at a place: gusts travel over the land. Must match Airflow.cs, as the next two.
+float GustAt(float2 xz, float time)
 {
-    float2 travel = xz - Wind.xy * Eye.w * 7;
+    float2 travel = xz - Wind.xy * time * 7;
     return Wind.z * (0.35 + 1.0 * Noise2(travel * 0.055) * Noise2(travel * 0.19 + 5) * 2);
+}
+float Gust(float2 xz) { return GustAt(xz, Eye.w); }
+
+/// Where it blows to. It swings to both sides of its usual direction.
+float2 WayAt(float2 xz, float time)
+{
+    float2 travel = xz - Wind.xy * time * 7;
+    float s, c;
+    sincos((Noise2(travel * 0.021 + 40) - 0.5) * 1.7 + (Noise2(travel * 0.13 + 9) - 0.5) * 1.0, s, c);
+    return float2(Wind.x * c - Wind.y * s, Wind.x * s + Wind.y * c);
+}
+
+/// The wind in meters per second.
+float3 AirAt(float3 p, float time)
+{
+    float2 way = WayAt(p.xz, time), travel = p.xz - Wind.xy * time * 7;
+    float gust = GustAt(p.xz, time), lift = (ValueNoise(float3(travel.x * 0.25, p.y * 0.3 + time * 0.4, travel.y * 0.25)) - 0.5) * gust * 0.5;
+    return float3(way.x * gust, lift, way.y * gust) * 6;
+}
+
+/// Eddies: a flow that turns and never piles up anywhere, because it is the curl of a noise. About 1 in size.
+float3 Eddies(float3 p)
+{
+    static const float e = 0.12;
+    float3 here = float3(ValueNoise(p), ValueNoise(p + 31.4), ValueNoise(p + 67.7));
+    float3 x = float3(ValueNoise(p + float3(e, 0, 0)), ValueNoise(p + 31.4 + float3(e, 0, 0)), ValueNoise(p + 67.7 + float3(e, 0, 0))) - here;
+    float3 y = float3(ValueNoise(p + float3(0, e, 0)), ValueNoise(p + 31.4 + float3(0, e, 0)), ValueNoise(p + 67.7 + float3(0, e, 0))) - here;
+    float3 z = float3(ValueNoise(p + float3(0, 0, e)), ValueNoise(p + 31.4 + float3(0, 0, e)), ValueNoise(p + 67.7 + float3(0, 0, e))) - here;
+    return float3(y.z - z.y, z.x - x.z, x.y - y.x) / e;
 }
 
 /// Bends a plant: the whole tree sways slowly, its branches swing faster, and leaves flutter.
@@ -49,7 +78,8 @@ float3 Blow(float3 p, float3 foot, float4 data, float4 more, float scale)
     float time = Eye.w, gust = Gust(foot.xz), own = Hash(floor(foot * 3)) * 6.28;
     float sway = data.y * (0.30 + 0.22 * sin(time * 1.1 + own)) * gust * 0.55;
     float swing = more.z * (0.45 + 0.75 * sin(time * (1.9 + data.z * 1.4) + data.z * 40 + own)) * gust * 0.55;
-    float3 move = float3(Wind.x, 0, Wind.y) * (sway + swing);
+    float2 way = WayAt(foot.xz, time);
+    float3 move = float3(way.x, 0, way.y) * (sway + swing);
     move.y -= (sway * 0.12 + more.z * 0.30 * sin(time * 2.3 + data.z * 50) * gust * 0.5);
     move += float3(sin(time * 7 + data.w * 90), sin(time * 9 + data.w * 70), cos(time * 8 + data.w * 50)) * more.w * min(gust, 1.2) * 0.012;
     return p + move * scale;
@@ -165,6 +195,9 @@ struct PersonVaryings
 };
 
 /// People bend: every point follows up to three joints. The pose lies in the same buffer, from world[1].w on.
+/// How many joints people have. Must match Skeleton.Count. After them comes how the hair swings.
+static const uint Joints = 48;
+
 PersonVaryings PersonVertex(float3 position : TEXCOORD0, float3 normal : TEXCOORD1, float4 data : TEXCOORD2, float4 more : TEXCOORD3, float2 place : TEXCOORD4, uint instance : SV_InstanceID)
 {
     float4x4 world = Placements[FirstInstance + instance].world;
@@ -172,13 +205,33 @@ PersonVaryings PersonVertex(float3 position : TEXCOORD0, float3 normal : TEXCOOR
     uint3 joints = (uint3)(data.xyz * 255 + 0.5);
     float4x4 pose = Placements[first + joints.x].world * (1 - data.w - more.x) + Placements[first + joints.y].world * data.w + Placements[first + joints.z].world * more.x;
     PersonVaryings o;
-    o.position = mul(float4(mul(float4(position, 1), pose).xyz, 1), world).xyz;
+    float3 at = mul(float4(position, 1), pose).xyz;
+    if (Fur > 0 && more.y > 0)
+    {
+        // Hair: more.y is how loose it is. It swings as a whole, and single locks a little on their own.
+        float3 swing = Placements[first + Joints].world[0].xyz;
+        float lock = frac(sin(floor(atan2(position.x, position.z) * 5) * 12.9898) * 43758.5), loose = more.y * more.y * (0.75 + 0.5 * lock);
+        float3 off = swing * loose;
+        // Never into the neck.
+        if (at.z < 0.02 && off.z > 0) off.z *= 0.2;
+        off += float3(sin(Eye.w * 2.3 + lock * 9 + position.y * 9), 0, cos(Eye.w * 1.9 + lock * 7)) * loose * (0.002 + 0.10 * dot(swing, swing) * 4);
+        // It does not get longer.
+        off.y += dot(off.xz, off.xz) * 1.8;
+        at += off;
+    }
+    o.position = mul(float4(at, 1), world).xyz;
     o.normal = mul(mul(normal, (float3x3)pose), (float3x3)world);
     o.local = position;
     o.data = float4(world[0].w == 0 ? 10 : o.position.y - world[0].w, 0, 0, 0);
     o.more = float4(more.yzw, 0);
     o.place = place;
     o.clip = mul(float4(o.position, 1), ViewProjection);
+    if (Fur > 0)
+    {
+        // Hair lies on the head, never in it: it counts as 5 mm nearer, so that no skin comes through.
+        float4 nearer = mul(float4(o.position + normalize(Eye.xyz - o.position) * 0.005, 1), ViewProjection);
+        o.clip.z = nearer.z / nearer.w * o.clip.w;
+    }
     return o;
 }
 

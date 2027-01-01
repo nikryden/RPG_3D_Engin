@@ -26,6 +26,20 @@ internal sealed unsafe class FireLayer : IDisposable
 
     /// <summary>How bright the fires are right now, where 1 is usual.</summary>
     public float Glow { get; private set; } = 1;
+    /// <summary>The color of that light, in kelvin.</summary>
+    public float Kelvin { get; private set; } = 1900;
+    private Vector3 shift;
+
+    /// <summary>Every fire shows the same gas turned by another angle.</summary>
+    public static float TurnOf(Vector4 fire) => fire.X * 3.7f + fire.Z * 1.9f;
+
+    /// <summary>How far the light of a fire has moved from its usual place, in meters.</summary>
+    public Vector3 ShiftOf(Vector4 fire, Vector3 air)
+    {
+        var (sin, cos) = MathF.SinCos(TurnOf(fire));
+        var blown = new Vector3(air.X, 0, air.Z) * (0.9f / (air.Length() + 4));
+        return (new Vector3(shift.X * cos + shift.Z * sin, shift.Y, shift.Z * cos - shift.X * sin) * 1.6f + blown) * fire.W;
+    }
 
     public FireLayer(GpuDevice device)
     {
@@ -50,11 +64,15 @@ internal sealed unsafe class FireLayer : IDisposable
     /// <summary>Shows what is worked out, and goes on with the next moment. Must be called outside a render pass.</summary>
     public void Prepare(SDL_GPUCommandBuffer* commands, Scene scene, Vector3 eye, bool still)
     {
-        if (!scene.Fires.Any(f => f.W >= Thinnest && Vector3.DistanceSquared(f.AsVector3(), eye) < Furthest * Furthest)) return;
+        var large = scene.Fires.Where(f => f.W >= Thinnest && Vector3.DistanceSquared(f.AsVector3(), eye) < Furthest * Furthest).ToList();
+        if (large.Count == 0) return;
+        // The nearest fire decides how rough the gas is.
+        var nearest = scene.Air(large.MinBy(f => Vector3.DistanceSquared(f.AsVector3(), eye)).AsVector3());
         // A single picture waits for the gas, and shows a fire that has burned for a while.
         if (still)
         {
             work?.Wait();
+            blaze.Rough = MathF.Min(nearest.Length() / 7, 1);
             int steps = ready ? 4 : 200 + (int)(scene.Time * 7) % 120;
             for (int i = 0; i < steps; i++) blaze.Advance();
         }
@@ -62,7 +80,8 @@ internal sealed unsafe class FireLayer : IDisposable
         if (work is { IsFaulted: true }) throw work.Exception!;
         if (still || work is not null || !ready) Send(commands);
         ready = true;
-        Glow = blaze.Glow;
+        (Glow, Kelvin, shift) = (blaze.Glow, blaze.Kelvin, blaze.Shift);
+        blaze.Rough = MathF.Min(nearest.Length() / 7, 1);
         // After a pause it goes on where it was. When the computer cannot keep up, the fire burns slower.
         int next = Math.Clamp((int)((scene.Time - shown) / Blaze.Step), 0, 3);
         if (next == 3 || scene.Time < shown) shown = scene.Time; else shown += next * Blaze.Step;

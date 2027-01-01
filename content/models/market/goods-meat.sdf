@@ -1,9 +1,9 @@
 model goods-meat
 # Hams and sausages under the awning, bacon and chops on the table. Goods show only while somebody sells.
-material ham   kind=plain color=#7a4632 rough=0.5
-material rind  kind=plain color=#5f3326 rough=0.45
-material pork  kind=plain color=#a9685c rough=0.5
-material fat   kind=plain color=#dcc9b4 rough=0.5
+material ham   kind=meat color=#7a4632 scale=2 rough=0.5
+material rind  kind=meat color=#5f3326 scale=2 rough=0.45
+material pork  kind=meat color=#a9685c scale=1 rough=0.5
+material fat   kind=cheese color=#dcc9b4 scale=1 rough=0.5
 material board kind=wood  color=#9a7a52 rough=0.7 scale=10
 material iron  kind=metal color=#70737a rough=0.35 scale=30
 material rope  kind=straw color=#8a744e rough=0.9

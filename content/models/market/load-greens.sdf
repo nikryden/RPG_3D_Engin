@@ -2,8 +2,8 @@ model load-greens
 # A basket with cabbages, carrots and leeks.
 material green  kind=foliage color=#7fa155 rough=0.5
 material leaf   kind=foliage leaf=lance color=#5f8f3a rough=0.5
-material carrot kind=plain color=#c8642a rough=0.5
-material white  kind=plain color=#d8dcc2 rough=0.45
+material carrot kind=fruit color=#c8642a scale=2 rough=0.5
+material white  kind=fruit color=#d8dcc2 scale=2 rough=0.45
 use market/basket at 0 0 0
 part cabbages green cell=0.016 solid=no
   union

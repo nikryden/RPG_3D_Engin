@@ -110,7 +110,8 @@ public sealed unsafe class Renderer : IDisposable
     {
         var eye = camera.Position;
         fires.Prepare(commands, scene, eye, still);
-        var frame = Views.Describe(scene, camera, fires.Glow);
+        foreach (var (model, _) in scene.Items) model.Refresh(commands);
+        var frame = Views.Describe(scene, camera, fires);
         var view = camera.ViewProjection((float)Width / Height);
         bool lamp = frame.LampPosition.W > 0;
 
@@ -279,9 +280,10 @@ public sealed unsafe class Renderer : IDisposable
                     var surface = SurfaceUniforms.Of(m);
                     SDL_PushGPUFragmentUniformData(commands, 1, (nint)(&surface), (uint)sizeof(SurfaceUniforms));
                 }
-                if (model.IsBeast)
+                // Also for people: without it their hair neither swings nor lies on the head.
+                if (model.IsBeast || model.Bends)
                 {
-                    view.Fur = m.Kind == MaterialKind.Fur ? m.Glow : 0;
+                    view.Fur = m.Kind == MaterialKind.Fur ? m.Glow : m.Kind == MaterialKind.Hair ? 1 : 0;
                     SDL_PushGPUVertexUniformData(commands, 0, (nint)(&view), (uint)sizeof(ViewUniforms));
                 }
                 SDL_DrawGPUIndexedPrimitives(pass, piece.IndexCount, count, piece.FirstIndex, piece.VertexOffset, 0);

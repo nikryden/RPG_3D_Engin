@@ -1,0 +1,19 @@
+model laundry
+# Washing on a line between two posts, 4.4 m wide. The wind dries it.
+material wood  kind=wood  color=#6a5440 rough=0.9 scale=7
+material rope  kind=straw color=#a08a60 rough=0.9
+material linen kind=cloth color=#cfc6b0 rough=0.95 scale=4
+material shirt kind=cloth color=#b9ab8c rough=0.95 scale=4
+material blue  kind=cloth color=#566a80 rough=0.95 scale=4
+part posts wood cell=0.025
+  ring 2
+    union
+      capsule 0.045 2.3 at 2.2 0.95 0 rot 0 0 -4
+      box 0.05 0.05 0.7 at 2.25 1.93 0
+part line rope cell=0.008 solid=no
+  sag 0.03 4.4
+    cylinder 0.006 4.4 at 0 1.93 0 rot 0 0 90
+cloth linen hangs -1.95 1.925 0 1.30 1.15
+cloth blue hangs -0.50 1.915 0 0.62 0.80
+cloth shirt hangs 0.25 1.915 0 0.55 0.95
+cloth linen hangs 0.95 1.920 0 1.05 1.30

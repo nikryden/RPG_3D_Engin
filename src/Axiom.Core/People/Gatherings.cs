@@ -15,7 +15,7 @@ public static class Gatherings
 
     public static Stance At(Skeleton s, Act act, float time) => act switch
     {
-        Act.Kindle => Kindle(s, time), Act.Preach => Preach(s, time), Act.Hop => Hop(s, time), Act.Shop => Shop(s, time), _ => Play(s, time),
+        Act.Kindle => Kindle(s, time), Act.Preach => Preach(s, time), Act.Hop => Hop(s, time), Act.Shop => Shop(s, time), Act.Patrol => Watch(s, time), _ => Play(s, time),
     };
 
     private static float Wave(float time, float seconds, float shift = 0) => MathF.Sin((time / seconds + shift) * MathF.Tau);
@@ -150,6 +150,28 @@ public static class Gatherings
         // The other arm lies across the body and carries the elbow.
         stance.Left.Hand = Vector3.Lerp(stance.Left.Hand, new(-0.07f, s[Joint.Chest].Y - 0.10f, 0.24f), think);
         stance.Left.Elbow = Vector3.Lerp(stance.Left.Elbow, new(0.9f, -0.6f, -0.3f), think);
+        return stance;
+    }
+
+    /// <summary>Where a guard on watch turns the head, in radians: a while ahead, then slowly to one side and to the other.</summary>
+    public static float Sweep(float time) => 0.85f * (During(time, 9, 1.6f, 3.6f, 0.9f) - During(time, 9, 5.2f, 7.2f, 0.9f));
+
+    /// <summary>The spear of a guard stands on the ground beside the right foot.</summary>
+    public static readonly Acts.Shaft Spear = new(new(-0.33f, 0.01f, 0.17f), new(-0.31f, 1.96f, 0.13f), new(0, 0, 1));
+
+    private static Stance Watch(Skeleton s, float time)
+    {
+        var stance = Acts.At(s, Act.Stand, time);
+        float turn = Sweep(time);
+        stance.Look = new(turn, -0.03f);
+        stance.Chest.Y += 0.18f * turn;
+        stance.Left.Foot.X += 0.05f;
+        stance.Right.Foot.X -= 0.05f;
+        stance.Right.Hand = Vector3.Lerp(Spear.Butt, Spear.Head, 0.58f) + new Vector3(-0.024f, 0, -0.108f);
+        stance.Right.Post = 1;
+        stance.Right.Curl = 1.3f;
+        stance.Right.Elbow = new(-0.45f, -1, -0.35f);
+        stance.HandsFixed = 1;
         return stance;
     }
 }

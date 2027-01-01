@@ -1,0 +1,25 @@
+person Gunnar
+work captain of the guard
+mood proud
+
+at 5:15 patrol patrol-gunnar-1
+at 18:15 warm hearth-gunnar
+at 21:30 sleep bed-gunnar
+
+say hello 5-9: Morning. The night was quiet, says Sigrid. I like it when her reports are short.
+say hello 9-18: The market is open and nobody has shouted yet. That is a good day.
+say hello: My spear stands in the corner. Until morning I am only Gunnar.
+say name: Gunnar. I have carried this spear for twenty years, and used it twice. Both times to get a cat out of a tree.
+say work: We are three in the [guard]. I have the day, [Ulf] the evening and [Sigrid] the night. We walk, we look, and mostly we talk.
+say guard: The elders pay us so that nobody else in Aflyn needs a spear. Somebody has to hear it when a [door] opens that should stay shut.
+say door: People here do not lock their chests. That only works as long as nobody opens those of others.
+say ulf: Young, and quick on his feet. He still believes that every noise is a thief. Good. I have stopped believing it, and that is dangerous.
+say sigrid: She sees in the dark what I do not see at noon. Carry a light when you meet her at night, and go slowly.
+say caught throw: Hey! Put your hands where they are bored. This is a market, things that fly here land on somebody.
+say caught hit: That hurt somebody! You say you are sorry, now, and you pick it up. I have your face in mind, traveller.
+say caught house: This is not your house. Out, please. Calmly, and through the door.
+say caught chest: The lid of that chest is not yours, and what is below it even less. Shut it. I will not ask you what you wanted.
+say caught night: Nobody runs at this hour who has a good reason. Slowly, and let me see your hands.
+say caught again: I have been patient, and now I am not. You will see me behind you for a while, and you will like it better than what the elders would say.
+say asleep: Gunnar snores like a gate. His hand still holds a spear that is not there.
+say goodbye: Go in peace. I mean it, it is my work.

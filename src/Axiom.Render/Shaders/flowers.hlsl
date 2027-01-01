@@ -42,7 +42,7 @@ Varyings FlowerVertex(uint id : SV_VertexID, uint instance : SV_InstanceID)
 
     // The stem leans, and the wind moves it.
     float2 lean = float2(cos(turn), sin(turn)) * height * (0.10 + 0.12 * own);
-    lean += Wind.xy * (0.35 + 0.18 * sin(Eye.w * 2.4 + own * 20 + xz.x * 0.8)) * Gust(xz) * height * 0.8;
+    lean += WayAt(xz, Eye.w) * (0.35 + 0.18 * sin(Eye.w * 2.4 + own * 20 + xz.x * 0.8)) * Gust(xz) * height * 0.8;
     float3 top = root + float3(lean.x, sqrt(max(height * height - dot(lean, lean), height * height * 0.1)), lean.y);
     float3 bend = lerp(root, top, 0.5) + float3(-lean.x, height * 0.06, -lean.y) * 0.18;
     float3 out0 = normalize(top - bend + float3(cos(turn), 0, sin(turn)) * height * tilt * 0.5);

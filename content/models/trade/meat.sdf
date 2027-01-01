@@ -2,9 +2,9 @@ model meat
 # What a butcher sells: hams and sausages on a rail, 1.9 m long, over a block with a cleaver.
 material wood  kind=wood color=#7c6244 rough=0.8 scale=8
 material iron  kind=metal color=#6c6a66 rough=0.35 scale=9
-material ham   kind=plain color=#8a4634 rough=0.5
-material rind  kind=plain color=#b58a5c rough=0.6
-material beef  kind=plain color=#7a1f1c rough=0.35
+material ham   kind=meat color=#8a4634 scale=2 rough=0.5
+material rind  kind=meat color=#b58a5c scale=2 rough=0.6
+material beef  kind=meat color=#7a1f1c scale=1 rough=0.35
 part frame wood cell=0.03
   union
     row 2 1.9
@@ -19,11 +19,13 @@ part hooks iron cell=0.011 solid=no
       cylinder 0.007 0.16 at 0 1.87 0
     box 0.20 0.10 0.008 at 0.44 0.83 0.02 rot 0 20 6
     cylinder 0.013 0.13 at 0.59 0.83 -0.04 rot 0 20 84
-part hams ham cell=0.018 solid=no
-  row 3 0.42
-    smooth 0.05
-      pebble 0.24 0.34 0.17 at -0.42 1.52 0
-      capsule 0.03 0.34 at -0.42 1.70 0
+part hams ham cell=0.014 solid=no
+  rough 0.006 13
+    row 3 0.42
+      smooth 0.06
+        pebble 0.25 0.24 0.17 at -0.43 1.46 0 rot 0 0 14
+        pebble 0.17 0.28 0.14 at -0.415 1.57 0
+        capsule 0.026 0.34 at -0.42 1.70 0
 part sausages rind cell=0.014 solid=no
   row 4 0.11
     union

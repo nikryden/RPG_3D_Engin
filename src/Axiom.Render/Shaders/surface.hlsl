@@ -142,6 +142,12 @@ Material Evaluate(float3 p, float3 local, float3 n, float3 v, float distance, fl
     float height = 0, water = 0, thirst = 0.45; // thirst: how much darker it gets when wet
     float3 q = local * Look.z;
     int kind = (int)Look.x;
+    // The ground is open above a well, and the light fades on its way down the shaft.
+    float deep = 0;
+    int shaft = -1;
+    for (int i = 0; i < 4 && Pits[i].w > 0; i++)
+        if (length(p.xz - Pits[i].xz) < Pits[i].w + 0.12) { shaft = i; deep = max(Pits[i].y + 0.55 - p.y, 0); }
+    if (shaft >= 0 && (kind == 5 || kind == 10 || kind == 11) && length(p.xz - Pits[shaft].xz) < Pits[shaft].w + 0.05) discard;
     if (Here > 0 && (kind == 8 || kind == 11 || kind == 9 && Look.w != LeafStraw && Look.w != LeafLance)) discard; // branches of a tree close to a house stay outside, but herbs hang there to dry
     // Houses and furniture are turned; their patterns need the side of the model, not that of the world.
     float3 side = cross(ddx(local), ddy(local));
@@ -186,6 +192,16 @@ Material Evaluate(float3 p, float3 local, float3 n, float3 v, float distance, fl
         m.color *= lerp(0.75, 1.15, Fbm(q * 0.25)) * (0.8 + 0.4 * weave);
         m.soft = 0.2;
     }
+    else if (kind == 15) Tanned(m, height, local, pixel);
+    else if (kind == 31 && (side.y > 0.97 || side.y < 0.02)) Timber(m, height, thirst, local, n, side, data, more.x, pixel); // below the eaves and at the gables
+    else if (kind == 31) Shingled(m, height, local, side, pixel);
+    else if (kind == 32) Baked(m, height, local, side, pixel);
+    else if (kind == 33) Fleshy(m, height, local, n, pixel);
+    else if (kind == 34) Fruity(m, height, local, n, pixel);
+    else if (kind == 35) Creamy(m, height, local, side, pixel);
+    else if (kind == 36) Woolen(m, height, local, n, v, pixel);
+    else if (kind == 37) Flagged(m, height, data.xy, pixel);
+    else if (kind == 38) Welled(m, tilt, p, v, shaft);
     else if (kind == 16) Thatched(m, height, thirst, local, side, distance);
     else if (kind == 8) // bark: deep cracks along the trunk, or dark dashes across it when it is pale
     {
@@ -275,6 +291,16 @@ Material Evaluate(float3 p, float3 local, float3 n, float3 v, float distance, fl
         m.soft = 0.4;
         m.through = data.rgb * float3(1.25, 1.2, 0.55) * m.open;
         thirst = 0.1;
+    }
+
+    [branch] if (deep > 0 && kind != 38)
+    {
+        // Every meter more stones have taken their part of the light. Near the water they are wet, green and black.
+        float left = exp(-deep * 0.62), damp = smoothstep(1.5, 6.5, deep);
+        m.color = lerp(m.color, m.color * float3(0.42, 0.55, 0.36), damp) * left;
+        m.roughness = lerp(m.roughness, 0.30, damp);
+        m.open *= left;
+        thirst = 0;
     }
 
     // Rain darkens and polishes, puddles are mirrors, and snow lies on everything that faces up.
@@ -372,7 +398,7 @@ Drawn Lit(Material m, float3 p, float3 n, float3 v, float distance)
     }
 
     float3 f0 = lerp(0.04, m.color, m.metal);
-    float rim = pow(1 - saturate(dot(m.normal, v)), 5) * (1 - m.roughness) * (1 - m.soft);
+    float rim = pow(1 - saturate(dot(m.normal, v)), 5) * (1 - m.roughness) * (1 - m.soft) * m.open * m.open;
     float sky = RoomLight(p, n);
     float3 around = Ambient(m.normal);
     // What comes through windows has already met the ground, walls and wood, and is no longer blue.

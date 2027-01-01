@@ -1,13 +1,13 @@
 model load-wool
 # A basket full of wool, on its way to the market.
-material fleece kind=cloth color=#d9d0bb rough=1 scale=5
-material brown  kind=cloth color=#7d6650 rough=1 scale=5
+material fleece kind=wool color=#c9bfa8 rough=1 scale=1
+material brown  kind=wool color=#7d6650 rough=1 scale=1
 use market/basket at 0 0 0
-part wool fleece cell=0.018 solid=no
-  rough 0.022 16
+part wool fleece cell=0.013 solid=no
+  rough 0.018 12
     union
       pebble 0.40 0.24 0.38 at -0.03 0.28 0.01
       pebble 0.25 0.20 0.25 at 0.09 0.36 -0.05
-part roll brown cell=0.018 solid=no
+part roll brown cell=0.013 solid=no
   rough 0.018 16
     pebble 0.22 0.18 0.22 at -0.09 0.38 0.05

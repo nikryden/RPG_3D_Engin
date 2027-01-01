@@ -25,6 +25,8 @@ public sealed class GameWorld : IDisposable
     internal IReadOnlyDictionary<string, BakedModel> Models => models;
     private readonly List<SoundEvent> sounds = [];
     private LooseBody? thrown;
+    /// <summary>What the player threw last, for a few seconds.</summary>
+    internal (LooseBody Body, float Time)? Missile { get; private set; }
     private int thrownSteps;
 
     public Physics Physics { get; } = new();
@@ -55,7 +57,8 @@ public sealed class GameWorld : IDisposable
     public GameWorld(WorldMap map, IReadOnlyDictionary<string, BakedModel> models, IReadOnlyDictionary<string, PersonCard>? people = null)
     {
         (Map, this.models, Village) = (map, models, new(this, people ?? new Dictionary<string, PersonCard>()));
-        Wildlife = new(this, models);
+        (Wildlife, Hearths, Wells) = (new(this, models), new(this), new(this));
+        Watch = new(this);
         ice = new(Physics, map.Terrain);
         Player = new(Physics, OnGround(map.Start.X, map.Start.Y), Terrain);
         Player.Feeler.Ice = IceAt;
@@ -82,6 +85,7 @@ public sealed class GameWorld : IDisposable
         Traces.Clear();
         Trail.Clear();
         Carrying = InReach = thrown = null;
+        Missile = null;
 
         var at = player ?? new(Player.Position.X, Player.Position.Z);
         Player.MoveTo(OnGround(at.X, at.Y));
@@ -99,8 +103,11 @@ public sealed class GameWorld : IDisposable
             .Select(r => new Stairs(Vector3.Transform(r.Foot, Map.PlaceOf(t)), Vector3.Transform(r.Top, Map.PlaceOf(t)), r.Width * t.Scale)))];
         Lamps.Restart(this);
         Village.Restart(models);
+        Watch.Restart();
         Wildlife.Restart();
         Doors.Restart(Map, models);
+        Hearths.Restart();
+        Wells.Restart();
         Chests.Restart(Map, models);
     }
 
@@ -124,6 +131,11 @@ public sealed class GameWorld : IDisposable
     public Climate Climate { get; } = new();
     /// <summary>Which lamps burn.</summary>
     public Lamps Lamps { get; } = new();
+    public Wells Wells { get; }
+    /// <summary>The guards.</summary>
+    public Watch Watch { get; }
+    /// <summary>The fires in the houses, and the wind.</summary>
+    public Hearths Hearths { get; }
     /// <summary>What falls and lies on the ground.</summary>
     public Weather Weather { get => Climate.Weather; set => Climate.Set(value); }
     private readonly IceSheet ice;
@@ -159,12 +171,14 @@ public sealed class GameWorld : IDisposable
         foreach (var body in Physics.Loose)
             if (body != Carrying && (body.InWater || IceAt(body.Center.X, body.Center.Z) is not { } top || body.Center.Y < top) && Floating.Push(body, Terrain, Player.Position, Time, Wind) is > 0.8f and var hit)
                 sounds.Add(new(SoundKind.Splash, body.Center, Math.Clamp(hit / 7, 0.15f, 1), body.Mass));
+        Wells.Advance(sounds);
         Wildlife.Advance();
         StirWater();
         LeaveTraces();
         Physics.Advance();
         if (thrown is not null && --thrownSteps == 0) { thrown.Carried = false; thrown = null; }
         Listen();
+        Watch.Advance();
     }
 
     /// <summary>The height of solid ice around the player, or null.</summary>
@@ -323,6 +337,7 @@ public sealed class GameWorld : IDisposable
             body.Velocity = Player.Velocity * 0.7f + Vector3.Normalize(aim) * speed;
             body.Spin = Vector3.Cross(Vector3.UnitY, aim) * MathF.Min(speed * 0.5f, 4);
             (thrown, thrownSteps) = (body, 15);
+            Missile = (body, Time);
             sounds.Add(new(SoundKind.Throw, body.Center, 0.6f, body.Mass));
             return;
         }

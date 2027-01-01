@@ -30,7 +30,7 @@ internal sealed unsafe class WaterLayer(Pipelines pipelines, FireLayer burning)
 
     /// <summary>Must match the Mist block in mist.hlsl.</summary>
     [InlineArray(64)] private struct MistUniforms { private Vector4 first; }
-    private const int MostFalls = 32, MistPerFall = 40, PartsPerVapor = 12, PartsPerBreath = 10, PartsPerFire = 26;
+    private const int MostFalls = 32, MistPerFall = 40, PartsPerVapor = 12, PartsPerBreath = 10, PartsPerFire = 26, PartsPerSmoke = 110;
 
     private readonly List<GpuModel> visible = [];
 
@@ -94,11 +94,11 @@ internal sealed unsafe class WaterLayer(Pipelines pipelines, FireLayer burning)
     }
 
     /// <summary>Flames and sparks of fires, the furthest first. They share the lists of the mist.</summary>
-    public void DrawFlames(SDL_GPUCommandBuffer* commands, SDL_GPURenderPass* pass, IEnumerable<Vector4> fireplaces, IReadOnlyList<Room> rooms, ViewUniforms view)
+    public void DrawFlames(SDL_GPUCommandBuffer* commands, SDL_GPURenderPass* pass, IEnumerable<Vector4> fireplaces, IReadOnlyList<Room> rooms, Func<Vector3, Vector3> air, ViewUniforms view)
     {
         var near = fireplaces.TakeLast(MostFalls).ToList();
         var fires = new MistUniforms();
-        for (int i = 0; i < near.Count; i++) (fires[i], fires[MostFalls + i]) = (near[i], new(near[i].X * 3.7f + near[i].Z * 1.9f, rooms.Any(r => r.Holds(near[i].AsVector3())) ? 0 : 1, 0, 0));
+        for (int i = 0; i < near.Count; i++) (fires[i], fires[MostFalls + i]) = (near[i], new(FireLayer.TurnOf(near[i]), rooms.Any(r => r.Holds(near[i].AsVector3())) ? 0 : 1, air(near[i].AsVector3()).X, air(near[i].AsVector3()).Z));
         var gas = burning.Binding(pipelines.SmoothSampler);
         SDL_BindGPUGraphicsPipeline(pass, pipelines.Flames);
         SDL_BindGPUFragmentSamplers(pass, 4, &gas, 1);
@@ -113,7 +113,9 @@ internal sealed unsafe class WaterLayer(Pipelines pipelines, FireLayer burning)
         var cold = scene.Nature.Cold.X;
         if (cold < 5) Haze([.. scene.BreathsOutdoors.Select(b => (new Vector4(b.Mouth, b.Own), new Vector4(b.Way.X, b.Way.Z, 3 + b.Period / 10, b.Speed)))], PartsPerBreath);
         if (cold < 2) Haze([.. scene.Vapors.Select(v => (v.Place, new Vector4(v.Flow, 2, 0)))], PartsPerVapor);
-        Haze([.. scene.Falls.Select(f => (new Vector4(f.Foot, f.Height), new Vector4(f.Way, 0, 0))), .. scene.Smokes.Select(s => (new Vector4(s, 0), new Vector4(0, 0, 1, 0)))], MistPerFall);
+        Haze([.. scene.Falls.Select(f => (new Vector4(f.Foot, f.Height), new Vector4(f.Way, 0, 0)))], MistPerFall);
+        // A chimney has a number that only depends on where it stands, so no two smoke alike.
+        Haze([.. scene.Smokes.Select(s => (s, new Vector4(MathF.Abs(MathF.Sin(s.X * 12.9898f + s.Z * 78.233f)), 0, 1, 0)))], PartsPerSmoke);
 
         void Haze(IReadOnlyList<(Vector4 Place, Vector4 Way)> all, int parts) => DrawHaze(commands, pass, all, parts, view);
     }

@@ -11,6 +11,7 @@ namespace Axiom.Render;
 [InlineArray(6)] internal struct LampMatrices { private Matrix4x4 first; }
 [InlineArray(20)] internal struct SmallLamps { private Vector4 first; }
 [InlineArray(8)] internal struct Rooms { private Vector4 first; }
+[InlineArray(4)] internal struct Pits { private Vector4 first; }
 
 /// <summary>Must match the Frame block in common.hlsl.</summary>
 [StructLayout(LayoutKind.Sequential)]
@@ -30,6 +31,8 @@ internal struct FrameUniforms
     public Rooms Rooms;
     /// <summary>See <see cref="Nature"/>.</summary>
     public Vector4 Plants, Cold, Strewn, Ripe;
+    /// <summary>See <see cref="Scene.Pits"/>.</summary>
+    public Pits Pits;
 }
 
 /// <summary>Must match the View block in vertex.hlsl.</summary>
@@ -77,7 +80,7 @@ internal static class Views
     /// <summary>Radius in meters of the area each sun shadow map covers, near to far.</summary>
     private static readonly float[] SunRadius = [7, 28, 120];
 
-    public static FrameUniforms Describe(Scene scene, OrbitCamera camera, float fire = 1)
+    public static FrameUniforms Describe(Scene scene, OrbitCamera camera, FireLayer burning)
     {
         var light = scene.Light;
         var frame = new FrameUniforms
@@ -104,6 +107,9 @@ internal static class Views
             frame.ShadowTexel[i] = 2 * radius / SunMapSize;
         }
 
+        int pits = 0;
+        foreach (var pit in scene.Pits.OrderBy(p => Vector3.DistanceSquared(p.AsVector3(), camera.Target)).Take(4)) frame.Pits[pits++] = pit;
+
         // By day the eye is used to the sun, and lamps seem weak.
         float dim = 1 - 0.80f * Terrain.Smooth(0.02f, 0.30f, scene.Light.SunDirection.Y) * (scene.Sky ? 1 : 0);
         // The lamp that matters most where the camera looks casts shadows. A few others only give light.
@@ -115,25 +121,43 @@ internal static class Views
         }
         int home = rooms.FindIndex(r => r.Holds(camera.Target));
         var lamps = new List<(float Weight, Vector3 Position, Vector3 Color, int Room)>();
-        foreach (var (model, world) in scene.Items)
+        for (int i = 0; i < scene.Items.Count; i++)
         {
+            var (model, world) = scene.Items[i];
             if (model.Light is not { } lamp) continue;
             var position = Vector3.Transform(lamp.Position, world);
             float distance = Vector3.DistanceSquared(position, camera.Target);
             float flicker = 1;
+            var color = lamp.Color;
             if (model.Fires.Count > 0)
             {
                 // Firelight is never still.
                 float t = scene.Time + position.X;
-                bool large = model.Fires.Any(f => f.W >= FireLayer.Thinnest);
-                flicker = large ? 0.55f + 0.45f * fire : 1 + 0.09f * MathF.Sin(t * 9.1f) + 0.07f * MathF.Sin(t * 14.3f + 1) + 0.05f * MathF.Sin(t * 23.7f);
-                position += new Vector3(MathF.Sin(t * 7.3f), MathF.Sin(t * 11.9f), MathF.Sin(t * 8.7f)) * 0.018f;
+                var air = distance < 60 * 60 ? scene.Air(position) : default;
+                var largest = model.Fires.MaxBy(f => f.W);
+                if (largest.W >= FireLayer.Thinnest)
+                {
+                    // It comes from the gas itself: how bright, how hot and where that is at this moment.
+                    float heat = scene.Heats.GetValueOrDefault(i, 1);
+                    flicker = (0.45f + 0.55f * burning.Glow) * (0.3f + 0.7f * heat);
+                    color *= Blackbody.Of(burning.Kelvin - 150 * (1 - heat)) / Blackbody.Of(2000);
+                    position += burning.ShiftOf(new(Vector3.Transform(largest.AsVector3(), world), largest.W * (0.45f + 0.55f * heat)), air);
+                }
+                else
+                {
+                    // A candle hardly moves until air streams past it.
+                    float rough = 0.35f + MathF.Min(air.Length(), 3) * 0.9f;
+                    flicker = 1 + rough * (0.09f * MathF.Sin(t * 9.1f) + 0.07f * MathF.Sin(t * 14.3f + 1) + 0.05f * MathF.Sin(t * 23.7f));
+                    position += new Vector3(MathF.Sin(t * 7.3f), MathF.Sin(t * 11.9f), MathF.Sin(t * 8.7f)) * 0.014f * rough;
+                }
             }
             // Lamps in a house light only that house, and are not seen from far away.
             int room = rooms.FindIndex(r => r.Holds(position));
             if (distance > 60 * 60 || room != home && (room >= 0 && distance > 20 * 20 || scene.Rooms.Count > MostRooms && room < 0 && scene.Rooms.Any(r => r.Holds(position)))) continue;
+            // Whoever is indoors after dark gets used to the warm light, and white cloth looks white again. From outside the same window is orange.
+            if (room >= 0 && room == home) color = Vector3.Lerp(color, new(Vector3.Dot(color, new(0.2126f, 0.7152f, 0.0722f))), 0.34f);
             float strength = room >= 0 && room == home ? MathF.Max(dim, 0.6f) : dim;
-            lamps.Add((lamp.Power / (distance + 2) * (room == home ? 1 : 0.4f), position, lamp.Color * (lamp.Power * strength * flicker), room + 1));
+            lamps.Add((lamp.Power / (distance + 2) * (room == home ? 1 : 0.4f), position, color * (lamp.Power * strength * flicker), room + 1));
         }
         // Nobody sees the shadows in a room from outside, and working them out takes long.
         lamps.Sort((a, b) => b.Weight.CompareTo(a.Weight));

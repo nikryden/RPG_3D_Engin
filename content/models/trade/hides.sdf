@@ -1,7 +1,7 @@
 model hides
 # A hide stretched in a frame to dry, as a tanner does it. It looks along +Z.
 material wood kind=wood color=#6e5a42 rough=0.9 scale=8
-material hide kind=leather color=#a5764a rough=0.75 scale=3
+material hide kind=leather color=#9a6c44 rough=0.75 scale=3
 material cord kind=cloth color=#b5a582 rough=0.95 scale=20
 part frame wood cell=0.028
   union
@@ -13,7 +13,7 @@ part frame wood cell=0.028
     capsule 0.04 2.1 at 0 0.24 0.07 rot 0 0 90
 part hide hide cell=0.03 solid=no
   intersect
-    crooked 0.02 0.8
+    crooked 0.035 0.6
       box 2 2 0.045 at 0 1.05 -0.015 rot -6 0 0
     smooth 0.16
       pebble 0.95 1.35 0.5 at 0 1.05 0

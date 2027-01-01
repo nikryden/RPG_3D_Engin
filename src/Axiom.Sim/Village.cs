@@ -110,6 +110,14 @@ public sealed class Village(GameWorld world, IReadOnlyDictionary<string, PersonC
     /// <summary>Goods lie on a stall only while somebody stands behind it and sells.</summary>
     public bool Sells(Vector3 stall) => people.Any(p => p.Act == Act.Sell && !p.Walking && Vector3.DistanceSquared(p.Position, stall) < 1.2f * 1.2f);
 
+    /// <summary>Somebody walks up to the player and begins to talk about something.</summary>
+    internal bool Accost(Villager person, string about)
+    {
+        if (Talk is not null || person.Card.AnswerTo(about, world.Hour) is null) return false;
+        (Talk, Near) = (new(person, world.Hour, about), null);
+        return true;
+    }
+
     internal void Tell(SoundEvent sound) => sounds.Add(sound);
 
     private void Speak(Wishes wishes)

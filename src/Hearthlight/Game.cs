@@ -20,6 +20,7 @@ internal sealed class Game : IDisposable
     /// <summary>For pictures: the name of a villager to look at instead of the player.</summary>
     public string? Watched { get; init; }
     public Scene Scene { get; } = new() { Sky = true };
+    private readonly Flags flags;
     public OrbitCamera Camera { get; } = new() { MinimumRange = 4500, FieldOfView = 52 * MathF.PI / 180, Yaw = -0.98f, Pitch = 0.16f, Distance = 4.6f };
     /// <summary>The distance the player chose. The camera comes closer when a hill is in the way.</summary>
     public float Zoom { get => zoom; set => zoom = Math.Clamp(value, 1.6f, 14); }
@@ -32,6 +33,8 @@ internal sealed class Game : IDisposable
         folk = new(device, map, Models, Lantern);
         herd = new(Models, device);
         World = new(map, Models.Baked, Folk.CardsFor(map));
+        flags = new(device);
+        Scene.Air = at => World.Hearths.AirAt(at, Scene.Time);
         Landscape = new(device, map, Models);
         Landscape.Update(World.Player.Position, wait: true);
     }
@@ -66,6 +69,7 @@ internal sealed class Game : IDisposable
         Begin(player, World.Hour, seconds, wait);
         foreach (var (id, thing) in near)
             if (!thing.Loose && !IsHidden(thing)) Draw(thing, Doors.IsDoor(thing.Model) ? World.Doors.Angle(id) : 0, World.Chests.Angle(id), id);
+        flags.Work();
         foreach (var body in World.Physics.Loose)
             if (body != World.Carrying || body.Model.Grip is null) Scene.Add(Lantern(body), body.Pose(between));
         foreach (var (model, place) in World.Village.Woodcutters.SelectMany(w => w.Wood()))
@@ -80,6 +84,15 @@ internal sealed class Game : IDisposable
     }
 
     private readonly List<(int Id, Thing Thing)> near = [];
+    private readonly Dictionary<Thing, Matrix4x4> places = new(ReferenceEqualityComparer.Instance);
+
+    /// <summary>Kept while playing, as the height of the ground takes long to work out. In the editor the ground can change, so every picture asks again.</summary>
+    private Matrix4x4 PlaceOf(Thing thing)
+    {
+        if (!places.TryGetValue(thing, out var place)) places[thing] = place = Map.PlaceOf(thing);
+        return place;
+    }
+
     private readonly List<Room> rooms = [];
 
     /// <summary>What is close enough to be seen. A world can have thousands of things, and most are in other villages.</summary>
@@ -112,9 +125,12 @@ internal sealed class Game : IDisposable
         if (chosen != settled) World.Climate.Settle(Map);
         settled = chosen;
         Scene.WaterTime += seconds;
+        places.Clear();
+        FindNear();
         Begin(Camera.Target, Map.Hour, seconds, wait);
         World.Lamps.Advance(Map.Hour, World.Climate.Time);
         foreach (var (id, thing) in near) Draw(thing, id: id, always: true);
+        flags.Work();
         PressGrass(playing: false);
         folk.AddTo(Scene, World, 1, seconds);
     }
@@ -124,8 +140,8 @@ internal sealed class Game : IDisposable
     /// <summary>Furniture is not worth drawing when nobody can see it through the windows.</summary>
     private bool IsHidden(Thing thing)
     {
-        if (thing.Model.EndsWith("-roof") || Vector3.DistanceSquared(Map.PositionOf(thing), Camera.Position) < 22 * 22) return false;
-        var middle = Map.PositionOf(thing) + new Vector3(0, 0.3f, 0);
+        if (thing.Model.EndsWith("-roof") || Vector3.DistanceSquared(PlaceOf(thing).Translation, Camera.Position) < 22 * 22) return false;
+        var middle = PlaceOf(thing).Translation + new Vector3(0, 0.3f, 0);
         return Scene.Rooms.Any(r => r.Holds(middle, -0.3f) && Vector3.DistanceSquared(middle, r.At with { Y = middle.Y }) > 0.01f);
     }
 
@@ -174,12 +190,16 @@ internal sealed class Game : IDisposable
     private void Draw(Thing thing, float turned = 0, float open = 0, int id = 0, bool always = false)
     {
         if (!Models.Has(thing.Model)) return;
-        if (!always && thing.Model.StartsWith("market/goods-") && !World.Village.Sells(Map.PositionOf(thing))) return;
+        if (!always && thing.Model.StartsWith("market/goods-") && !World.Village.Sells(PlaceOf(thing).Translation)) return;
         // Crops grow from spring to summer, and are gone after the harvest.
         float grown = thing.Model.StartsWith("field/") && (Models.Baked[thing.Model].IsPlant || thing.Model.EndsWith("pumpkin")) ? Year.Crops(World.Climate.Time) : 1;
         if (grown < 0.05f) return;
-        Scene.Add(World.Lamps.Burns(id) ? Models[thing.Model] : Models[thing.Model].Dark, Matrix4x4.CreateScale(0.5f + 0.5f * grown, grown, 0.5f + 0.5f * grown) * Turned(thing.Model, turned) * Map.PlaceOf(thing));
-        if (Models.Baked[thing.Model].Lid is { } lid && Models.Has(lid.Model)) Scene.Add(Models[lid.Model], lid.At(open) * Map.PlaceOf(thing));
+        var baked = Models.Baked[thing.Model];
+        var place = PlaceOf(thing);
+        Scene.Add(World.Lamps.Burns(id) ? Models[thing.Model] : Models[thing.Model].Dark, Matrix4x4.CreateScale(0.5f + 0.5f * grown, grown, 0.5f + 0.5f * grown) * Turned(thing.Model, turned) * place,
+            heat: baked.Smokes.Count > 0 || baked.Fires.Any(f => f.W >= 0.05f) ? World.Hearths.Heat(place.Translation) : 1);
+        flags.AddTo(Scene, id, baked.Sheets, place, Camera.Position);
+        if (baked.Lid is { } lid && Models.Has(lid.Model)) Scene.Add(Models[lid.Model], lid.At(open) * PlaceOf(thing));
     }
 
     private void Begin(Vector3 center, float hour, float seconds, bool wait)
@@ -187,7 +207,6 @@ internal sealed class Game : IDisposable
         Models.Update();
         Landscape.Update(center, wait);
         Scene.Clear();
-        FindNear();
         Scene.Rooms.AddRange(rooms);
         Weather = World.Weather;
         var climate = World.Climate;
@@ -218,7 +237,7 @@ internal sealed class Game : IDisposable
             Press(place + new Vector3(0, bounds.Min.Y * scale, 0), MathF.Max(bounds.Size.X, bounds.Size.Z) * 0.45f * scale);
         }
         foreach (var (_, thing) in near)
-            if (!playing || !thing.Loose) PressModel(thing.Model, Map.PositionOf(thing), thing.Scale);
+            if (!playing || !thing.Loose) PressModel(thing.Model, PlaceOf(thing).Translation, thing.Scale);
         if (playing) foreach (var body in World.Physics.Loose) PressModel(body.Name, body.Pose(1).Translation, body.Scale);
         Scene.Pressed.Sort((a, b) => Vector3.DistanceSquared(a.AsVector3(), eye).CompareTo(Vector3.DistanceSquared(b.AsVector3(), eye)));
     }
@@ -239,6 +258,7 @@ internal sealed class Game : IDisposable
 
     public void Dispose()
     {
+        flags.Dispose();
         folk.Dispose();
         herd.Dispose();
         Landscape.Dispose();

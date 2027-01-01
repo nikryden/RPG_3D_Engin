@@ -3,11 +3,11 @@ model goods-milk
 material staves kind=wood  color=#a58a62 rough=0.75 scale=10
 material hoop   kind=metal color=#55534f rough=0.5 scale=20
 material milk   kind=plain color=#efe9da rough=0.25
-material cheese kind=plain color=#d3a548 rough=0.55
-material pale   kind=plain color=#e6d9a8 rough=0.55
+material cheese kind=cheese color=#d3a548 scale=2 rough=0.55
+material pale   kind=cheese color=#e6d9a8 scale=1 rough=0.55
 material board  kind=wood  color=#8a6a46 rough=0.7 scale=10
 material clay   kind=plain color=#8a5a3e rough=0.6
-material egg    kind=plain color=#dcc3a0 rough=0.5
+material egg    kind=fruit color=#dcc3a0 scale=3 rough=0.5
 part pails staves cell=0.016 solid=no
   union
     row 2 0.36

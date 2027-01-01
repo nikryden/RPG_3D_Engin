@@ -4,7 +4,7 @@ material oak    kind=wood color=#6b4c30 rough=0.6 scale=9
 material clay   kind=plain color=#6f4a35 rough=0.55
 material ware   kind=plain color=#cfc4ab rough=0.35
 
-material crust  kind=plain color=#8a5a2c rough=0.85
+material crust  kind=bread color=#8a5a2c scale=1 rough=0.85
 material cover  kind=cloth color=#6d2f28 rough=0.8 scale=20
 part shelf oak cell=0.024
   union

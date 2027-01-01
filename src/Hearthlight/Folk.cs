@@ -58,7 +58,7 @@ internal sealed class Folk : IDisposable
             Stride = walker.StrideAt(between), Speed = walker.Speed, Swimming = walker.Swimming, Airborne = !walker.OnGround && walker.Climbing is null, Rise = walker.Velocity.Y,
             Act = world.Chests.Since is null ? Act.Stand : Act.Lift, ActTime = world.Chests.Since ?? world.Time, Ground = Footing(world, at), Flight = world.FlightAt(at, walker.FacingAt(between)), Manner = walker.Manner, Effort = walker.Effort, Crouch = walker.Crouch, Climb = walker.Climbing,
             Handle = held?.Model.Grip is not null, Carried = held is null || held.Model.Grip is not null ? null : new(held.Pose(between).Translation, held.Model.Bounds.Size.X / 2 * held.Scale),
-            LookAt = world.Village.Talk is { } talk ? Eyes(talk.With) : null,
+            LookAt = world.Village.Talk is { } talk ? Eyes(talk.With) : null, Air = scene.Air(at + new Vector3(0, 1.6f, 0)),
         }, seconds);
         hung = held?.Model.Grip is null ? 0 : MathF.Min(hung + seconds / 0.3f, 1);
         if (held?.Model.Grip is { } grip) Hang(scene, held, grip, figures[Player].Mover, Matrix4x4.CreateRotationY(walker.FacingAt(between)) * Matrix4x4.CreateTranslation(at), between);
@@ -88,8 +88,10 @@ internal sealed class Folk : IDisposable
         var service = world.Village.Services.FirstOrDefault(s => s.IsOn && Vector3.DistanceSquared(s.Priest.Position, person.Position) < 22 * 22);
         var at = person.PositionAt(between) + new Vector3(0, figure.Seat(Crafts.Seated(person.Act) && !person.Walking, seconds), 0);
         bool close = Vector3.DistanceSquared(at, world.Player.Position) < 24 * 24;
+        var guard = world.Watch.Guards.FirstOrDefault(g => g.Person == person);
         var motion = new Motion(at, person.FacingAt(between))
         {
+            Air = close ? scene.Air(at + new Vector3(0, 1.6f * figure.Size, 0)) : default,
             Stride = person.StrideAt(between), Speed = person.Speed, ActTime = person.ActTime + between * Physics.Step, Climb = person.Climbing, Ground = close ? Footing(world, at) : null, Flight = world.FlightAt(at, person.FacingAt(between)), Manner = person.Manner,
             Act = person.Listening && person.Act != Act.Sleep && !Crafts.Seated(person.Act) ? person.Speaking > 0 ? Act.Talk : Act.Stand : person.Act,
             // In a talk between neighbors, one speaks and the other listens.
@@ -102,7 +104,8 @@ internal sealed class Folk : IDisposable
         // Hands close around a full armful, and around the first piece where it lies.
         var load = person.Load is { } thing && models.Has(thing) ? models.Baked[thing] : null;
         // A load is held in front with both arms, its bottom at the height of the belt.
-        if (world.Village.Lamplighters.Any(l => l.Person == person && l.Carries) && (person.Walking || person.Act != Act.Kindle)) motion = motion with { Handle = true };
+        if (world.Village.Lamplighters.Any(l => l.Person == person && l.Carries) && (person.Walking || person.Act != Act.Kindle)) motion = motion with { Handle = true, Upright = true };
+        if (guard is { Carries: true } && person.Act != Act.Patrol | person.Walking | person.Listening) motion = motion with { Handle = true, Upright = true };
         if (load is not null) motion = motion with { Carried = new(Vector3.Transform(Held, Place(motion)), load.Bounds.Size.X / 2) };
         if (cutter?.Arms > 0) motion = motion with { Carried = new(Vector3.Transform(arms, Place(motion)), 0.13f) };
         Draw(scene, world, figure, motion, seconds);
@@ -129,6 +132,18 @@ internal sealed class Folk : IDisposable
             var pole = person.Act == Act.Kindle && motion.Act == person.Act && !person.Walking ? Gatherings.Pole(motion.ActTime) : new(palm - new Vector3(0, 0.55f, 0), palm + new Vector3(0, 0.83f, 0), new(0, -0.3f, 1));
             if (person.Act != Act.Kindle || person.Walking || motion.Act != person.Act) DrawTool(scene, "tools/lighter", pole, Place(motion));
             if (lighter.Evening) scene.Fires.Add(new(Vector3.Transform(pole.Head + Vector3.Normalize(pole.Head - pole.Butt) * 0.01f, Place(motion)), 0.014f));
+        }
+        if (guard is { Carries: true })
+        {
+            // The spear stands beside the foot on watch, and is carried upright on the way. At night a lantern hangs from the other hand.
+            var (palm, _) = figure.Mover.Hand(-1);
+            bool stands = motion.Act == Act.Patrol && !person.Walking;
+            if (!stands) DrawTool(scene, "tools/spear", new(palm - new Vector3(0, 0.92f, 0.01f), palm + new Vector3(0, 1.03f, 0.02f), new(0, 0, 1)), Place(motion)); // else Crafts.Tools has it
+            if (world.Lamps.IsDark && models.Has("lantern"))
+            {
+                var hand = figure.Mover.Hand(1).At;
+                scene.Add(models["lantern"], Matrix4x4.CreateScale(0.85f) * Matrix4x4.CreateTranslation(hand - new Vector3(0, 0.351f * 0.85f, 0)) * Place(motion));
+            }
         }
         if (world.Village.Smiths.FirstOrDefault(s => s.Person == person) is { Carries: true } smith)
         {

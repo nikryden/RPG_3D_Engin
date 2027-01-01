@@ -1,0 +1,25 @@
+person Ulf
+work guard
+mood glad
+
+at 0:20 sleep bed-ulf
+at 9:30 warm hearth-ulf
+at 13:30 patrol patrol-ulf-1
+at 23:15 warm hearth-ulf
+
+say hello 13-20: Did you hear that? No? I thought I heard something. Hello!
+say hello 20-24: Evening. Stay near the lamps, I can see you better there.
+say hello: I am not on watch. But I heard you coming. Just so you know.
+say name: Ulf. The youngest of the guard, and the only one with good [ears].
+say work: I walk from the square to the church, around by the inn and the smithy, and back. Nine times until the lamps are out. [Gunnar] says I should look less and see more.
+say ears: A jug that breaks, a splash in the [well], a dog behind the barn. I go there and look. Mostly it is the dog.
+say well: Somebody throws things into it. You hear it fall for a long time. It is deep, that one.
+say gunnar: He trained me. First lesson: a guard who runs has already made a mistake. I run a lot.
+say caught throw: I saw that! You threw it. I was looking right at you. Please do not do it again, I would have to write it down.
+say caught hit: Stop! You hit somebody! Are they alright? You stay here until I know that they are alright.
+say caught house: You do not live here. I know everybody who lives here. Please come out.
+say caught chest: I heard the hinges! That chest belongs to somebody. Shut it, and we both forget it. Well. I do not forget it.
+say caught night: Stop! Who is there? Oh. It is you. Do not run like that at night, I nearly threw my spear.
+say caught again: That is the third time. I have to stay with you now. Gunnar says so. It is a little awkward for me as well.
+say asleep: Ulf sleeps with one ear up, like a dog.
+say goodbye: Good evening! If you hear something, call me!

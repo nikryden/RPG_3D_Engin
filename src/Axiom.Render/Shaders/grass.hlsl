@@ -80,7 +80,7 @@ Varyings GrassVertex(uint id : SV_VertexID, uint instance : SV_InstanceID)
     up = normalize(lerp(up, float3(0, 1, 0), reed ? 1 : 0.55)); // plants grow upwards, on slopes too
     float2 lean = float2(cos(turn), sin(turn)) * height * (reed ? 0.05 + 0.20 * shade * shade : lerp(0.25, 0.30, wild) + 0.50 * Roll(state));
     float gust = Gust(xz), time = Eye.w;
-    float2 blown = Wind.xy * (0.35 + 0.18 * sin(time * 2.6 + pick * 20 + xz.x * 0.8)) * gust * height * (reed ? 0.45 : lerp(1.5, 1.0, wild));
+    float2 blown = WayAt(xz, time) * (0.35 + 0.18 * sin(time * 2.6 + pick * 20 + xz.x * 0.8)) * gust * height * (reed ? 0.45 : lerp(1.5, 1.0, wild));
     lean += blown + Falling.x * height * 0.15;
     for (int i = 0; i < 16 && Pressed[i].w > 0; i++)
     {

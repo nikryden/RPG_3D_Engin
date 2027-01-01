@@ -26,6 +26,7 @@ cbuffer Frame : register(b0, space3)
     float4 Cold;             // degrees Celsius, thickness of ice in meters, how much it melts, white frost
     float4 Strewn;           // fallen leaves, open flowers, how dead the grass is, leaves in the air
     float4 Ripe;             // blossoms of fruit trees, their fruit
+    float4 Pits[4];          // wells nearby: the middle at the height of the ground, and the radius. 0 ends the list
 };
 
 static const float AboveRange = 120; // meters from the upper to the lower end of the picture from above. As in FromAbove.cs

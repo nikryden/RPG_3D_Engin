@@ -2,27 +2,27 @@ model bridge
 # A stone bridge along X, 26 m long, for a river of up to 15 m. Its ends lie at the height of the ground.
 material stone kind=stone color=#89837a rough=0.92 scale=2.4
 material deck  kind=stone color=#7a746a rough=0.95 scale=3.4
-form hump
-  intersect
-    box 26.0 12.0 4.2 at 0 0 0
-    cylinder 62.0 8.0 at 0 -60.15 0 rot 90 0 0
 part body stone cell=0.13
   subtract
     fieldstone 0.55 0.07
-      union
-        intersect
-          box 26.0 12.0 4.2 at 0 0 0
-          cylinder 62.0 8.0 at 0 -60.4 0 rot 90 0 0
-          box 26.0 9.0 9.0 at 0 0 0
-        subtract
-          intersect
-            box 26.0 12.0 4.7 at 0 1 0
-            cylinder 62.9 8.0 at 0 -60.4 0 rot 90 0 0
-          box 30.0 20.0 3.7 at 0 0 0
+      intersect
+        box 26.0 12.0 4.2 at 0 0 0
+        cylinder 50.0 8.0 at 0 -48.62 0 rot 90 0 0
+        box 26.0 9.0 9.0 at 0 0 0
     cylinder 9.6 9.0 at 0 -8.6 0 rot 90 0 0
-part deck deck cell=0.12
+part rails stone cell=0.085
+  fieldstone 0.50 0.05
+    subtract
+      intersect
+        box 26.0 12.0 4.7 at 0 1 0
+        cylinder 50.9 8.0 at 0 -48.40 0 rot 90 0 0
+      box 30.0 20.0 3.7 at 0 0 0
+      cylinder 49.0 8.0 at 0 -48.40 0 rot 90 0 0
+# Paved with flat stones. It starts a little below the road, so nobody stumbles.
+part deck deck cell=0.075
   subtract
-    intersect
-      box 26.0 12.0 3.8 at 0 0 0
-      cylinder 62.0 8.0 at 0 -60.33 0 rot 90 0 0
-    cylinder 61.5 9.0 at 0 -60.33 0 rot 90 0 0
+    fieldstone 0.40 0.022
+      intersect
+        box 26.0 12.0 3.84 at 0 0 0
+        cylinder 50.0 8.0 at 0 -48.33 0 rot 90 0 0
+    cylinder 49.55 9.0 at 0 -48.33 0 rot 90 0 0

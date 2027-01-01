@@ -20,6 +20,10 @@ public sealed class Doors
 
     public static bool IsDoor(string model) => model.EndsWith("-door");
 
+    /// <summary>Doors that are not shut: the middle, the way from the hinges to it when shut, and how far they are open, 0 to 1.</summary>
+    internal IEnumerable<(Vector3 Middle, Vector3 Half, float Open)> Open =>
+        open.Where(d => d.Value.Angle > 0.02f).Select(d => (Door: all.Find(a => a.Id == d.Key), d.Value.Angle)).Where(d => d.Door.Half.LengthSquared() > 1e-4f).Select(d => (d.Door.Middle, d.Door.Half, MathF.Min(d.Angle / Most, 1)));
+
     /// <summary>In radians, 0 when shut.</summary>
     public float Angle(int id) => open.TryGetValue(id, out var door) ? door.Angle * all.Find(d => d.Id == id).Side : 0;
 

@@ -1,13 +1,14 @@
 # Signe's son, seven years old. Collects things that others step on.
 man
+child of signe ?
 age 7
 height 1.22
 muscle 0.45
 weight 0.48
 race 0 0.15 0.85
 skin young_african_male
-eyes brown
-hair afro01 #1d1613
+eyes family
+hair afro01 family
 brows eyebrow009
 wears trousers #4d4638
 wears shoes #3e2c1c

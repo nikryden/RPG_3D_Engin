@@ -17,7 +17,7 @@ public class ModelTests
     [InlineData("material m\npart p m\n  union\n  sphere 1", 3, "needs indented shapes")]
     [InlineData("material m\npart p m\n    sphere 1\n  sphere 1", 4, "indent")]
     [InlineData("material m color=red", 1, "color")]
-    [InlineData("material m kind=cheese", 1, "unknown kind")]
+    [InlineData("material m kind=custard", 1, "unknown kind")]
     public void Mistakes_are_reported_with_their_line(string text, int line, string message)
     {
         var error = Assert.Throws<ModelException>(() => ModelParser.Parse(text));

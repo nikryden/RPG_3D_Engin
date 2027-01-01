@@ -3,7 +3,7 @@ model table
 material oak    kind=wood color=#5f4029 rough=0.6 scale=9
 material pewter kind=metal color=#9a9a94 rough=0.35 scale=12
 material clay   kind=plain color=#7a5038 rough=0.5
-material crust  kind=plain color=#8a5a2c rough=0.85
+material crust  kind=bread color=#8a5a2c scale=1 rough=0.85
 material wax    kind=plain color=#d9cba4 rough=0.5
 fire 0 1.0 0 0.02
 light 0 1.15 0 color=#ffb668 power=5

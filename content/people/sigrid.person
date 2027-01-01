@@ -1,0 +1,25 @@
+person Sigrid
+work night guard
+mood calm
+
+at 6:15 sleep bed-sigrid
+at 15:30 warm hearth-sigrid
+at 21:45 patrol patrol-sigrid-1
+
+say hello 21:30-24: You walk loudly. That is good. I only worry about those who do not.
+say hello 0-6:30: Everybody sleeps. Why not you?
+say hello: I am awake, but only just. My day begins when yours ends.
+say name: Sigrid. You will see my [lantern] before you see me.
+say work: I have the night. Ten corners, one lantern, and [Sten] leaves the lamps burning for me until dawn.
+say lantern: It is less for me than for the others. Whoever sees it knows that somebody is awake, and sleeps better.
+say sten: The lamplighter. We meet twice a night and say nothing. It is a good friendship.
+say night: In the dark you listen first. Steps in soft shoes, a [hinge], a stone that rolls. Then you go and look, and it is a hedgehog.
+say hinge: Every door in Aflyn has its own voice. I know them all. I know which ones should be quiet at three in the [night].
+say caught throw: Somebody sleeps behind every one of these windows. Put it down.
+say caught hit: You are going to help them up, and then you are going to sleep. In this order.
+say caught house: People sleep here, and you stand beside their bed in the dark. Think about that. Outside, now.
+say caught chest: I know that hinge. It should not speak at this hour. Shut it, and come out into the light.
+say caught night: Stop there. Nobody runs at night unless something is behind him, or ahead of him that is not his. Which one is it?
+say caught again: We have talked enough, you and I. From now on I walk where you walk, until you find a bed.
+say asleep: She sleeps through the brightest day, with a cloth over her eyes.
+say goodbye: Good night. Walk where the lamps are.

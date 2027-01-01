@@ -7,7 +7,7 @@ material ware   kind=plain color=#cfc4ab rough=0.35
 material sack   kind=cloth color=#a08a62 rough=0.95 scale=26
 
 material flour  kind=plain color=#d9d0ba rough=0.95
-material egg    kind=plain color=#c9a27c rough=0.45
+material egg    kind=fruit color=#c9a27c scale=3 rough=0.45
 material dark   kind=metal color=#2a2725 rough=0.55 scale=11
 part body oak cell=0.03
   union

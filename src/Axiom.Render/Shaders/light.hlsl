@@ -11,9 +11,29 @@ struct Material
     float open;     // how much of the sky reaches this point, 0 to 1
 };
 
+/// The way strands of hair run at this point, or 0 for everything that is not hair.
+static float3 Strand = 0;
+static float2 StrandShift = 0; // every lock is turned a little: where its glints are, and how clear they are
+
+/// Hair after Kajiya and Kay, with the two glints of Marschner: a white one that is mirrored by the surface of each hair
+/// and lies nearer to the root, and one with the color of the hair that went through it and lies nearer to the tip.
+float3 ShadeHair(Material m, float3 v, float3 l, float3 light)
+{
+    float raw = dot(m.normal, l), around = saturate(raw * 0.55 + 0.45);
+    float3 h = normalize(v + l);
+    float3 first = normalize(Strand + m.normal * (StrandShift.x - 0.10)), second = normalize(Strand + m.normal * (StrandShift.x + 0.16));
+    float a = dot(first, h), b = dot(second, h), along = dot(Strand, l);
+    float white = smoothstep(-1, 0, a) * pow(saturate(1 - a * a), 55), own = smoothstep(-1, 0, b) * pow(saturate(1 - b * b), 11);
+    float3 diffuse = m.color / PI * lerp(0.35, 1, sqrt(saturate(1 - along * along))) * around;
+    float3 glints = (0.020 * white * StrandShift.y * StrandShift.y + lerp(m.color, dot(m.color, 0.333), 0.25) * 0.26 * own * StrandShift.y) * saturate(raw * 1.6 + 0.35);
+    float3 behind = m.through * (0.10 + 0.5 * pow(saturate(dot(-v, l)), 4)) / PI;
+    return (diffuse + glints + behind) * light;
+}
+
 // Standard GGX reflection plus diffuse, for one light.
 float3 Shade(Material m, float3 v, float3 l, float3 light)
 {
+    [branch] if (StrandShift.y > 0) return ShadeHair(m, v, l, light);
     float raw = dot(m.normal, l);
     float3 wrapped = m.soft * m.color / PI * light * saturate(raw * 0.5 + 0.5) * 0.6;
     // Thin leaves glow when the light is behind them.

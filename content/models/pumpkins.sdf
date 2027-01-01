@@ -1,7 +1,7 @@
 model pumpkins
 # A crate of pumpkins from the field.
 material boards kind=wood color=#8a6a45 rough=0.8 scale=7
-material orange kind=plain color=#c8691f rough=0.5
+material orange kind=fruit color=#c8691f scale=2 rough=0.5
 material stem   kind=wood color=#6d6a3a rough=0.8 scale=20
 part crate boards cell=0.022
   union

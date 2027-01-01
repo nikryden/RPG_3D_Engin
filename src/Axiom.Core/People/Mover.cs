@@ -20,6 +20,10 @@ public readonly record struct Motion(Vector3 Position, float Facing)
     public Vector4? Carried { get; init; }
     /// <summary>Something hangs from the right hand.</summary>
     public bool Handle { get; init; }
+    /// <summary>How the air moves around the head, in m/s. It plays with hair and capes.</summary>
+    public Vector3 Air { get; init; }
+    /// <summary>What hangs from the hand is a pole that is carried upright, with the arm half bent.</summary>
+    public bool Upright { get; init; }
     public Vector3? LookAt { get; init; }
     public bool Speaking { get; init; }
     /// <summary>How a mood shows, or null for calm.</summary>
@@ -55,13 +59,14 @@ public sealed class Mover(Skeleton skeleton, int seed, bool sword = false)
     public Skeleton Skeleton => skeleton;
     private readonly Pose pose = new(skeleton);
     private bool begun;
-    private float clock = seed * 7.13f, speed, going, wet, air, carrying, gripping, looking, shuffle, afloat, hurry, bank, step, change = 1, facing = float.NaN;
+    private float clock = seed * 7.13f, speed, going, wet, air, carrying, gripping, looking, upright, shuffle, afloat, hurry, bank, step, change = 1, facing = float.NaN;
     private float stairs, speedBefore, breath, dip, dipSpeed, fell, hold, height, climbing;
     private int lead = 1;
     private Climb climb;
     private Flight flight;
     private Vector3 edge;
     private readonly Hanging hanging = new(sword);
+    private readonly Tresses tresses = new();
     private Act act;
     private Stance last;
     private Vector2 look;
@@ -143,12 +148,19 @@ public sealed class Mover(Skeleton skeleton, int seed, bool sword = false)
         }
         if (m.Carried is { } thing) held = Vector3.Transform(thing.AsVector3() - m.Position, Quaternion.CreateFromAxisAngle(Vector3.UnitY, -m.Facing));
         if (carrying > 0.01f) Hold(ref stance, m.Carried?.W ?? 0.15f);
-        if (gripping > 0.01f) Grip(ref stance, m);
+        if (gripping > 0.01f) Grip(ref stance, m, seconds);
         LookAround(ref stance, m, seconds);
 
         stance.Solve(pose);
         Face(m);
         Swing(m, stance, seconds, rate);
+        pose.Place();
+        var head = pose.At(Joint.Head);
+        var back = Vector3.Transform(new Vector3(0, 0.02f, -0.06f) + s[Joint.Head], head);
+        // A head that is bent forward has its hair hanging down, not along the neck.
+        var lean = Vector3.TransformNormal(Vector3.UnitY, head);
+        tresses.Advance(Vector3.Transform(back, Quaternion.CreateFromAxisAngle(Vector3.UnitY, m.Facing)) + m.Position, new Vector3(lean.X, 0, lean.Z) * 0.16f, m.Air, m.Facing, seconds);
+        pose.Hair = act == Act.Sleep ? default : tresses.Away * (1 - wet);
         return pose;
 
         void Follow(ref float value, float target, float quick) => value = begun ? value + (target - value) * (1 - MathF.Exp(-seconds * quick)) : target;
@@ -243,13 +255,19 @@ public sealed class Mover(Skeleton skeleton, int seed, bool sword = false)
     }
 
     /// <summary>One arm hangs down with a weight in the hand. It swings less than an empty one.</summary>
-    private void Grip(ref Stance stance, in Motion m)
+    private void Grip(ref Stance stance, in Motion m, float seconds)
     {
         float swing = going * MathF.Min(0.05f + 0.02f * speed, 0.12f) * MathF.Sin(m.Stride * MathF.Tau), t = gripping * gripping * (3 - 2 * gripping);
         // The wrist is above the fingers, and a palm away from the handle.
         stance.Right.Hand = Vector3.Lerp(stance.Right.Hand, Acts.Handle + new Vector3(0.012f, 0.088f + 0.4f * MathF.Abs(swing) * going, -0.012f + swing) + stance.Shift with { Z = 0 }, t);
         stance.Right.Elbow = Vector3.Lerp(stance.Right.Elbow, new(-0.6f, 0, -1), t);
         stance.Right.Curl = float.Lerp(stance.Right.Curl, 1.35f, t);
+        upright += ((m.Upright ? 1 : 0) - upright) * (1 - MathF.Exp(-seconds * 8));
+        if (upright > 0.01f)
+        {
+            stance.Right.Hand += new Vector3(-0.02f, 0.20f, 0.13f) * (t * upright);
+            stance.Right.Post = MathF.Max(stance.Right.Post, t * upright);
+        }
         stance.Right.Shoulder.X -= 0.05f * t;
         stance.Spine.Z -= 0.03f * t;
     }
@@ -292,7 +310,8 @@ public sealed class Mover(Skeleton skeleton, int seed, bool sword = false)
     /// <summary>What hangs on the back lags behind when walking off and swings with the steps.</summary>
     private void Swing(in Motion m, in Stance stance, float seconds, float rate)
     {
-        float lean = stance.Hips.X + stance.Spine.X + stance.Chest.X, drift = MathF.Min(speed * 0.085f, 0.55f) * (1 - wet) + MathF.Min(MathF.Abs(rate) * 0.04f, 0.2f);
+        float lean = stance.Hips.X + stance.Spine.X + stance.Chest.X, drift = MathF.Min(speed * 0.085f, 0.55f) * (1 - wet) + MathF.Min(MathF.Abs(rate) * 0.04f, 0.2f)
+            + Math.Clamp(-(m.Air.X * MathF.Sin(m.Facing) + m.Air.Z * MathF.Cos(m.Facing)) * 0.05f, -0.05f, 0.45f);
         float wave = 0.035f * going * MathF.Sin(m.Stride * 2 * MathF.Tau) + 0.02f * MathF.Sin(clock * 1.7f) + 0.04f * Math.Clamp(-m.Rise * air / 3, 0, 3);
         float rising = seconds > 0 ? (stance.Shift.Y - height) / seconds + m.Rise * air : 0, jolt = seconds > 0 ? Math.Clamp((rising - climbing) / seconds, -30, 30) : 0;
         (height, climbing) = (stance.Shift.Y, rising);

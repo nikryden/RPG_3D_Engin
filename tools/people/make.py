@@ -13,17 +13,17 @@ sys.path.insert(0, here)
 import bpy
 from mathutils import Vector
 import numpy as np
-import beard, body, gear, tailor
+import beard, body, gear, genes, tailor
 from pack import Packer, smoothstep
 
 FOLDER = os.path.join(here, "..", "..", "content", "people")
 GROWN = 1.70  # the same as in Villager.cs
-LEATHER = ("boots", "shoes", "belt", "strap", "bracers", "guard", "sword", "pouch")
+LEATHER = ("boots", "shoes", "belt", "strap", "bracers", "guard", "sword", "pouch", "coif")
 
 
 def read(path):
     look = dict(woman=False, age=30, height=1.75, muscle=0.55, weight=0.5, bust=0.5, race=dict(asian=0.0, caucasian=1.0, african=0.0), face={}, skin="young_caucasian_male",
-                eyes="brown", hair=None, haircolor="#4a2f1c", brows="eyebrow012", beard="none", wears=[])
+                eyes="brown", hair=None, haircolor="#4a2f1c", brows="eyebrow012", beard="none", wears=[], parents=None)
     for number, line in enumerate(open(path, encoding="utf-8"), 1):
         w = line.split()
         if not w or w[0].startswith("#"): continue
@@ -34,12 +34,44 @@ def read(path):
             elif w[0] == "face": look["face"][w[1]] = float(w[2])
             elif w[0] == "hair": look["hair"], look["haircolor"] = (None if w[1] == "none" else w[1]), w[2]
             elif w[0] in ("skin", "eyes", "brows", "beard"): look[w[0]] = w[1]
+            elif w[0] == "child" and w[1] == "of": look["parents"] = w[2:4]
             elif w[0] == "wears": look["wears"].append((w[1], w[2], {k: float(v) for k, v in (x.split("=") for x in w[3:])}))
             else: raise ValueError(f"unknown word '{w[0]}'")
         except (ValueError, IndexError) as e:
             raise SystemExit(f"{path} line {number}: {e}")
     look["shoes"] = "shoes03" if any(g[0] in ("boots", "shoes") for g in look["wears"]) else None
     return look
+
+
+def resolve(name):
+    """A look with everything that comes from the family: 'family' instead of a color means that of the parents."""
+    seen = {}
+
+    def look_of(n):
+        if n not in seen:
+            path = os.path.join(FOLDER, n + ".look")
+            seen[n] = read(path) if os.path.exists(path) else None
+        return seen[n]
+    look = look_of(name)
+    made = genes.genes(name, look_of)
+    parents = [resolve(p) for p in look["parents"] or [] if p != "?"]
+    a, b = (parents[0], parents[-1]) if parents else (None, None)
+    if look["haircolor"] == "family": look["haircolor"] = genes.hair(name, hue(a), hue(b))
+    if look["eyes"] == "family": look["eyes"] = genes.eyes(name, a["eyes"], b["eyes"])
+    if parents and not any(l.startswith("race") for l in open(os.path.join(FOLDER, name + ".look"), encoding="utf-8")):
+        look["race"] = {k: (a["race"][k] + b["race"][k]) / 2 for k in a["race"]}
+    shapes = genes.face(made)
+    for target, value in look["face"].items(): shapes[target] = max(shapes.get(target, 0), value)
+    # Both the larger and the smaller of something would work against each other.
+    for less, more, _ in genes.TRAITS.values():
+        for s in "lr":
+            x, y = less.replace("@", s), more.replace("@", s)
+            if x in shapes and y in shapes: shapes.pop(y if x in look["face"] else x)
+    look["face"], look["tint"] = shapes, genes.tint(made)
+    return look
+
+
+def hue(look): return look["haircolor"] if isinstance(look["haircolor"], list) else linear(look["haircolor"])
 
 
 def linear(text):
@@ -57,12 +89,38 @@ def keep(source, size=None, even=False):
         gray = dots[:, :3].mean(axis=1)
         seen = gray[dots[:, 3] > 0.5]
         dots[:, :3] = np.clip(0.5 + (gray - seen.mean()) * min(0.12 / max(seen.std(), 1e-3), 4), 0.1, 1)[:, None]
-        image.pixels = dots.ravel()
+        image.pixels = combed(dots, image.size[0]).ravel()
     solid = dots[dots[:, 3] > 0.5][:, :3] ** 2.2
     name = os.path.basename(source)
     image.filepath_raw, image.file_format = os.path.join(FOLDER, "pictures", name), "PNG"
     image.save()
     return "pictures/" + name, float((solid @ [0.3, 0.55, 0.15]).mean()) if len(solid) else 1
+
+
+def blurred(a, much):
+    """Three box filters are nearly a bell."""
+    r = max(int(round(much)), 1)
+    for axis in (0, 1, 0, 1, 0, 1):
+        pad = [(0, 0), (0, 0)]
+        pad[axis] = (r + 1, r)
+        total = np.cumsum(np.pad(a, pad, mode="edge"), axis=axis)
+        n = total.shape[axis]
+        a = (np.take(total, range(2 * r + 1, n), axis) - np.take(total, range(0, n - 2 * r - 1), axis)) / (2 * r + 1)
+    return a
+
+
+def combed(dots, wide):
+    """Red keeps the strands. Green and blue get the way they run, as the cosine and sine of twice the angle: what changes least is along a strand."""
+    gray, solid = dots[:, 0].reshape(-1, wide)[::-1], dots[:, 3].reshape(-1, wide)[::-1] > 0.9
+    down, across = np.gradient(blurred(gray, 1.0))
+    seen = blurred(solid.astype(float), 3) > 0.97
+    xx, yy, xy = (blurred(np.where(seen, g, 0), 7) for g in (across * across, down * down, across * down))
+    # The steepest way is across the strands, so the strands are a quarter turn from it: twice the angle turns the sign.
+    c, s = yy - xx, -2 * xy
+    length = np.maximum(np.hypot(c, s), 1e-12)
+    out = dots.copy()
+    out[:, 1], out[:, 2] = (c / length * 0.5 + 0.5)[::-1].ravel(), (s / length * 0.5 + 0.5)[::-1].ravel()
+    return out
 
 
 def picture(kind, name, size=None, even=False):
@@ -79,7 +137,7 @@ def dyed(color, bright):
 def make(name):
     started = time.time()
     for o in list(bpy.data.objects): bpy.data.objects.remove(o)
-    look = read(os.path.join(FOLDER, name + ".look"))
+    look = resolve(name)
     human, rig, parts = body.make(look)
     fit = tailor.Fit(human, rig)
     tall = max(v.co.z for v in fit.body.data.vertices)
@@ -129,12 +187,16 @@ def make(name):
             shape, hilt = gear.sword(fit, vest or upper)
             worn.append(("hilt", "metal", hilt, linear("#8f8a80"), 0.32, "back"))
             how = "back"
+        elif kind == "helmet":
+            shape = gear.helmet(fit)
+            how = "head"
+            if "hair" in parts: gear.flatten(parts["hair"], shape)
         elif kind == "pouch":
             buckle, shape = gear.belongings(fit, band)
             worn.append(("buckle", "metal", buckle, linear("#a8813f"), 0.35, "hips"))
             how = "hips"
         else: raise SystemExit(f"{name}: cannot make '{kind}'")
-        worn.append((kind, "leather" if kind in LEATHER else "cloth", shape, c, 0.6 if kind in LEATHER else 0.92, how))
+        worn.append((kind, "metal" if kind == "helmet" else "leather" if kind in LEATHER else "cloth", shape, c, 0.34 if kind == "helmet" else 0.6 if kind in LEATHER else 0.92, how))
         if o.get("trim", 0): trimmed.add(kind)
         print(f"  {kind} {time.time() - started:.0f} s", flush=True)
 
@@ -172,8 +234,8 @@ def make(name):
     tailor.smooth(skin)
 
     out.shade([fit.body, *[w[2] for w in worn], *([parts["hair"]] if "hair" in parts else [])])
-    chin, hair, dark = beard.Chin(fit, human), linear(look["haircolor"]), {"none": 0, "stubble": 0.42}.get(look["beard"], 0.75)
-    out.add("skin", "skin", skin, [1, 1, 1], 0.5, picture("skins", look["skin"])[0], paint=lambda p: (0, dark * chin.grows(p)) if dark else (0, 0))
+    chin, hair, dark = beard.Chin(fit, human), hue(look), {"none": 0, "stubble": 0.42}.get(look["beard"], 0.75)
+    out.add("skin", "skin", skin, look["tint"], 0.5, picture("skins", look["skin"])[0], paint=lambda p: (0, dark * chin.grows(p)) if dark else (0, 0))
     out.add("eyes", "eye", tailor.smooth(parts["eyes"]), [1, 1, 1], 0.1, keep(eyes(look["eyes"]), 512)[0], levels=(1, 0.4, 0.15))
     out.add("teeth", "plain", tailor.smooth(parts["teeth"]), [0.62, 0.55, 0.45], 0.4, levels=(0.4, 0.1))
     drawn, bright = picture("eyebrows", look["brows"])
@@ -181,15 +243,33 @@ def make(name):
     out.add("lashes", "hair", parts["lashes"], [0.02, 0.015, 0.01], 0.7, picture("eyelashes", "eyelashes01")[0], levels=(1,))
     if "hair" in parts:
         drawn, bright = picture("hair", look["hair"], 1024, even=True)
-        out.add("hair", "hair", tailor.smooth(parts["hair"]), dyed(hair, bright), 0.6, drawn, levels=(1, 0.5, 0.25))
+        # How loose hair hangs: 0 at the roots and 1 for the tips of long hair. The game lets it swing.
+        out.add("hair", "hair", tailor.smooth(parts["hair"]), dyed(hair, bright), 0.9 if look["hair"].startswith("afro") else 0.6, drawn, levels=(1, 0.5, 0.25), paint=loose(fit, parts["hair"]))
     if look["beard"] not in ("none", "stubble"):
         beard.strands(os.path.join(FOLDER, "pictures", "strands.png"))
         out.add("beard", "hair", tailor.smooth(beard.grow(fit, chin, 1500, {"full": 0.055, "short": 0.018}[look["beard"]])), dyed(hair, 0.21), 0.7, "pictures/strands.png", weights="near", levels=(1,))
     for part, kind, shape, c, rough, how in worn:
-        out.add(part, kind, tailor.smooth(shape), c, rough, weights=how if how in ("skirt", "cape", "waist", "chest", "back", "hips") else None, paint=(lambda p, near=trims[part]: (near(p), 0)) if part in trims else None,
+        out.add(part, kind, tailor.smooth(shape), c, rough, weights=how if how in ("skirt", "cape", "waist", "chest", "back", "hips", "head") else None, paint=(lambda p, near=trims[part]: (near(p), 0)) if part in trims else None,
                 levels=(0.55, 0.18, 0.05) if len(shape.data.polygons) > 9000 else (1, 0.4, 0.12))
     size = out.save(os.path.join(FOLDER, name + ".body"), name)
     print(f"ok {name}.body, {size / 1e6:.1f} MB, {[(p['name'], p['levels'][0]['indices'] // 3) for p in out.parts]}, {time.time() - started:.0f} s", flush=True)
+
+
+def loose(fit, hair):
+    """Measured below the ears along the way the hair hangs, as it lies on the head above them."""
+    from mathutils.kdtree import KDTree
+    head = [v.co for v in fit.body.data.vertices if v.co.z > fit.neck.z + 0.02]
+    top = max(c.z for c in head)
+    skull = KDTree(len(head))
+    for i, c in enumerate(head): skull.insert(c, i)
+    skull.balance()
+    ears = top - 0.135
+
+    def paint(p):
+        away = max(skull.find(p)[2] - 0.022, 0)
+        hangs = smoothstep(ears, ears - 0.30, p.z)
+        return (min(smoothstep(0.0, 0.10, away) * 0.45 + hangs, 1), 0)
+    return paint
 
 
 def eyes(color):

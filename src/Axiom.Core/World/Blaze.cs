@@ -30,6 +30,13 @@ public sealed class Blaze
     /// <summary>All light together, where 1 is usual. The room flickers with it.</summary>
     public float Glow { get; private set; } = 1;
     private float usual = -1;
+    /// <summary>The temperature of what glows, in kelvin.</summary>
+    public float Kelvin { get; private set; } = 1900;
+    /// <summary>How far the middle of the light is from its usual place, in widths of the fire.</summary>
+    public Vector3 Shift { get; private set; }
+    private Vector3 middle;
+    /// <summary>How rough the wind is that blows into the fire, from 0 to 1. It tears at the flames.</summary>
+    public float Rough { get; set; }
 
     public Blaze(int seed = 5)
     {
@@ -53,8 +60,25 @@ public sealed class Blaze
         Curl();
         Press();
         Carry();
-        float sum = 0;
-        for (int i = 0; i < Size; i++) sum += Bright(heat[i]);
+        float sum = 0, hot = 0, mx = 0, my = 0, mz = 0;
+        for (int at = 0, j = 0; j < High; j++)
+            for (int k = 0; k < Wide; k++)
+                for (int i = 0; i < Wide; i++, at++)
+                {
+                    float bright = Bright(heat[at]);
+                    if (bright <= 0) continue;
+                    sum += bright;
+                    hot += bright * heat[at];
+                    mx += bright * i; my += bright * j; mz += bright * k;
+                }
+        if (sum > 1e-3f)
+        {
+            // The soot in a wood fire is between 1200 and 1700 K, and what the eye sees of it with the coals looks like 1500 to 2500.
+            Kelvin = 1500 + 1000 * Math.Clamp((hot / sum - 0.54f) / 0.4f, 0, 1);
+            var now = new Vector3(mx, my, mz) / sum * (Across / Wide);
+            middle = time < 1 ? now : middle + (now - middle) * Step / 4;
+            Shift = now - middle;
+        }
         // Compared with the last seconds.
         usual = usual < 0 || time < 1 ? sum : usual + (sum - usual) * Step / 3;
         Glow = Math.Clamp(sum / MathF.Max(usual, 1e-3f), 0.4f, 1.7f);
@@ -89,6 +113,13 @@ public sealed class Blaze
     private void Rise()
     {
         for (int i = 0; i < Size; i++) y[i] += heat[i] * Lift * Step;
+        if (Rough <= 0) return;
+        for (int j = 2; j < High - 2; j++)
+        {
+            // Gusts from changing sides, a few cells high, that climb with the gas.
+            float a = Rough * 26 * Step * (Airflow.Noise2(new(time * 3.1f - j * 0.16f, 3)) - 0.5f) * 2, b = Rough * 26 * Step * (Airflow.Noise2(new(time * 2.7f - j * 0.16f, 77)) - 0.5f) * 2;
+            for (int i = j * Floor; i < (j + 1) * Floor; i++) { x[i] += a; z[i] += b; }
+        }
     }
 
     /// <summary>Small eddies get lost between the cells. This gives them back where the gas already turns.</summary>

@@ -3,6 +3,7 @@ model stall-weapons
 material post  kind=wood  color=#6a5038 rough=0.85 scale=7
 material table kind=wood  color=#80644a rough=0.85 scale=7
 material light kind=cloth color=#8c7f68 rough=0.95 scale=14
+material hem   kind=cloth color=#3c3a3e rough=0.95 scale=3
 material dark  kind=cloth color=#3c3a3e rough=0.95 scale=14
 form roof
   # it slopes down to the customers and hangs a little between its poles
@@ -37,3 +38,4 @@ part dark dark cell=0.026 solid=no
 part skirt dark cell=0.025 solid=no
   crooked 0.015 0.4
     box 2.16 0.42 0.036 at 0 0.60 0.435
+cloth hem hangs -1.25 2.085 1.045 2.50 0.24

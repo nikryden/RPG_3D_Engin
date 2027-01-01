@@ -35,8 +35,9 @@ void Timber(inout Material m, inout float height, inout float thirst, float3 loc
     color = lerp(color, m.color * lerp(0.42, 0.80, smoothstep(0, 0.6, round)), end * 0.85);
     m.color = color * (1 - 0.72 * crack * coarse) * (1 - 0.80 * gap);
     m.open *= 1 - 0.5 * gap;
-    m.roughness = saturate(m.roughness + (strands - 0.5) * 0.22 + 0.12 * weather);
+    m.roughness = lerp(saturate(m.roughness + (strands - 0.5) * 0.22 + 0.12 * weather), 1, gap); // nothing shines in a gap
     height = (strands * 0.0022 * coarse + fibers * 0.0008 * fine - crack * 0.006 * coarse) * (1 - end) + (ValueNoise(float3(w.x * 3.5, w.yz * 11)) - 0.5) * 0.007;
+    height *= 1 - gap;
     thirst = 0.42;
 }
 

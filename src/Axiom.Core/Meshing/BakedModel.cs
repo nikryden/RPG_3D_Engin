@@ -37,9 +37,12 @@ public sealed partial class BakedModel
     public Lid? Lid { get; }
     /// <summary>See <see cref="Model.Grip"/>.</summary>
     public Vector3? Grip { get; }
+    /// <summary>See <see cref="Model.Pit"/>.</summary>
+    public Vector2? Pit { get; }
     public PointLight? Light { get; }
     public IReadOnlyList<Vector3> Smokes { get; } = [];
     public IReadOnlyList<Vector4> Fires { get; } = [];
+    public IReadOnlyList<World.Sheet> Sheets { get; } = [];
     /// <summary>In kilograms: the volume of every solid part times its density.</summary>
     public float Mass { get; }
     /// <summary>Average weight of its solid parts in kg per cubic meter. Below 1000 it floats.</summary>
@@ -48,7 +51,7 @@ public sealed partial class BakedModel
     public BakedModel(Model model, bool levels = true)
     {
         Name = model.Name;
-        (Light, Smokes, Fires, Room, Rises, Lid, Grip, Rig) = (model.Light, model.Smokes, model.Fires, model.Room, model.Rises, model.Lid, model.Grip, model.Rig);
+        (Light, Smokes, Fires, Sheets, Room, Rises, Lid, Grip, Pit, Rig) = (model.Light, model.Smokes, model.Fires, model.Sheets, model.Room, model.Rises, model.Lid, model.Grip, model.Pit, model.Rig);
         if (model.Plant is { } plant)
         {
             // A plant is only a plant: its leaves are not solid and its weight is the wood.
@@ -87,6 +90,9 @@ public sealed partial class BakedModel
     }
 
     private static float Bigness(Model model) => model.Parts.Select(p => p.Shape.Bounds).Concat(model.Growths.Select(g => g.Form.Bounds)).Aggregate((a, b) => a.Union(b)).Size.Length() / 2;
+
+    /// <summary>For something that changes its shape inside these bounds, such as cloth.</summary>
+    public BakedModel(string name, Material material, Mesh mesh, Bounds bounds) : this(name, material, mesh) => (Bounds, Solid, Blocks) = (bounds, new([], []), false);
 
     public BakedModel(string name, Material material, Mesh mesh)
     {

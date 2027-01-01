@@ -4131,6 +4131,10 @@ thing town/jetty at 1520.000 3.909 -1646.500 turn 90.0 scale 1 fixed
 thing town/jetty at 1520.000 2.481 -1638.500 turn 90.0 scale 1 fixed
 thing town/jetty at 1520.000 1.197 -1630.500 turn 90.0 scale 1 fixed
 thing town/jetty at 1520.000 -0.616 -1622.500 turn 90.0 scale 1 fixed
+thing garden/laundry at -206.70 0 -975.26 turn 113.6 scale 1 fixed
+thing garden/laundry at -208.07 0 -1049.72 turn -153.6 scale 1 fixed
+thing garden/laundry at -285.54 0 -1001.53 turn -174.7 scale 1 fixed
+thing garden/laundry at 6.90 0 -23.50 turn 0.0 scale 1 fixed
 name town at 184 -2830 turn 8 Medaal
 name town at 1220 -2376 turn 8 Culha
 name town at 1200 -2010 turn 14 Palin
@@ -4393,6 +4397,39 @@ place shop-weapons-3 at -247.300 0 -1009.143 turn 4.0
 place shop-wool-1 at -240.385 0 -1026.382 turn 145.0
 place shop-wool-2 at -238.949 0 -1025.329 turn 145.0
 place shop-wool-3 at -240.151 0 -1025.181 turn 157.0
+place bed-gunnar at -231.619 3.28 -984.547 turn -9.7
+place bed-sigrid at -230.909 3.28 -984.425 turn -9.7
+place bed-ulf at -214.217 3.28 -972.633 turn -156.4
+place hearth-gunnar at -231.682 0 -982.639 turn 80.3
+place hearth-sigrid at -231.817 0 -981.850 turn 80.3
+place hearth-ulf at -215.211 0 -974.263 turn -66.4
+place patrol-gunnar-1 at -252.600 0 -1012.600 turn 0.0
+place patrol-gunnar-2 at -263.500 0 -1009.500 turn 0.0
+place patrol-gunnar-3 at -262.000 0 -1029.000 turn 0.0
+place patrol-gunnar-4 at -251.500 0 -1037.500 turn 0.0
+place patrol-gunnar-5 at -240.500 0 -1036.500 turn 0.0
+place patrol-gunnar-6 at -230.500 0 -1028.000 turn 0.0
+place patrol-gunnar-7 at -230.500 0 -1014.500 turn 0.0
+place patrol-gunnar-8 at -240.000 0 -1003.200 turn 0.0
+place patrol-sigrid-1 at -243.300 0 -1023.400 turn 0.0
+place patrol-sigrid-10 at -234.500 0 -1040.000 turn 0.0
+place patrol-sigrid-2 at -262.000 0 -1027.000 turn 0.0
+place patrol-sigrid-3 at -279.000 0 -1014.000 turn 0.0
+place patrol-sigrid-4 at -262.500 0 -1000.500 turn 0.0
+place patrol-sigrid-5 at -240.000 0 -1002.600 turn 0.0
+place patrol-sigrid-6 at -226.000 0 -991.500 turn 0.0
+place patrol-sigrid-7 at -213.000 0 -1009.000 turn 0.0
+place patrol-sigrid-8 at -187.000 0 -1032.000 turn 0.0
+place patrol-sigrid-9 at -214.000 0 -1040.000 turn 0.0
+place patrol-ulf-1 at -231.500 0 -1018.000 turn 0.0
+place patrol-ulf-2 at -210.000 0 -1018.000 turn 0.0
+place patrol-ulf-3 at -187.000 0 -1032.000 turn 0.0
+place patrol-ulf-4 at -206.000 0 -1046.000 turn 0.0
+place patrol-ulf-5 at -232.000 0 -1058.500 turn 0.0
+place patrol-ulf-6 at -262.000 0 -1045.000 turn 0.0
+place patrol-ulf-7 at -280.500 0 -1024.000 turn 0.0
+place patrol-ulf-8 at -279.000 0 -1014.000 turn 0.0
+place patrol-ulf-9 at -262.500 0 -1014.500 turn 0.0
 name water at -54 -82 turn 0 Stillmere
 name water at -29 -12 turn 0 Mirror
 name wood at -66 -10 turn 0 Old Firs
@@ -4434,6 +4471,9 @@ person iris
 person isak
 person kaia
 person ruben
+person gunnar
+person sigrid
+person ulf
 animal bramble browndog at 9 -1.4 turn -90
 animal flint blackdog at -4.2 -12 turn 40
 animal misty graytabby at 0 -9.2 turn 120

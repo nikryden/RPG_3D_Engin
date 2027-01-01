@@ -26,8 +26,14 @@ public sealed class Scene
     public List<GpuModel> Water { get; } = [];
     /// <summary>Where waterfalls land. The nearest 32 have mist.</summary>
     public List<Waterfall> Falls { get; } = [];
-    /// <summary>The tops of chimneys and fires that smoke. The nearest 32 falls and smokes are drawn.</summary>
-    public List<Vector3> Smokes { get; } = [];
+    /// <summary>The tops of chimneys and fires that smoke, and how hot the fire below is. The nearest 32 falls and 32 smokes are drawn.</summary>
+    public List<Vector4> Smokes { get; } = [];
+    /// <summary>Wells: the middle at the height of the ground and, in W, the radius. The nearest 4 are open.</summary>
+    public List<Vector4> Pits { get; } = [];
+    /// <summary>How the air moves at a place, in meters per second. Flames and cloth ask for it.</summary>
+    public Func<Vector3, Vector3> Air { get; set; } = _ => default;
+    /// <summary>Things that burn less than usual, by their number in <see cref="Items"/>.</summary>
+    internal Dictionary<int, float> Heats { get; } = [];
     /// <summary>Vapor over streams in the cold: the place, in W how much, and where the water flows.</summary>
     public List<(Vector4 Place, Vector2 Flow)> Vapors { get; } = [];
     /// <summary>Mouths that breathe. Visible is the breath only in the cold.</summary>
@@ -57,8 +63,8 @@ public sealed class Scene
     /// <summary>Seconds, for things that move by themselves such as clouds.</summary>
     public float Time { get; set; }
 
-    /// <summary>Adds a model. What lies below the level of the water around it is wet.</summary>
-    public void Add(GpuModel model, Matrix4x4 world, float? water = null)
+    /// <summary>Adds a model. What lies below the level of the water around it is wet. Heat, from 0 to 1, is how well its fire burns.</summary>
+    public void Add(GpuModel model, Matrix4x4 world, float? water = null, float heat = 1)
     {
         if (model.Rig is { } rig)
         {
@@ -67,8 +73,10 @@ public sealed class Scene
         }
         // A placement never uses its fourth column, so the level travels there. 0 means no water.
         world.M14 = water ?? 0;
-        foreach (var fire in model.Fires) Fires.Add(new(Vector3.Transform(fire.AsVector3(), world), fire.W * world.GetRow(1).AsVector3().Length()));
-        foreach (var smoke in model.Smokes) Smokes.Add(Vector3.Transform(smoke, world));
+        foreach (var fire in model.Fires) Fires.Add(new(Vector3.Transform(fire.AsVector3(), world), fire.W * world.GetRow(1).AsVector3().Length() * (fire.W < FireLayer.Thinnest ? 1 : 0.45f + 0.55f * heat)));
+        if (model.Pit is { } pit) Pits.Add(new(world.Translation, pit.X * world.GetRow(1).AsVector3().Length()));
+        foreach (var smoke in model.Smokes) Smokes.Add(new(Vector3.Transform(smoke, world), heat));
+        if (heat < 1) Heats[Items.Count] = heat;
         Items.Add((model, world));
     }
 
@@ -93,6 +101,8 @@ public sealed class Scene
         // The fourth column also says where the pose starts.
         world.M24 = Bones.Count;
         pose.AddTo(Bones);
+        // One more after the joints: how the hair hangs.
+        Bones.Add(new() { M11 = pose.Hair.X, M12 = pose.Hair.Y, M13 = pose.Hair.Z });
         Add(model, world, water);
     }
 
@@ -121,6 +131,8 @@ public sealed class Scene
         Rooms.Clear();
         Falls.Clear();
         Smokes.Clear();
+        Pits.Clear();
+        Heats.Clear();
         Vapors.Clear();
         Breaths.Clear();
         Fires.Clear();

@@ -3,6 +3,7 @@ material stone kind=stone color=#6f6c66 rough=0.9 scale=3
 material wood kind=ember color=#1d1612 rough=0.95 scale=7 glow=0.35
 material embers kind=ember color=#1a1310 rough=0.95 scale=11 glow=2.4
 fire 0 0.10 0 0.40
+smoke 0 0.75 0
 light 0 0.55 0 color=#ffae66 power=26
 part ring stone cell=0.03
   union

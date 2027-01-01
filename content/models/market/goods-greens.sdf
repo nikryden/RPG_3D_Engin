@@ -3,11 +3,11 @@ model goods-greens
 material crate  kind=wood color=#9a7c55 rough=0.85 scale=9
 material green  kind=foliage color=#7fa155 rough=0.5
 material leaf   kind=foliage leaf=lance color=#5f8f3a rough=0.5
-material carrot kind=plain color=#c8642a rough=0.5
-material root   kind=plain color=#d8c3c6 rough=0.5
-material onion  kind=plain color=#b9773a rough=0.35
-material white  kind=plain color=#d8dcc2 rough=0.45
-material gourd  kind=plain color=#c9722a rough=0.5
+material carrot kind=fruit color=#c8642a scale=2 rough=0.5
+material root   kind=fruit color=#d8c3c6 scale=2 rough=0.5
+material onion  kind=fruit color=#b9773a scale=2 rough=0.35
+material white  kind=fruit color=#d8dcc2 scale=2 rough=0.45
+material gourd  kind=fruit color=#c9722a scale=2 rough=0.5
 form crate
   subtract
     box 0.50 0.15 0.62

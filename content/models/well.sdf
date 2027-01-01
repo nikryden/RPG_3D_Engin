@@ -1,23 +1,47 @@
 model well
+# A well, dug deep into the ground: one looks down a shaft of stones to the water, 7 m below. Water is drawn with the bucket.
 material stone kind=stone color=#85817a rough=0.9 scale=3
 material wood kind=wood color=#5a4129 rough=0.8 scale=9
-material water kind=glass color=#1d2a2c rough=0.05
+material rope kind=straw color=#8f7a52 rough=0.9
+material water kind=well color=#141c1b rough=0.05
+pit 0.545 7.0
 part wall stone cell=0.035
   subtract
     fieldstone 0.27 0.05
-      cylinder 0.70 1.28 at 0 0.12 0
-    cylinder 0.52 2.00 at 0 0.60 0
-part water water cell=0.05
-  cylinder 0.54 0.10 at 0 0.10 0
+      subtract
+        cylinder 0.74 1.28 at 0 0.12 0
+        cylinder 0.60 4.00 at 0 0.60 0
+    cylinder 0.545 4.00 at 0 0.60 0
+# The shaft begins inside the wall, and goes on below the ground.
+part shaft stone cell=0.065
+  subtract
+    fieldstone 0.34 0.05
+      subtract
+        cylinder 0.78 7.70 at 0 -4.25 0
+        cylinder 0.62 8.00 at 0 -4.25 0
+    cylinder 0.560 8.00 at 0 -4.25 0
+part bottom stone cell=0.10
+  cylinder 0.75 0.20 at 0 -8.00 0
+part water water cell=0.06 solid=no
+  cylinder 0.64 0.06 at 0 -7.03 0
 part frame wood cell=0.025
   union
     ring 2
-      box 0.12 1.80 0.12 at 0.66 1.40 0
-    capsule 0.06 1.40 at 0 1.85 0 rot 0 0 90
+      box 0.12 1.80 0.12 at 0.70 1.40 0
+    capsule 0.06 1.50 at 0 1.85 0 rot 0 0 90
     ring 2
-      box 1.70 0.04 0.80 at 0 2.33 0.31 rot 38 0 0
-    cylinder 0.012 0.75 at 0.10 1.45 0
+      box 1.80 0.04 0.84 at 0 2.33 0.33 rot 38 0 0
+    # The crank
+    capsule 0.018 0.24 at 0.86 1.76 0
+    capsule 0.018 0.18 at 0.94 1.66 0 rot 0 0 90
+part coil rope cell=0.014 solid=no
+  union
+    row 7 0.026
+      torus 0.066 0.014 at 0.02 1.85 0 rot 0 0 90
+    cylinder 0.011 0.74 at 0.10 1.45 0.05
 part bucket wood cell=0.012
-  subtract
-    cone 0.11 0.14 0.24 at 0.10 0.99 0
-    cone 0.09 0.125 0.24 at 0.10 1.02 0
+  union
+    subtract
+      cone 0.11 0.14 0.24 at 0.10 0.99 0
+      cone 0.09 0.125 0.24 at 0.10 1.02 0
+    torus 0.13 0.008 at 0.10 1.05 0

@@ -32,7 +32,7 @@ public sealed class Boards(float length, float height, float thickness, float wi
     {
         int i = Nearest(p).Board;
         float edge = Step / 2 - MathF.Abs(p.Y - (i + 0.5f) * Step + height / 2);
-        return new(Vector3.UnitX, Grain.Dice(i, 3, count), Math.Clamp(1 - edge / 0.014f, 0, 1));
+        return new(Vector3.UnitX, Grain.Dice(i, 3, count), Math.Clamp(1.35f - edge / 0.024f, 0, 1));
     }
 }
 

@@ -2,7 +2,7 @@ model gate
 # A gatehouse one can walk through along Z: 12 m wide with its two turrets. The outside looks along +Z.
 material stone  kind=stone color=#8c867a rough=0.92 scale=2.2
 material trim   kind=stone color=#a39c8c rough=0.9 scale=3
-material slate  kind=stone color=#4d5054 rough=0.75 scale=5
+material slate  kind=shingle color=#4d5054 rough=0.75 scale=5
 material timber kind=wood color=#4a3826 rough=0.85 scale=7
 material iron   kind=metal color=#33312f rough=0.6
 material pane   kind=pane color=#ffcf94 rough=0.1 scale=7 glow=0.6
@@ -29,7 +29,7 @@ part crown trim cell=0.10
     row 4 2.0
       box 0.8 0.9 9.0 at 0 9.4 0
 part roofs slate cell=0.10
-  layers 0.05 0.34
+  union
     union
       cone 2.35 0.08 4.2 at 4.4 12.7 1.6
       cone 2.35 0.08 4.2 at -4.4 12.7 1.6

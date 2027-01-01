@@ -1,0 +1,16 @@
+model spear
+# The spear of a guard, 1.96 m, with a leaf-shaped point and a strip of red cloth below it.
+material wood kind=wood color=#5d4229 rough=0.55 scale=9
+material steel kind=metal color=#9aa0a6 rough=0.28
+material cloth kind=wool color=#7a2a22 rough=0.9 scale=2
+part shaft wood cell=0.008
+  cylinder 0.015 1.66 at 0 0.84 0
+part point steel cell=0.003
+  union
+    cone 0.019 0.014 0.11 at 0 1.70 0
+    plate 0.007 0.012 1.7 0.013 1.735 0.022 1.765 0.028 1.795 0.027 1.83 0.019 1.88 0.009 1.93 0 1.965 -0.009 1.93 -0.019 1.88 -0.027 1.83 -0.028 1.795 -0.022 1.765 -0.013 1.735 -0.012 1.7
+    # the ridge in the middle
+    cone 0.0085 0.002 0.22 at 0 1.83 0
+    cylinder 0.018 0.03 at 0 0.02 0
+part strip cloth cell=0.006
+  torus 0.017 0.007 at 0 1.63 0
